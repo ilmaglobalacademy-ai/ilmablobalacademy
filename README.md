@@ -12,7 +12,7 @@ index.html          Full page (English + বাংলা toggle)
 assets/config.js    ← ONLY file you edit day to day (taka raised, donors, bKash, bank, social links)
 assets/styles.css   Design
 assets/main.js      Counter, progress bars, donate section, language switch
-assets/logo-full.png (real logo), assets/emblem.png (icon), assets/mascot.svg (character)     Placeholder logo: replace with the real logo (same name, or update paths)
+assets/logo-full.png Full logo · assets/emblem.png Icon/favicon · assets/mascot.svg Mascot character
 ```
 
 ## Daily update (after each video)
