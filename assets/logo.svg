@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Ilma Global Academy">
-  <!-- Placeholder logo: replace with the real logo (same file name) -->
-  <circle cx="60" cy="60" r="56" fill="#0f3d2e"/>
-  <circle cx="60" cy="60" r="50" fill="none" stroke="#c9a24a" stroke-width="2"/>
-  <path d="M60 22a26 26 0 1 0 18 45 21 21 0 1 1 0-38A26 26 0 0 0 60 22z" fill="#c9a24a" transform="translate(-8 -4)"/>
-  <path d="M30 82c10-5 20-5 30 0 10-5 20-5 30 0v10c-10-5-20-5-30 0-10-5-20-5-30 0z" fill="#f6f1e4"/>
-  <path d="M60 82v10" stroke="#0f3d2e" stroke-width="2"/>
-  <path d="M82 36l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z" fill="#c9a24a"/>
-</svg>

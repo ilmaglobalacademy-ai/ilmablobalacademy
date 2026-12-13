@@ -1,6 +1,8 @@
 # Ilma Global Academy: Website (Version 1)
 
 Static website (HTML + CSS + JS). No build step, no database.
+Colours: deep navy + royal gold. Default language: English (বাংলা toggle).
+
 Live URL: **https://ilmah.in/ilmaglobalacademy/**
 
 ## Files
@@ -10,7 +12,7 @@ index.html          Full page (English + বাংলা toggle)
 assets/config.js    ← ONLY file you edit day to day (taka raised, donors, bKash, bank, social links)
 assets/styles.css   Design
 assets/main.js      Counter, progress bars, donate section, language switch
-assets/logo.svg     Placeholder logo: replace with the real logo (same name, or update paths)
+assets/logo-full.png (real logo), assets/emblem.png (icon), assets/mascot.svg (character)     Placeholder logo: replace with the real logo (same name, or update paths)
 ```
 
 ## Daily update (after each video)

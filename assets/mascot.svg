@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 320" role="img" aria-label="Ilma mascot">
+  <style>
+    .wave{transform-origin:134px 152px;animation:w 1.6s ease-in-out infinite}
+    @keyframes w{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+    @media (prefers-reduced-motion:reduce){.wave{animation:none}}
+  </style>
+  <ellipse cx="100" cy="306" rx="48" ry="7" fill="#0b3b29" opacity=".12"/>
+  <!-- legs & shoes -->
+  <rect x="78" y="244" width="18" height="52" rx="6" fill="#2b302d"/>
+  <rect x="104" y="244" width="18" height="52" rx="6" fill="#2b302d"/>
+  <ellipse cx="85" cy="298" rx="15" ry="8" fill="#6b3f22"/>
+  <ellipse cx="115" cy="298" rx="15" ry="8" fill="#6b3f22"/>
+  <!-- left arm (down) -->
+  <path d="M68 154 Q54 186 52 218" fill="none" stroke="#e4dccb" stroke-width="21" stroke-linecap="round"/>
+  <path d="M68 154 Q54 186 52 218" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round"/>
+  <circle cx="52" cy="226" r="10" fill="#f4cfae"/>
+  <!-- kurta -->
+  <path d="M66 146 Q100 136 134 146 L146 252 Q100 260 54 252 Z" fill="#fff" stroke="#e4dccb" stroke-width="2"/>
+  <!-- vest -->
+  <path d="M68 148 L96 144 L96 250 L60 248 Z" fill="#0f6b45"/>
+  <path d="M104 144 L132 148 L140 248 L104 250 Z" fill="#0f6b45"/>
+  <path d="M96 144 L96 250 M104 144 L104 250 M60 248 L96 250 M104 250 L140 248" stroke="#d4a943" stroke-width="2.5" fill="none"/>
+  <path d="M68 148 L96 144 M104 144 L132 148" stroke="#d4a943" stroke-width="2.5"/>
+  <!-- collar -->
+  <path d="M88 140 L100 162 L112 140" fill="#fff" stroke="#e4dccb" stroke-width="2"/>
+  <!-- buttons -->
+  <g fill="#d4a943"><circle cx="100" cy="176" r="3"/><circle cx="100" cy="196" r="3"/><circle cx="100" cy="216" r="3"/><circle cx="100" cy="236" r="3"/></g>
+  <!-- badge & pocket -->
+  <circle cx="119" cy="172" r="8.5" fill="#d4a943"/><circle cx="119" cy="172" r="5.5" fill="#fff"/><path d="M119 167.5v9" stroke="#0f6b45" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M74 170 h12" stroke="#d4a943" stroke-width="3" stroke-linecap="round"/>
+  <!-- right arm (waving) -->
+  <g class="wave">
+    <path d="M132 154 Q152 130 160 100" fill="none" stroke="#e4dccb" stroke-width="21" stroke-linecap="round"/>
+    <path d="M132 154 Q152 130 160 100" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round"/>
+    <circle cx="162" cy="90" r="11" fill="#f4cfae"/>
+    <path d="M154 84 q-4 -8 2 -10" stroke="#f4cfae" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+  <!-- neck & head -->
+  <rect x="92" y="128" width="16" height="14" rx="4" fill="#ebbf9b"/>
+  <circle cx="58" cy="100" r="8" fill="#f0c7a4"/><circle cx="142" cy="100" r="8" fill="#f0c7a4"/>
+  <ellipse cx="100" cy="96" rx="41" ry="40" fill="#f6d5b8"/>
+  <path d="M60 90 Q60 106 66 110 L68 90Z M140 90 Q140 106 134 110 L132 90Z" fill="#4a2e1f"/>
+  <!-- cap -->
+  <path d="M57 88 Q58 40 100 38 Q142 40 143 88 Z" fill="#0f6b45"/>
+  <path d="M78 46 Q72 66 72 84 M100 38 V82 M122 46 Q128 66 128 84" stroke="#d4a943" stroke-width="1.6" fill="none" opacity=".8"/>
+  <path d="M55 84 Q100 74 145 84 L145 94 Q100 85 55 94 Z" fill="#d4a943"/>
+  <circle cx="100" cy="37" r="5" fill="#d4a943"/>
+  <!-- face -->
+  <path d="M77 103 Q84 95 91 103 M109 103 Q116 95 123 103" stroke="#3a2418" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="75" cy="114" rx="7" ry="4" fill="#f08a8a" opacity=".45"/><ellipse cx="125" cy="114" rx="7" ry="4" fill="#f08a8a" opacity=".45"/>
+  <path d="M86 115 Q100 134 114 115 Z" fill="#7b2b2b"/>
+  <path d="M93 124 Q100 130 107 124 Q100 121 93 124Z" fill="#e7787a"/>
+  <path d="M87 115.5 H113" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+</svg>
