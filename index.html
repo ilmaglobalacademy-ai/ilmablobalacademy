@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ilma Global Academy — Building an Islamic International School, One Day at a Time</title>
+<meta name="claude:search" content="Fundraising website for an Islamic international English-medium school. Visitors see a 365-day challenge counter, the school vision and six learning programs, a phased roadmap, donation tiers and bKash, Nagad and bank donation details. Deep green and gold design with an English and Bangla language toggle.">
+<meta name="description" content="Ilma Global Academy: an Islamic international English-medium school where every child can become a Hafiz, a doctor, an engineer and a developer. Join our 365-day journey.">
+<meta property="og:title" content="Ilma Global Academy — 365 Days to Build a School">
+<meta property="og:description" content="Your 10 taka can shape a child's future. Join the 365-day journey to build an Islamic international school.">
+<meta property="og:image" content="assets/logo.svg">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Hind+Siliguri:wght@400;500;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-lang="en">
+
+<!-- ================= NAV ================= -->
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <img src="assets/logo.svg" alt="Ilma Global Academy logo">
+      <span><b>Ilma Global Academy</b><small>Faith · Knowledge · Future</small></span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#vision"><span class="en">Vision</span><span class="bn">স্বপ্ন</span></a></li>
+      <li><a href="#pillars"><span class="en">Programs</span><span class="bn">শিক্ষা</span></a></li>
+      <li><a href="#roadmap"><span class="en">Roadmap</span><span class="bn">পরিকল্পনা</span></a></li>
+      <li><a href="#journey"><span class="en">365 Journey</span><span class="bn">৩৬৫ যাত্রা</span></a></li>
+      <li><button class="lang" id="langBtn" type="button">বাংলা</button></li>
+      <li><a class="btn btn-gold" href="#donate"><span class="en">Donate</span><span class="bn">দান করুন</span></a></li>
+    </ul>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <div class="badge"><span class="dot"></span>
+        <span class="en">Live: the 365-day challenge</span><span class="bn">লাইভ: ৩৬৫ দিনের চ্যালেঞ্জ</span>
+      </div>
+      <p class="arabic">رَّبِّ زِدْنِي عِلْمًا</p>
+      <h1>
+        <span class="en">One school.<br>Hafiz, Doctor, Engineer, <em>Developer.</em></span>
+        <span class="bn">একটি স্কুল।<br>হাফেজ, ডাক্তার, ইঞ্জিনিয়ার, <em>ডেভেলপার।</em></span>
+      </h1>
+      <p class="lead">
+        <span class="en">We are building an Islamic international English-medium school where children memorise the Qur'an <i>and</i> master science, technology and the world, in 365 days, with your help.</span>
+        <span class="bn">আমরা একটি ইসলামিক ইন্টারন্যাশনাল ইংলিশ মিডিয়াম স্কুল গড়ছি, যেখানে শিশুরা কুরআন হিফজ করবে <i>এবং</i> বিজ্ঞান, প্রযুক্তি আর বিশ্বকে জয় করবে। ৩৬৫ দিনে, আপনার সাহায্যে।</span>
+      </p>
+      <div class="hero-ctas">
+        <a class="btn btn-gold" href="#donate"><span class="en">Give 10 taka today</span><span class="bn">আজই ১০ টাকা দিন</span> →</a>
+        <a class="btn btn-ghost" href="#journey"><span class="en">Follow the journey</span><span class="bn">যাত্রা দেখুন</span></a>
+      </div>
+    </div>
+
+    <aside class="tracker" aria-live="polite">
+      <div class="label"><span class="en">Challenge progress</span><span class="bn">চ্যালেঞ্জের অগ্রগতি</span></div>
+      <div class="day"><b id="dayNum">1</b><span>/ <span id="dayTotal">365</span> <span class="en">days</span><span class="bn">দিন</span></span></div>
+      <div class="bar"><i id="dayBar"></i></div>
+      <hr>
+      <div class="money">
+        <div>
+          <div class="label"><span class="en">Raised so far</span><span class="bn">এখন পর্যন্ত সংগ্রহ</span></div>
+          <b id="raised">৳0</b>
+        </div>
+        <small><span class="en">of</span><span class="bn">লক্ষ্য</span> <span id="goal">৳10 Cr</span></small>
+      </div>
+      <div class="bar"><i id="moneyBar"></i></div>
+      <div class="stats">
+        <div><b id="pct">0%</b><small><span class="en">funded</span><span class="bn">সম্পন্ন</span></small></div>
+        <div><b id="donors">0</b><small><span class="en">donors</span><span class="bn">দাতা</span></small></div>
+        <div><b id="daysLeft">365</b><small><span class="en">days left</span><span class="bn">দিন বাকি</span></small></div>
+      </div>
+      <p class="note"><span class="en">Last updated</span><span class="bn">সর্বশেষ আপডেট</span>: <span id="updated">—</span></p>
+    </aside>
+  </div>
+</header>
+
+<!-- ================= STORY ================= -->
+<section class="section story" id="vision">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow"><span class="en">Why we started</span><span class="bn">কেন শুরু করলাম</span></span>
+      <h2><span class="en">A child should never have to choose between Deen and Dunya.</span><span class="bn">একটি শিশুকে কখনো দ্বীন আর দুনিয়ার মধ্যে বেছে নিতে হবে না।</span></h2>
+      <p class="lead">
+        <span class="en">Today, parents must pick: a madrasa for the Qur'an, or an English-medium school for a career. Ilma Global Academy brings both under one roof, with world-class teaching, strong Islamic character, and skills for the future.</span>
+        <span class="bn">আজ বাবা-মাকে বেছে নিতে হয়: কুরআনের জন্য মাদ্রাসা, নাকি ক্যারিয়ারের জন্য ইংলিশ মিডিয়াম। ইলমা গ্লোবাল একাডেমি দুটোকে এক ছাদের নিচে আনছে: বিশ্বমানের শিক্ষা, মজবুত ইসলামিক চরিত্র, আর ভবিষ্যতের দক্ষতা।</span>
+      </p>
+      <p class="quote">
+        <span class="en">"I have 10 lakh taka. The school needs 10 crore. So I am asking the Ummah, 10 taka at a time."</span>
+        <span class="bn">"আমার কাছে আছে ১০ লাখ টাকা। স্কুলের দরকার ১০ কোটি। তাই আমি উম্মাহর কাছে চাইছি, ১০ টাকা করে।"</span>
+      </p>
+      <p><b><span class="en">The Founder</span><span class="bn">প্রতিষ্ঠাতা</span></b>, Ilma Global Academy</p>
+    </div>
+    <div class="story-visual reveal">
+      <div>
+        <img src="assets/logo.svg" alt="">
+        <h3><span class="en">Sadaqah Jariyah</span><span class="bn">সাদাকায়ে জারিয়া</span></h3>
+        <p><span class="en">Every child who learns here carries your reward forward.</span><span class="bn">এখানে প্রতিটি শিশু যা শিখবে, তার সওয়াব আপনার কাছেও পৌঁছাবে।</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PILLARS ================= -->
+<section class="section" id="pillars">
+  <div class="wrap center">
+    <span class="eyebrow"><span class="en">What every child will learn</span><span class="bn">প্রতিটি শিশু যা শিখবে</span></span>
+    <h2><span class="en">Six pillars. One complete Muslim.</span><span class="bn">ছয়টি স্তম্ভ। একজন পরিপূর্ণ মুসলিম।</span></h2>
+    <p class="lead"><span class="en">A British-curriculum English-medium education, woven together with Qur'an, character and real-world skills.</span><span class="bn">ব্রিটিশ কারিকুলামের ইংলিশ মিডিয়াম শিক্ষা, সাথে কুরআন, চরিত্র আর বাস্তব জীবনের দক্ষতা।</span></p>
+  </div>
+  <div class="wrap grid-3" style="text-align:left">
+    <article class="card reveal"><div class="icon">📖</div>
+      <h3><span class="en">Hifz &amp; Qur'an</span><span class="bn">হিফজ ও কুরআন</span></h3>
+      <p><span class="en">Structured Hifz programme with Tajweed, alongside regular classes, so no child falls behind in either.</span><span class="bn">তাজবীদসহ পরিকল্পিত হিফজ প্রোগ্রাম, নিয়মিত ক্লাসের পাশাপাশি। কোনো দিকেই পিছিয়ে পড়বে না।</span></p>
+      <span class="tag"><span class="en">FUTURE HAFIZ</span><span class="bn">ভবিষ্যতের হাফেজ</span></span></article>
+    <article class="card reveal"><div class="icon">🩺</div>
+      <h3><span class="en">Science &amp; Medicine</span><span class="bn">বিজ্ঞান ও চিকিৎসা</span></h3>
+      <p><span class="en">Hands-on biology and chemistry labs and early medical exposure, the first step toward becoming a doctor.</span><span class="bn">হাতে-কলমে বায়োলজি ও কেমিস্ট্রি ল্যাব, ডাক্তার হওয়ার প্রথম ধাপ।</span></p>
+      <span class="tag"><span class="en">FUTURE DOCTOR</span><span class="bn">ভবিষ্যতের ডাক্তার</span></span></article>
+    <article class="card reveal"><div class="icon">⚙️</div>
+      <h3><span class="en">Engineering &amp; Robotics</span><span class="bn">ইঞ্জিনিয়ারিং ও রোবটিক্স</span></h3>
+      <p><span class="en">Maths, physics, robotics and maker projects that teach children to build things that matter.</span><span class="bn">গণিত, পদার্থবিজ্ঞান, রোবটিক্স আর প্রজেক্ট, যাতে শিশুরা দরকারি জিনিস বানাতে শেখে।</span></p>
+      <span class="tag"><span class="en">FUTURE ENGINEER</span><span class="bn">ভবিষ্যতের ইঞ্জিনিয়ার</span></span></article>
+    <article class="card reveal"><div class="icon">💻</div>
+      <h3><span class="en">Coding &amp; AI</span><span class="bn">কোডিং ও এআই</span></h3>
+      <p><span class="en">Programming from primary level, from web and apps to AI, so our students build the technology of tomorrow.</span><span class="bn">প্রাইমারি থেকেই প্রোগ্রামিং: ওয়েব, অ্যাপ, এআই। আমাদের ছাত্ররা আগামীর প্রযুক্তি বানাবে।</span></p>
+      <span class="tag"><span class="en">FUTURE DEVELOPER</span><span class="bn">ভবিষ্যতের ডেভেলপার</span></span></article>
+    <article class="card reveal"><div class="icon">🌍</div>
+      <h3><span class="en">English &amp; Leadership</span><span class="bn">ইংরেজি ও নেতৃত্ব</span></h3>
+      <p><span class="en">Fluent English, Arabic, public speaking and debate, to represent Islam with confidence anywhere in the world.</span><span class="bn">সাবলীল ইংরেজি, আরবি, বক্তৃতা ও বিতর্ক, যাতে পৃথিবীর যেকোনো জায়গায় আত্মবিশ্বাসের সাথে ইসলামকে তুলে ধরতে পারে।</span></p>
+      <span class="tag"><span class="en">GLOBAL LEADER</span><span class="bn">বিশ্বনেতা</span></span></article>
+    <article class="card reveal"><div class="icon">🤲</div>
+      <h3><span class="en">Akhlaq &amp; Tarbiyah</span><span class="bn">আখলাক ও তারবিয়াহ</span></h3>
+      <p><span class="en">Salah, adab, honesty and service to others, because knowledge without character is not enough.</span><span class="bn">সালাত, আদব, সততা আর মানুষের সেবা, কারণ চরিত্র ছাড়া জ্ঞান যথেষ্ট নয়।</span></p>
+      <span class="tag"><span class="en">GOOD HUMAN</span><span class="bn">ভালো মানুষ</span></span></article>
+  </div>
+</section>
+
+<!-- ================= HADITH ================= -->
+<section class="hadith">
+  <div class="wrap">
+    <p class="arabic">إِذَا مَاتَ الإِنْسَانُ انْقَطَعَ عَنْهُ عَمَلُهُ إِلَّا مِنْ ثَلَاثَةٍ</p>
+    <p>
+      <span class="en">"When a person dies, their deeds end except for three: an ongoing charity, knowledge that benefits others, or a righteous child who prays for them."</span>
+      <span class="bn">"মানুষ মারা গেলে তার আমল বন্ধ হয়ে যায়, তিনটি ছাড়া: সাদাকায়ে জারিয়া, উপকারী জ্ঞান, অথবা নেক সন্তান যে তার জন্য দোয়া করে।"</span>
+    </p>
+    <small>Sahih Muslim 1631</small>
+  </div>
+</section>
+
+<!-- ================= ROADMAP ================= -->
+<section class="section roadmap" id="roadmap">
+  <div class="wrap center">
+    <span class="eyebrow"><span class="en">The plan</span><span class="bn">পরিকল্পনা</span></span>
+    <h2><span class="en">We start small. We start now.</span><span class="bn">ছোট থেকে শুরু। এখনই শুরু।</span></h2>
+    <p class="lead"><span class="en">We won't wait for 10 crore. Classes begin early, and every taka you give becomes something you can see.</span><span class="bn">১০ কোটির জন্য অপেক্ষা নয়। ক্লাস শুরু হবে আগেই, আর আপনার প্রতিটি টাকা চোখের সামনে কাজে লাগবে।</span></p>
+  </div>
+  <div class="wrap phases">
+    <div class="phase active reveal"><div class="num">01</div><div class="when"><span class="en">DAYS 1–90</span><span class="bn">দিন ১–৯০</span></div>
+      <h3><span class="en">First Classroom</span><span class="bn">প্রথম ক্লাসরুম</span></h3>
+      <p><span class="en">A rented space: Hifz programme + Play to KG, 20 to 40 children.</span><span class="bn">ভাড়া বাড়িতে হিফজ + প্লে থেকে কেজি, ২০–৪০ জন শিশু।</span></p>
+      <div class="amt">≈ ৳10–30 L</div></div>
+    <div class="phase reveal"><div class="num">02</div><div class="when"><span class="en">DAYS 90–200</span><span class="bn">দিন ৯০–২০০</span></div>
+      <h3><span class="en">Primary School</span><span class="bn">প্রাইমারি স্কুল</span></h3>
+      <p><span class="en">Class 1 to 5, English medium, science corner and coding club.</span><span class="bn">ক্লাস ১–৫, ইংলিশ মিডিয়াম, সায়েন্স কর্নার ও কোডিং ক্লাব।</span></p>
+      <div class="amt">≈ ৳1–2 Cr</div></div>
+    <div class="phase reveal"><div class="num">03</div><div class="when"><span class="en">DAYS 200–365</span><span class="bn">দিন ২০০–৩৬৫</span></div>
+      <h3><span class="en">Our Own Land</span><span class="bn">নিজস্ব জমি</span></h3>
+      <p><span class="en">Purchase land as Waqf and begin designing the permanent campus.</span><span class="bn">ওয়াকফ হিসেবে জমি কেনা এবং স্থায়ী ক্যাম্পাসের নকশা শুরু।</span></p>
+      <div class="amt">≈ ৳5–8 Cr</div></div>
+    <div class="phase reveal"><div class="num">04</div><div class="when"><span class="en">YEAR 2+</span><span class="bn">বছর ২+</span></div>
+      <h3><span class="en">Full Campus</span><span class="bn">পূর্ণ ক্যাম্পাস</span></h3>
+      <p><span class="en">Labs, library, masjid, hostel, and Class 6 to 12 with international exams.</span><span class="bn">ল্যাব, লাইব্রেরি, মসজিদ, হোস্টেল, ক্লাস ৬–১২ ও আন্তর্জাতিক পরীক্ষা।</span></p>
+      <div class="amt">≈ ৳10 Cr</div></div>
+  </div>
+</section>
+
+<!-- ================= GIVE TIERS ================= -->
+<section class="section" id="give">
+  <div class="wrap center">
+    <span class="eyebrow"><span class="en">Be part of it</span><span class="bn">অংশ হোন</span></span>
+    <h2><span class="en">Every brick has a name on it.</span><span class="bn">প্রতিটি ইটে থাকবে একটি নাম।</span></h2>
+    <p class="lead"><span class="en">No gift is too small. Choose how you want to build.</span><span class="bn">কোনো দানই ছোট নয়। বেছে নিন কীভাবে গড়বেন।</span></p>
+  </div>
+  <div class="wrap tiers">
+    <div class="tier reveal"><div class="emoji">🌱</div>
+      <h3><span class="en">A Seed</span><span class="bn">একটি বীজ</span></h3>
+      <div class="price">৳10+</div><div class="per"><span class="en">any amount</span><span class="bn">যেকোনো পরিমাণ</span></div>
+      <p><span class="en">The price of a cup of tea. Together, thousands of seeds become a school.</span><span class="bn">এক কাপ চায়ের দাম। হাজারো বীজ মিলে একটি স্কুল।</span></p>
+      <a class="btn btn-green" href="#donate"><span class="en">Give now</span><span class="bn">এখনই দিন</span></a></div>
+    <div class="tier featured reveal"><span class="ribbon"><span class="en">MOST LOVED</span><span class="bn">সবচেয়ে প্রিয়</span></span><div class="emoji">🧱</div>
+      <h3><span class="en">Sponsor a Brick</span><span class="bn">একটি ইট দিন</span></h3>
+      <div class="price">৳500</div><div class="per"><span class="en">per brick</span><span class="bn">প্রতি ইট</span></div>
+      <p><span class="en">Your name on the Founders' Donor Wall, forever part of the building.</span><span class="bn">আপনার নাম থাকবে ডোনার ওয়ালে, চিরকাল ভবনের অংশ।</span></p>
+      <a class="btn btn-gold" href="#donate"><span class="en">Lay a brick</span><span class="bn">ইট দিন</span></a></div>
+    <div class="tier reveal"><div class="emoji">🎓</div>
+      <h3><span class="en">Sponsor a Student</span><span class="bn">একজন ছাত্রকে স্পন্সর</span></h3>
+      <div class="price">৳2,000</div><div class="per"><span class="en">per month</span><span class="bn">প্রতি মাস</span></div>
+      <p><span class="en">Cover the full education of a child who could never afford it.</span><span class="bn">এমন একটি শিশুর পুরো পড়াশোনার খরচ, যার সামর্থ্য নেই।</span></p>
+      <a class="btn btn-green" href="#donate"><span class="en">Sponsor</span><span class="bn">স্পন্সর করুন</span></a></div>
+    <div class="tier reveal"><div class="emoji">🏛️</div>
+      <h3><span class="en">Founding Patron</span><span class="bn">ফাউন্ডিং প্যাট্রন</span></h3>
+      <div class="price">৳1 Lakh+</div><div class="per"><span class="en">one time</span><span class="bn">এককালীন</span></div>
+      <p><span class="en">Name a classroom or lab after yourself or your parents, as Sadaqah Jariyah.</span><span class="bn">একটি ক্লাসরুম বা ল্যাবের নাম হবে আপনার বা আপনার বাবা-মায়ের নামে, সাদাকায়ে জারিয়া।</span></p>
+      <a class="btn btn-green" href="#contact"><span class="en">Talk to us</span><span class="bn">যোগাযোগ করুন</span></a></div>
+  </div>
+</section>
+
+<!-- ================= DONATE ================= -->
+<section class="section donate" id="donate">
+  <div class="wrap center">
+    <span class="eyebrow"><span class="en">Donate</span><span class="bn">দান করুন</span></span>
+    <h2><span class="en">Your 10 taka. A child's whole future.</span><span class="bn">আপনার ১০ টাকা। একটি শিশুর পুরো ভবিষ্যৎ।</span></h2>
+    <p class="lead"><span class="en">Every donation goes to the academy's official account and is published in our monthly transparency report.</span><span class="bn">প্রতিটি দান যায় একাডেমির অফিসিয়াল অ্যাকাউন্টে, আর প্রতি মাসে হিসাব প্রকাশ করা হয়।</span></p>
+  </div>
+  <div class="wrap methods" id="methods"><!-- filled by main.js from config.js --></div>
+  <div class="wrap trust">
+    <div><span style="font-size:1.6rem">🔍</span><p><b><span class="en">100% transparent</span><span class="bn">১০০% স্বচ্ছ</span></b><small><span class="en">Monthly public report of every taka received and spent.</span><span class="bn">প্রতি মাসে প্রতিটি টাকার আয়-ব্যয়ের হিসাব।</span></small></p></div>
+    <div><span style="font-size:1.6rem">🏦</span><p><b><span class="en">Official accounts only</span><span class="bn">শুধু অফিসিয়াল অ্যাকাউন্ট</span></b><small><span class="en">We never ask for money in DMs. Use only the details on this page.</span><span class="bn">আমরা কখনো ইনবক্সে টাকা চাই না। শুধু এই পেজের তথ্য ব্যবহার করুন।</span></small></p></div>
+    <div><span style="font-size:1.6rem">🕌</span><p><b><span class="en">Held as Waqf</span><span class="bn">ওয়াকফ হিসেবে</span></b><small><span class="en">The land and campus will belong to the academy, for generations.</span><span class="bn">জমি ও ক্যাম্পাস একাডেমির, প্রজন্মের পর প্রজন্ম।</span></small></p></div>
+  </div>
+</section>
+
+<!-- ================= JOURNEY ================= -->
+<section class="section journey" id="journey">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow"><span class="en">Follow the 365-day journey</span><span class="bn">৩৬৫ দিনের যাত্রা দেখুন</span></span>
+      <h2><span class="en">A new video. Every single day.</span><span class="bn">প্রতিদিন একটি নতুন ভিডিও।</span></h2>
+      <p class="lead"><span class="en">Watch the school being built from the first taka to the first classroom. Follow, share, and remind a friend: one share can bring a hundred donors.</span><span class="bn">প্রথম টাকা থেকে প্রথম ক্লাসরুম পর্যন্ত স্কুল গড়ে ওঠা দেখুন। ফলো করুন, শেয়ার করুন। একটি শেয়ার আনতে পারে শত দাতা।</span></p>
+      <div class="socials" id="socials"></div>
+    </div>
+    <div class="timeline reveal">
+      <div class="tl done"><div class="d">Day 0</div><p><span class="en">The decision. ৳10 lakh of my own savings committed.</span><span class="bn">সিদ্ধান্ত। নিজের ১০ লাখ টাকা দিয়ে শুরু।</span></p></div>
+      <div class="tl"><div class="d">Day 1</div><p><span class="en">Launch: why I am doing this.</span><span class="bn">শুরু: কেন আমি এটা করছি।</span></p></div>
+      <div class="tl"><div class="d">Day 30</div><p><span class="en">First transparency report + space secured.</span><span class="bn">প্রথম হিসাব রিপোর্ট + জায়গা ঠিক।</span></p></div>
+      <div class="tl"><div class="d">Day 90</div><p><span class="en">First classroom opens, in sha Allah.</span><span class="bn">প্রথম ক্লাসরুম চালু, ইনশাআল্লাহ।</span></p></div>
+      <div class="tl"><div class="d">Day 365</div><p><span class="en">Land purchased. Campus begins.</span><span class="bn">জমি কেনা। ক্যাম্পাস শুরু।</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer id="contact">
+  <div class="wrap cols">
+    <div>
+      <a class="brand" href="#top"><img src="assets/logo.svg" alt=""><span><b>Ilma Global Academy</b><small>Faith · Knowledge · Future</small></span></a>
+      <p style="margin-top:16px;max-width:380px"><span class="en">An Islamic international English-medium school in the making, built by the Ummah, for the next generation.</span><span class="bn">উম্মাহর হাতে, আগামী প্রজন্মের জন্য গড়ে ওঠা একটি ইসলামিক ইন্টারন্যাশনাল ইংলিশ মিডিয়াম স্কুল।</span></p>
+    </div>
+    <div><h4><span class="en">Explore</span><span class="bn">দেখুন</span></h4><ul>
+      <li><a href="#vision"><span class="en">Our vision</span><span class="bn">আমাদের স্বপ্ন</span></a></li>
+      <li><a href="#pillars"><span class="en">Programs</span><span class="bn">শিক্ষা</span></a></li>
+      <li><a href="#roadmap"><span class="en">Roadmap</span><span class="bn">পরিকল্পনা</span></a></li>
+      <li><a href="#donate"><span class="en">Donate</span><span class="bn">দান করুন</span></a></li></ul></div>
+    <div><h4><span class="en">Contact</span><span class="bn">যোগাযোগ</span></h4><ul id="contactList"></ul></div>
+  </div>
+  <div class="wrap copyright">© <span id="year"></span> Ilma Global Academy. <span class="en">All rights reserved.</span><span class="bn">সর্বস্বত্ব সংরক্ষিত।</span></div>
+</footer>
+
+<a class="btn btn-gold float-donate" href="#donate">🤲 <span class="en">Donate ৳10</span><span class="bn">১০ টাকা দিন</span></a>
+<div class="toast" id="toast">Copied ✓</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/main.js"></script>
+</body>
+</html>
