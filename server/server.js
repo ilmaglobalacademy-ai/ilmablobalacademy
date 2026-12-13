@@ -143,6 +143,7 @@ const server = http.createServer(async (req, res) => {
       sessions.set(token, Date.now() + SESSION_MS);
       return send(res, 200, { ok: true }, { "Set-Cookie": `ilma_admin=${token}; Max-Age=${SESSION_MS / 1000}; ${cookieFlags(req)}` });
     }
+    if (req.method === "GET" && p === "/api/session") return send(res, 200, { loggedIn: authed(req) });
     if (p.startsWith("/api/admin/")) {
       if (!authed(req)) return send(res, 401, { error: "Please log in." });
       if (req.method !== "GET" && !/application\/json/.test(req.headers["content-type"] || "")) return send(res, 415, { error: "JSON only." });

@@ -107,7 +107,8 @@
   if (soc) soc.innerHTML = socials.map(([c, l, u]) => u
     ? `<a href="${esc(u)}" target="_blank" rel="noopener"><i style="background:${c}"></i>${l}</a>`
     : `<a aria-disabled="true" title="Launching soon"><i style="background:${c}"></i>${l}</a>`).join("");
-  if (page === "donate" || page === "admin") { const f = $(".float-don"); if (f) f.remove(); }
+  const more = $("#tabMore");
+  if (more) more.addEventListener("click", () => { scrollTo({ top: 0, behavior: "smooth" }); burger.click(); });
 
   /* ---------- journey page ---------- */
   const daysEl = $("#days");
@@ -147,19 +148,28 @@
       const dpr = Math.min(devicePixelRatio || 1, 2);
       W = innerWidth; H = innerHeight;
       cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      stars = Array.from({ length: Math.round((W * H) / 9000) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + .2, a: Math.random() * 6, s: Math.random() * .015 + .003, g: Math.random() < .12 }));
+      stars = Array.from({ length: Math.min(220, Math.round((W * H) / 11000)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + .2, a: Math.random() * 6, s: Math.random() * .015 + .003, g: Math.random() < .12 }));
     };
-    const draw = () => {
+    // light, battery-friendly: 30 fps, paused in background tabs, static on phones
+    const still = reduce || innerWidth < 760 || (navigator.hardwareConcurrency || 4) <= 2;
+    let last = 0, raf = 0;
+    const paint = () => {
       ctx.clearRect(0, 0, W, H);
       for (const s of stars) {
-        s.a += s.s; const o = .25 + Math.abs(Math.sin(s.a)) * .75;
+        const o = .25 + Math.abs(Math.sin(s.a)) * .75;
         ctx.fillStyle = s.g ? `rgba(248,221,152,${o})` : `rgba(200,215,255,${o * .8})`;
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+        ctx.fillRect(s.x, s.y, s.r * 1.6, s.r * 1.6);
       }
-      if (!reduce) requestAnimationFrame(draw);
     };
-    const ro = new ResizeObserver(() => { size(); if (reduce) draw(); });
-    ro.observe(document.documentElement);
-    size(); draw();
+    const draw = (now = 0) => {
+      raf = 0;
+      if (document.hidden) return;
+      if (now - last > 33) { last = now; for (const s of stars) s.a += s.s * 2; paint(); }
+      raf = requestAnimationFrame(draw);
+    };
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && !still && !raf) raf = requestAnimationFrame(draw); });
+    let rt;
+    addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth !== W || Math.abs(innerHeight - H) > 140) { size(); paint(); } }, 150); });
+    size(); paint(); if (!still) raf = requestAnimationFrame(draw);
   }
 }

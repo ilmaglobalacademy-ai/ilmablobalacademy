@@ -15,7 +15,10 @@ for page in sorted((root / "src" / "pages").glob("*.html")):
     header = part["header"]
     for k in ("home", "about", "academics", "journey", "donors", "donate", "admin"):
         header = header.replace("{{A_%s}}" % k, "active" if k == key else "")
+    footer = part["footer"]
+    for k in ("home", "about", "academics", "journey", "donors", "donate", "admin"):
+        footer = footer.replace("{{A_%s}}" % k, "active" if k == key else "")
     scripts = "".join(f'<script src="{s}"></script>\n' for s in meta.get("scripts", "").split())
-    footer = part["footer"].replace("{{SCRIPTS}}\n", scripts)
+    footer = footer.replace("{{SCRIPTS}}\n", scripts)
     (root / f"{name}.html").write_text(head + part["sprite"] + header + body.replace("{{CAMPUS}}", campus) + footer)
     print("built", name + ".html")

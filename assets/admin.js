@@ -109,5 +109,5 @@
   });
 
   /* ---------- resume session ---------- */
-  call("admin/me").then(() => { showDash(true); load(); }).catch(() => showDash(false));
+  call("session").then((j) => { if (j.loggedIn) { showDash(true); load(); } else showDash(false); }).catch(() => showDash(false));
 }
