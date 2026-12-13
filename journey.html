@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The 365-Day Journey · ILMA Global Academy</title>
+<meta name="claude:search" content="Journey page of a school fundraising challenge. A 365-cell day grid where posted days link to videos, live stats for day, videos, rupees raised and donors, latest episodes, milestones and social links with a waving mascot. Royal navy and gold design.">
+<meta name="description" content="Follow the 365-day challenge to build ILMA Global Academy: one video every day, live progress, every episode and every milestone.">
+<meta property="og:title" content="The 365-Day Journey · ILMA Global Academy">
+<meta property="og:description" content="Follow the 365-day challenge to build ILMA Global Academy: one video every day, live progress, every episode and every milestone.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#081738">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="journey">
+<div class="ambient"></div><canvas id="stars" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2z M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></symbol>
+  <symbol id="i-steth" viewBox="0 0 24 24"><path d="M5 3H4v6a5 5 0 0 0 10 0V3h-1 M9 14v1a6 6 0 0 0 12 0v-3"/><circle cx="21" cy="10" r="2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="7"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3A5.2 5.2 0 0 1 12 6.4a5.2 5.2 0 0 1 9.6 5.3C19.5 16.4 12 21 12 21z"/></symbol>
+  <symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 22V12M12 12C12 7 8.5 4 3 4c0 5.5 3.5 8 9 8zM12 14c0-4.5 3-7.5 9-7.5 0 4.5-3 7.5-9 7.5z"/></symbol>
+  <symbol id="i-brick" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.3h18M3 14.7h18M9 4v5.3M15 9.3v5.4M9 14.7V20"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5z M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5 M22 9v6"/></symbol>
+  <symbol id="i-build" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M12 2v3"/></symbol>
+  <symbol id="i-mosque" viewBox="0 0 24 24"><path d="M3 21h18M5 21v-7h14v7M7 14c0-4 5-5 5-8 0 3 5 4 5 8M12 3V1.5M10 21v-3a2 2 0 0 1 4 0v3M2 21V9M22 21V9M1.5 9h1M21.5 9h1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.5-4.5M8 11h6M11 8v6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M2 16l20-8-8 14-2-6z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M22 20a6 6 0 0 0-4-5.6"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.3 21.5h11.4a2 2 0 0 0 1.8-3L14 9V3M7 15h10"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+</svg>
+<header class="hdr" id="hdr">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="ILMA Global Academy home">
+      <img src="assets/emblem.png" alt="" width="62" height="44">
+      <span><b>ILMA</b><small>GLOBAL ACADEMY</small><em>Learn · Practice · Excel</em></span>
+    </a>
+    <nav aria-label="Main">
+      <ul class="menu" id="menu">
+        <li><a href="index.html" class="">Home</a></li>
+        <li><a href="about.html" class="">Our Vision</a></li>
+        <li><a href="academics.html" class="">Academics</a></li>
+        <li><a href="journey.html" class="active">365 Journey</a></li>
+        <li><a class="btn btn-gold btn-sm" href="donate.html">Donate <svg class="i"><use href="#i-heart"/></svg></a></li>
+      </ul>
+    </nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+<main>
+<section class="phero">
+  <div class="glow"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a> / 365 Journey</div>
+    <h1 class="rv">The <span class="g">365-Day</span> Journey</h1>
+    <p class="lead rv d1">One video, every single day, until the school stands. Every square below is a day of the challenge. Gold squares are episodes you can watch.</p>
+    <div class="jstats">
+      <div class="glass rv"><b class="g" data-k="day">0</b><span>Current day</span></div>
+      <div class="glass rv d1"><b class="g" id="vidCount">0</b><span>Videos posted</span></div>
+      <div class="glass rv d2"><b class="g" data-k="raised">₹0</b><span>Raised</span></div>
+      <div class="glass rv d3"><b class="g" data-k="donors">0</b><span>Donors</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="sec-head"><span class="kicker">The calendar</span><h2>Every day, <span class="g">accounted for.</span></h2></div>
+    <div class="glass rv">
+      <div class="days" id="days"></div>
+      <div class="legend"><span><i></i>Upcoming</span><span><i class="l2"></i>Completed</span><span><i class="l3"></i>Watch episode</span><span><i class="l4"></i>Today</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><span class="kicker">Latest episodes</span><h2>Watch the school <span class="g">rise.</span></h2></div>
+    <div id="eps"></div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap split">
+    <div class="rv">
+      <span class="kicker">Milestones</span>
+      <h2>Where we are <span class="g">going.</span></h2>
+      <p class="lead" style="margin-bottom:28px">Follow, share and remind a friend. One share can bring a hundred donors.</p>
+      <div class="socials" id="socials"></div>
+      <div class="mascot-say" style="margin-top:40px"><img src="assets/mascot.svg" alt="ILMA mascot waving" width="110" height="176"><div class="bubble">See you tomorrow, <b>in sha Allah!</b></div></div>
+    </div>
+    <div class="glass rv d1" style="padding:10px 32px">
+      <div class="tl done"><span class="d">DAY 0</span><div><b>The decision</b><span>₹10 lakh of the founder's own savings committed.</span></div></div>
+      <div class="tl"><span class="d">DAY 1</span><div><b>Launch</b><span>Why I am building this school.</span></div></div>
+      <div class="tl"><span class="d">DAY 30</span><div><b>First transparency report</b><span>Every rupee received and spent, published.</span></div></div>
+      <div class="tl"><span class="d">DAY 90</span><div><b>First classroom opens</b><span>Hifz and early years, in sha Allah.</span></div></div>
+      <div class="tl"><span class="d">DAY 365</span><div><b>Land purchased</b><span>The permanent campus begins.</span></div></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="ftr">
+  <div class="wrap cols">
+    <div>
+      <a class="brand" href="index.html"><img src="assets/emblem.png" alt="" width="62" height="44"><span><b>ILMA</b><small>GLOBAL ACADEMY</small></span></a>
+      <p>An Islamic international English-medium school, Class I to XII, being built in 365 days by people who believe every child deserves both Deen and Dunya.</p>
+    </div>
+    <div><h4>Explore</h4><ul>
+      <li><a href="index.html">Home</a></li><li><a href="about.html">Our Vision</a></li>
+      <li><a href="academics.html">Academics</a></li><li><a href="journey.html">365 Journey</a></li></ul></div>
+    <div><h4>Support</h4><ul>
+      <li><a href="donate.html">Donate via UPI</a></li><li><a href="donate.html#tiers">Sponsor a Student</a></li>
+      <li><a href="donate.html#tiers">Founding Patron</a></li><li><a href="donate.html#faq">Donation FAQ</a></li></ul></div>
+    <div><h4>Connect</h4><ul id="ftrSocial"></ul></div>
+  </div>
+  <div class="wrap base"><span>© <span id="yr"></span> ILMA Global Academy</span><span>Faith · Knowledge · Innovation · Character</span></div>
+</footer>
+<a class="btn btn-gold float-don" href="donate.html">Donate ₹10 <svg class="i"><use href="#i-heart"/></svg></a>
+<div class="toast" id="toast" role="status">Copied</div>
+<script src="assets/config.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,36 +1,35 @@
 /* =========================================================
-   ILMA GLOBAL ACADEMY — SITE SETTINGS
-   Shudhu ei file-ta edit korlei website update hobe.
-   (Edit only this file to update numbers on the website.)
+   ILMA GLOBAL ACADEMY · SITE SETTINGS
+   Edit only this file to update the numbers on every page.
    ========================================================= */
 window.ILMA = {
-  // Challenge shuru-r tarikh (YYYY-MM-DD). Ei din = Day 1.
+  // Challenge start date (YYYY-MM-DD). This date = Day 1.
   challengeStart: "2027-01-01",
   totalDays: 365,
 
-  // Taka (BDT)
-  goal: 100000000,      // 10 Cr
-  raised: 1000000,      // Ekhon porjonto joma (founder-er 10 lakh shoho)
-  donors: 1,            // Koto jon dan korechen
+  // Funding (Indian Rupees)
+  goal: 100000000,      // ₹10 Crore
+  raised: 1000000,      // Total raised so far (includes founder's ₹10 Lakh)
+  donors: 1,
   lastUpdated: "2026-12-13",
 
-  // Donation info — asol number boshan. "" thakle "Coming soon" dekhabe.
-  bkash: "",            // jemon "01XXXXXXXXX (Merchant)"
-  nagad: "",
-  bank: {
-    accountName: "",    // jemon "Ilma Education Foundation"
-    accountNumber: "",
-    bankName: "",
-    branch: "",
-    routing: "",
-    swift: ""
-  },
-  international: "",    // jemon LaunchGood / Wise link
+  // UPI payments
+  upiId: "Q049454082@ybl",
+  payeeName: "ILMA Global Academy",
 
-  // Social links
+  // International donations (Wise / LaunchGood / PayPal link). "" = coming soon.
+  international: "",
+
+  // Social links ("" = coming soon)
   youtube: "",
   instagram: "",
   facebook: "",
-  whatsapp: "",         // jemon "8801XXXXXXXXX"
-  email: ""
+  whatsapp: "",         // e.g. "919XXXXXXXXX"
+  email: "",
+
+  // 365 Journey: add one line per video you post.
+  // { day: 1, title: "Why I started", url: "https://youtube.com/..." }
+  journey: [
+    // { day: 1, title: "Day 1: Why I am building this school", url: "" },
+  ]
 };

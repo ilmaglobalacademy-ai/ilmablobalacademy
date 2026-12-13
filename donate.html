@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Donate · ILMA Global Academy</title>
+<meta name="claude:search" content="Donation page of a school fundraising site. A three-step form: choose a purpose and amount in rupees, enter name and country (auto-detected, selectable or typed manually), then scan a UPI QR code generated for the exact amount. Also giving tiers, trust notes and an FAQ. Royal navy and gold design.">
+<meta name="description" content="Donate to build ILMA Global Academy. Choose an amount, add your name and country, and pay instantly by UPI with any app: Google Pay, PhonePe, Paytm or BHIM.">
+<meta property="og:title" content="Donate · ILMA Global Academy">
+<meta property="og:description" content="Donate to build ILMA Global Academy. Choose an amount, add your name and country, and pay instantly by UPI with any app: Google Pay, PhonePe, Paytm or BHIM.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#081738">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="donate">
+<div class="ambient"></div><canvas id="stars" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2z M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></symbol>
+  <symbol id="i-steth" viewBox="0 0 24 24"><path d="M5 3H4v6a5 5 0 0 0 10 0V3h-1 M9 14v1a6 6 0 0 0 12 0v-3"/><circle cx="21" cy="10" r="2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="7"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3A5.2 5.2 0 0 1 12 6.4a5.2 5.2 0 0 1 9.6 5.3C19.5 16.4 12 21 12 21z"/></symbol>
+  <symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 22V12M12 12C12 7 8.5 4 3 4c0 5.5 3.5 8 9 8zM12 14c0-4.5 3-7.5 9-7.5 0 4.5-3 7.5-9 7.5z"/></symbol>
+  <symbol id="i-brick" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.3h18M3 14.7h18M9 4v5.3M15 9.3v5.4M9 14.7V20"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5z M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5 M22 9v6"/></symbol>
+  <symbol id="i-build" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M12 2v3"/></symbol>
+  <symbol id="i-mosque" viewBox="0 0 24 24"><path d="M3 21h18M5 21v-7h14v7M7 14c0-4 5-5 5-8 0 3 5 4 5 8M12 3V1.5M10 21v-3a2 2 0 0 1 4 0v3M2 21V9M22 21V9M1.5 9h1M21.5 9h1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.5-4.5M8 11h6M11 8v6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M2 16l20-8-8 14-2-6z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M22 20a6 6 0 0 0-4-5.6"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.3 21.5h11.4a2 2 0 0 0 1.8-3L14 9V3M7 15h10"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+</svg>
+<header class="hdr" id="hdr">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="ILMA Global Academy home">
+      <img src="assets/emblem.png" alt="" width="62" height="44">
+      <span><b>ILMA</b><small>GLOBAL ACADEMY</small><em>Learn · Practice · Excel</em></span>
+    </a>
+    <nav aria-label="Main">
+      <ul class="menu" id="menu">
+        <li><a href="index.html" class="">Home</a></li>
+        <li><a href="about.html" class="">Our Vision</a></li>
+        <li><a href="academics.html" class="">Academics</a></li>
+        <li><a href="journey.html" class="">365 Journey</a></li>
+        <li><a class="btn btn-gold btn-sm" href="donate.html">Donate <svg class="i"><use href="#i-heart"/></svg></a></li>
+      </ul>
+    </nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+<main>
+<section class="phero">
+  <div class="glow"></div>
+  <div class="wrap split" style="align-items:end">
+    <div>
+      <div class="crumbs"><a href="index.html">Home</a> / Donate</div>
+      <h1 class="rv">Support the <span class="g">Mission</span></h1>
+      <p class="lead rv d1">Your ₹10 can shape a child's whole future. Pay instantly by UPI with any app; it takes less than a minute.</p>
+    </div>
+    <div class="tracker rv d2" aria-live="polite">
+      <div class="trow"><span class="tlabel">Raised</span><span><span class="big num" data-k="raised">₹0</span> <span style="color:var(--muted);font-size:.9rem">of <span data-k="goal">₹10 Cr</span></span></span></div>
+      <div class="bar"><i data-bar="money"></i></div>
+      <div class="stats"><div><b data-k="pct">0%</b><small>Funded</small></div><div><b data-k="donors">0</b><small>Donors</small></div><div><b data-k="left">365</b><small>Days left</small></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="give">
+  <div class="wrap don-grid">
+    <form class="wizard glass" id="wiz" novalidate>
+      <ol class="steps" id="steps">
+        <li class="on"><b>1</b><span>Amount</span></li>
+        <li><b>2</b><span>Your details</span></li>
+        <li><b>3</b><span>Pay</span></li>
+      </ol>
+
+      <!-- STEP 1 -->
+      <div class="pane on" data-step="1">
+        <h3>Choose your gift</h3>
+        <p class="sub">Every rupee is recorded and reported publicly each month.</p>
+        <div class="purpose" id="purpose">
+          <label class="opt"><input type="radio" name="purpose" value="General donation" data-amt="" checked><span class="ico"><svg class="i"><use href="#i-seed"/></svg></span><span><b>General donation</b><small>Any amount, where it's needed most</small></span></label>
+          <label class="opt"><input type="radio" name="purpose" value="Sponsor a brick" data-amt="500"><span class="ico"><svg class="i"><use href="#i-brick"/></svg></span><span><b>Sponsor a brick</b><small>₹500 · name on the Donor Wall</small></span></label>
+          <label class="opt"><input type="radio" name="purpose" value="Sponsor a student" data-amt="2000"><span class="ico"><svg class="i"><use href="#i-cap"/></svg></span><span><b>Sponsor a student</b><small>₹2,000 / month · full education</small></span></label>
+          <label class="opt"><input type="radio" name="purpose" value="Founding patron" data-amt="100000"><span class="ico"><svg class="i"><use href="#i-build"/></svg></span><span><b>Founding patron</b><small>₹1 lakh+ · name a classroom</small></span></label>
+        </div>
+        <div class="field"><label>Amount</label>
+          <div class="amounts" id="amounts"></div>
+          <div class="rupee"><input class="input num" id="amt" type="number" inputmode="numeric" min="1" step="1" placeholder="Enter a custom amount" aria-label="Custom amount in rupees"></div>
+          <span class="err" id="errAmt">Please choose or enter an amount of at least ₹1.</span>
+        </div>
+        <div class="nav-row"><span></span><button class="btn btn-gold" type="button" data-next="2">Continue <svg class="i"><use href="#i-arrow"/></svg></button></div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="pane" data-step="2">
+        <h3>Tell us who you are</h3>
+        <p class="sub">So we can thank you by name, in sha Allah.</p>
+        <div class="field"><label for="nm">Full name</label><input class="input" id="nm" autocomplete="name" placeholder="e.g. Abdullah Rahman" maxlength="60"><span class="err" id="errNm">Please enter your name.</span></div>
+        <div class="two">
+          <div class="field"><label for="ct">Country</label><select class="input" id="ct" autocomplete="country"></select><span class="detected" id="det" hidden>Detected automatically · change if needed</span></div>
+          <div class="field"><label for="city">City / State <span style="text-transform:none;letter-spacing:0;color:var(--dim)">(optional)</span></label><input class="input" id="city" autocomplete="address-level2" placeholder="e.g. Kolkata" maxlength="40"></div>
+        </div>
+        <div class="field" id="ctManualWrap" hidden><label for="ctManual">Type your country</label><input class="input" id="ctManual" placeholder="Your country" maxlength="40"><span class="err" id="errCt">Please type your country.</span></div>
+        <div class="field"><label for="ph">WhatsApp or email <span style="text-transform:none;letter-spacing:0;color:var(--dim)">(optional, for your thank-you message)</span></label><input class="input" id="ph" autocomplete="email" placeholder="+91 … or you@email.com" maxlength="60"></div>
+        <label class="check"><input type="checkbox" id="pub" checked> Show my name on the public Donor Wall</label>
+        <div class="nav-row"><button class="btn btn-ghost" type="button" data-next="1"><svg class="i"><use href="#i-back"/></svg> Back</button><button class="btn btn-gold" type="button" data-next="3">Continue to pay <svg class="i"><use href="#i-arrow"/></svg></button></div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="pane" data-step="3">
+        <h3>Scan &amp; pay with UPI</h3>
+        <p class="sub">Open any UPI app and scan. The amount and your name are already filled in.</p>
+        <div class="warn" id="warnIntl">UPI works with Indian bank accounts only. If you are outside India, please ask a family member in India to pay, or check the international option below the form.</div>
+        <div class="pay">
+          <div class="qr"><div id="qrBig"></div><span class="logo"><img src="assets/favicon.png" alt=""></span></div>
+          <div>
+            <div class="sum" id="sum"></div>
+            <div class="upi"><span id="upiTxt"></span><button class="copy" type="button" data-copy-upi>Copy</button></div>
+            <a class="btn btn-gold btn-block" id="upiLink" href="#">Open UPI app <svg class="i"><use href="#i-arrow"/></svg></a>
+            <div class="apps"><span>GOOGLE PAY</span><span>PHONEPE</span><span>PAYTM</span><span>BHIM</span><span>ANY UPI</span></div>
+          </div>
+        </div>
+        <div class="field" style="margin-top:26px"><label for="utr">UPI reference / UTR <span style="text-transform:none;letter-spacing:0;color:var(--dim)">(optional, helps us match your gift)</span></label><input class="input num" id="utr" inputmode="numeric" placeholder="12-digit reference from your UPI app" maxlength="22"></div>
+        <div class="nav-row"><button class="btn btn-ghost" type="button" data-next="2"><svg class="i"><use href="#i-back"/></svg> Back</button><button class="btn btn-gold" type="button" id="paid">I have paid <svg class="i"><use href="#i-check"/></svg></button></div>
+      </div>
+
+      <!-- THANK YOU -->
+      <div class="pane thanks" data-step="4">
+        <img src="assets/mascot.svg" alt="ILMA mascot waving" width="130" height="208">
+        <span class="kicker">Jazakallahu khayran</span>
+        <h3>Thank you, <span class="g" id="tyName"></span>!</h3>
+        <p class="sub" style="max-width:480px;margin:10px auto 24px">May Allah accept it as Sadaqah Jariyah. Your gift will appear in our next transparency report.</p>
+        <div class="sum" id="tySum" style="text-align:left;max-width:460px;margin:0 auto 24px"></div>
+        <div class="ctas" style="justify-content:center"><a class="btn btn-gold" id="share" href="#" target="_blank" rel="noopener">Invite friends on WhatsApp</a><button class="btn btn-ghost" type="button" id="again">Give again</button></div>
+      </div>
+    </form>
+
+    <aside class="side">
+      <div class="glass center">
+        <span class="kicker">Quick pay</span>
+        <h3>Scan &amp; pay any amount</h3>
+        <div class="qr"><div id="qrStatic"></div><span class="logo"><img src="assets/favicon.png" alt=""></span></div>
+        <div class="upi"><span id="upiTxt2"></span><button class="copy" type="button" data-copy-upi>Copy</button></div>
+        <p>Works with Google Pay, PhonePe, Paytm, BHIM and every UPI app.</p>
+      </div>
+      <div class="glass">
+        <div class="trust">
+          <div><span class="ico line"><svg class="i"><use href="#i-lock"/></svg></span><p><b>Direct &amp; secure</b><small>You pay straight from your UPI app to the academy. We never see your bank details.</small></p></div>
+          <div><span class="ico line"><svg class="i"><use href="#i-search"/></svg></span><p><b>100% transparent</b><small>A public monthly report of every rupee received and spent.</small></p></div>
+          <div><span class="ico line"><svg class="i"><use href="#i-shield"/></svg></span><p><b>Official ID only</b><small>We never ask for money in DMs. Only pay to the UPI ID on this page.</small></p></div>
+          <div><span class="ico line"><svg class="i"><use href="#i-plane"/></svg></span><p><b>From abroad?</b><small id="intlTxt">International donations are coming soon.</small></p></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section" id="tiers" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head center"><span class="kicker">Ways to give</span><h2>Every brick <span class="g">carries a name.</span></h2><p class="lead">No gift is too small. Choose how you want to build.</p></div>
+    <div class="tiers">
+      <div class="tier glass hover-lift rv"><span class="ico"><svg class="i"><use href="#i-seed"/></svg></span><h3>A Seed</h3><div class="price">₹10+</div><div class="per">any amount</div><p>The price of a cup of tea. Thousands of seeds become a school.</p><a class="btn btn-ghost" href="#give" data-pick="General donation">Give now</a></div>
+      <div class="tier glass hover-lift feat-t rv d1"><span class="ribbon">Most loved</span><span class="ico"><svg class="i"><use href="#i-brick"/></svg></span><h3>Sponsor a Brick</h3><div class="price">₹500</div><div class="per">per brick</div><p>Your name on the Founders' Donor Wall, forever part of the building.</p><a class="btn btn-gold" href="#give" data-pick="Sponsor a brick">Lay a brick</a></div>
+      <div class="tier glass hover-lift rv d2"><span class="ico"><svg class="i"><use href="#i-cap"/></svg></span><h3>Sponsor a Student</h3><div class="price">₹2,000</div><div class="per">per month</div><p>Cover the full education of a child whose family cannot afford it.</p><a class="btn btn-ghost" href="#give" data-pick="Sponsor a student">Sponsor</a></div>
+      <div class="tier glass hover-lift rv d3"><span class="ico"><svg class="i"><use href="#i-build"/></svg></span><h3>Founding Patron</h3><div class="price">₹1 Lakh+</div><div class="per">one time</div><p>Name a classroom or lab after yourself or your parents, as Sadaqah Jariyah.</p><a class="btn btn-ghost" href="#give" data-pick="Founding patron">Become a patron</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head center"><span class="kicker">Questions</span><h2>Donation <span class="g">FAQ</span></h2></div>
+    <div class="faq">
+      <details class="glass"><summary>Where does my money go?</summary><p>Straight to the academy's UPI account. Funds are used for the first classroom, teachers, and later the land and campus. Every month we publish what came in and what was spent.</p></details>
+      <details class="glass"><summary>Why do you ask for my name and country?</summary><p>So we can thank you personally, show your name on the Donor Wall if you choose, and understand where our supporters are. Your name and country are added to the UPI payment note so we can match your payment.</p></details>
+      <details class="glass"><summary>Can I donate from outside India?</summary><p>UPI only works with Indian bank accounts. An international payment option is being set up; until then, you can ask a family member in India to pay on your behalf.</p></details>
+      <details class="glass"><summary>Will I get a tax exemption receipt?</summary><p>Not yet. We will announce on this page as soon as tax-exemption registration is in place.</p></details>
+      <details class="glass"><summary>Is ₹10 really enough to matter?</summary><p>Yes. ₹10 from a million people is ₹10 crore, which is the whole campus. Every seed counts.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="ftr">
+  <div class="wrap cols">
+    <div>
+      <a class="brand" href="index.html"><img src="assets/emblem.png" alt="" width="62" height="44"><span><b>ILMA</b><small>GLOBAL ACADEMY</small></span></a>
+      <p>An Islamic international English-medium school, Class I to XII, being built in 365 days by people who believe every child deserves both Deen and Dunya.</p>
+    </div>
+    <div><h4>Explore</h4><ul>
+      <li><a href="index.html">Home</a></li><li><a href="about.html">Our Vision</a></li>
+      <li><a href="academics.html">Academics</a></li><li><a href="journey.html">365 Journey</a></li></ul></div>
+    <div><h4>Support</h4><ul>
+      <li><a href="donate.html">Donate via UPI</a></li><li><a href="donate.html#tiers">Sponsor a Student</a></li>
+      <li><a href="donate.html#tiers">Founding Patron</a></li><li><a href="donate.html#faq">Donation FAQ</a></li></ul></div>
+    <div><h4>Connect</h4><ul id="ftrSocial"></ul></div>
+  </div>
+  <div class="wrap base"><span>© <span id="yr"></span> ILMA Global Academy</span><span>Faith · Knowledge · Innovation · Character</span></div>
+</footer>
+<a class="btn btn-gold float-don" href="donate.html">Donate ₹10 <svg class="i"><use href="#i-heart"/></svg></a>
+<div class="toast" id="toast" role="status">Copied</div>
+<script src="assets/config.js"></script>
+<script src="assets/site.js"></script>
+<script src="assets/vendor/qrcode.js"></script>
+<script src="assets/donate.js"></script>
+</body>
+</html>
