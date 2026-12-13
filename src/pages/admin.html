@@ -1,0 +1,71 @@
+<!--meta
+title: Admin · ILMA Global Academy
+desc: Private admin dashboard for ILMA Global Academy donations.
+search: Private admin dashboard for a school fundraising site. Password login, donation KPIs, a filterable table of submitted gifts with verify, reject and delete actions, a form to add offline gifts, CSV export and a live leaderboard. Royal navy and gold design.
+robots: noindex
+scripts: assets/admin.js
+-->
+<section class="adm">
+  <div class="wrap">
+    <form class="login glass" id="loginView" autocomplete="on">
+      <span class="ico lk"><svg class="i"><use href="#i-lock"/></svg></span>
+      <h1>Admin Login</h1>
+      <p class="s">Restricted area · ILMA Global Academy</p>
+      <div class="field"><label for="u">Username</label><input class="input" id="u" name="username" autocomplete="username" required></div>
+      <div class="field"><label for="p">Password</label><input class="input" id="p" name="password" type="password" autocomplete="current-password" required></div>
+      <p class="err" id="loginErr" role="alert"></p>
+      <button class="btn btn-gold btn-block" type="submit" id="loginBtn">Unlock dashboard <svg class="i"><use href="#i-lock"/></svg></button>
+    </form>
+
+    <div id="dash" hidden>
+      <div class="adm-top">
+        <div><span class="kicker">Admin · Dashboard</span><h1>Donations</h1></div>
+        <div class="ctas">
+          <button class="btn btn-gold btn-sm" type="button" id="addBtn">+ Add offline gift</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="csvBtn">Export CSV</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="refBtn">Refresh</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="outBtn">Log out</button>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="glass pend"><span>Waiting for check</span><b id="kPend">0</b><small id="kPendAmt" style="color:var(--muted)"></small></div>
+        <div class="glass"><span>Verified raised</span><b class="g" id="kRaised">₹0</b><small id="kBase" style="color:var(--muted)"></small></div>
+        <div class="glass"><span>Supporters</span><b id="kDonors">0</b></div>
+        <div class="glass"><span>New today</span><b id="kToday">0</b></div>
+      </div>
+      <div class="adm-grid">
+        <div class="glass" style="overflow:hidden">
+          <div class="tools">
+            <div class="tabs" id="tabs"></div>
+            <input class="input" id="q" type="search" placeholder="Search name, country, UTR…" aria-label="Search donations">
+          </div>
+          <div class="tscroll"><table class="tbl"><thead><tr><th>Date</th><th>Donor</th><th>Amount</th><th>UPI ref</th><th>Status</th><th style="text-align:right">Action</th></tr></thead><tbody id="rows"></tbody></table></div>
+        </div>
+        <div style="display:grid;gap:22px">
+          <div class="glass" style="padding:26px"><span class="kicker">Live</span><h3 style="margin-bottom:16px">Leaderboard</h3><div class="lb" id="admLb"></div></div>
+          <div class="glass" style="padding:26px"><h3 style="margin-bottom:10px">How verification works</h3>
+            <ol style="color:var(--muted);font-size:.92rem;padding-left:18px;display:grid;gap:8px">
+              <li>A donor pays by UPI and submits the form. It appears here as <b style="color:#ffd27a">Pending</b>.</li>
+              <li>Check your PhonePe history for the amount and UPI reference.</li>
+              <li>Press <b style="color:#7ef0b0">Yes</b> to verify. The name goes live on the Donor Wall and the total updates.</li>
+              <li>Press <b style="color:#ff9b9b">No</b> if no payment arrived.</li>
+            </ol></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <form class="glass" id="addForm">
+    <h3 id="addTitle" style="font-size:1.6rem;margin-bottom:18px">Add an offline gift</h3>
+    <div class="field"><label for="aN">Name</label><input class="input" id="aN" required maxlength="60"></div>
+    <div class="two">
+      <div class="field"><label for="aA">Amount (₹)</label><input class="input" id="aA" type="number" min="1" required></div>
+      <div class="field"><label for="aC">Country</label><input class="input" id="aC" value="India" maxlength="40"></div>
+    </div>
+    <div class="field"><label for="aP">Purpose</label><select class="input" id="aP"><option>General donation</option><option>Sponsor a brick</option><option>Sponsor a student</option><option>Founding patron</option></select></div>
+    <label class="check"><input type="checkbox" id="aPub" checked> Show name on the Donor Wall</label>
+    <div class="nav-row"><button class="btn btn-ghost" type="button" id="addCancel">Cancel</button><button class="btn btn-gold" type="submit">Save as verified</button></div>
+  </form>
+</div>

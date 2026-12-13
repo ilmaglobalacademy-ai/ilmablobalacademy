@@ -1,6 +1,6 @@
 # ILMA Global Academy · Website
 
-Static multi-page website (HTML + CSS + JS). No database, no server code.
+Multi-page website (HTML + CSS + JS) plus a tiny zero-dependency Node.js API for donations and the admin panel.
 Design: royal navy + gold, English only, prices in ₹.
 Live URL: **https://ilmah.in/ilmaglobalacademy/**
 
@@ -12,7 +12,9 @@ Live URL: **https://ilmah.in/ilmaglobalacademy/**
 | `about.html` | Our Vision (story, mission, values, roadmap, campus) |
 | `academics.html` | Six pillars, school structure, a day at ILMA |
 | `journey.html` | 365-day calendar, episodes, milestones |
-| `donate.html` | 3-step donation: amount → name & country → UPI QR |
+| `donate.html` | 3-step donation: amount → name & country → UPI QR → "I've paid" |
+| `donors.html` | Public Donor Wall: top supporters podium, leaderboard, latest gifts, by country |
+| `admin.html` | Locked admin panel (not indexed): verify each gift with Yes / No |
 
 ## Daily update (after each video): edit `assets/config.js` only
 
@@ -38,11 +40,15 @@ After editing them, rebuild the pages:
 python3 build.py
 ```
 
-## Donations
+## Donations and admin
 
-- The donate page generates a UPI QR for the exact amount, with the donor's name and country in the payment note (visible in your UPI app's transaction history).
-- Country is detected from the visitor's time zone/language; they can change it or type it manually.
-- The site has no backend, so donor details are not stored on the server. To build a live donor wall later, add a small API on the VPS.
+1. A donor pays by UPI QR and presses **"I've paid"**. The gift is saved as **Pending** (name, country, amount, UPI ref).
+2. Open **https://ilmah.in/ilmaglobalacademy/admin** and log in.
+3. Check your UPI app for the amount/UPI ref, then press **✓ Yes** (verified) or **✕ No** (rejected).
+4. Verified gifts appear on the Donor Wall and the home-page leaderboard, and the total raised updates automatically.
+
+The admin panel also has: add an offline/cash gift, hide a donor's name (anonymous), undo, delete, CSV export.
+Total raised = `BASE_RAISED` (your own ₹10 lakh) + all verified gifts.
 
 ## Deploy on the VPS
 
@@ -50,8 +56,34 @@ python3 build.py
 ssh root@200.234.32.137
 ```
 
+Install Node.js 18+ if `node -v` shows nothing or an older version:
+
 ```bash
-mkdir -p /home/said/ilmaglobalacademy && cd /home/said/ilmaglobalacademy && git clone https://github.com/ilmaglobalacademy-ai/ilmablobalacademy.git website
+curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && apt-get install -y nodejs
+```
+
+```bash
+mkdir -p /home/said/ilmaglobalacademy/data && cd /home/said/ilmaglobalacademy && git clone https://github.com/ilmaglobalacademy-ai/ilmablobalacademy.git website
+```
+
+Create the admin login (asks for username and password; only a scrypt hash is stored, in `server/.env`, which is never committed):
+
+```bash
+cd /home/said/ilmaglobalacademy/website && node server/setup-admin.js
+```
+
+```bash
+chown www-data /home/said/ilmaglobalacademy/website/server/.env && chown -R www-data /home/said/ilmaglobalacademy/data
+```
+
+Start the API as a service:
+
+```bash
+cp /home/said/ilmaglobalacademy/website/deploy/ilma-api.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now ilma-api
+```
+
+```bash
+curl -s http://127.0.0.1:3077/api/health
 ```
 
 Add inside the `server { ... }` block for `ilmah.in` (find it with `grep -rl "ilmah.in" /etc/nginx/`):
@@ -59,18 +91,27 @@ Add inside the `server { ... }` block for `ilmah.in` (find it with `grep -rl "il
 ```nginx
 location = /ilmaglobalacademy { return 301 /ilmaglobalacademy/; }
 
+location /ilmaglobalacademy/api/ {
+    proxy_pass http://127.0.0.1:3077;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 16k;
+}
+
 location /ilmaglobalacademy/ {
     alias /home/said/ilmaglobalacademy/website/;
     index index.html;
     try_files $uri $uri.html $uri/ =404;
 
-    location ~ /(\.git|src/|build\.py|README\.md) { deny all; }
+    location ~ /(\.git|\.env|src/|server/|deploy/|data/|build\.py|README\.md) { deny all; }
     location ~* \.(css|js|svg|png|jpg|webp)$ { expires 7d; add_header Cache-Control "public"; }
 }
 ```
 
 ```bash
-chmod o+x /home/said /home/said/ilmaglobalacademy && chmod -R o+rX /home/said/ilmaglobalacademy/website
+chmod o+x /home/said /home/said/ilmaglobalacademy && chmod -R o+rX /home/said/ilmaglobalacademy/website && chmod 600 /home/said/ilmaglobalacademy/website/server/.env
 ```
 
 ```bash
@@ -80,10 +121,15 @@ nginx -t && systemctl reload nginx
 Update later with:
 
 ```bash
-cd /home/said/ilmaglobalacademy/website && git pull
+cd /home/said/ilmaglobalacademy/website && git pull && systemctl restart ilma-api
 ```
+
+Backup donations: copy `/home/said/ilmaglobalacademy/data/donations.json` (or use **Export CSV** in the admin panel).
 
 ## Security
 
 - Use SSH keys for the server, not a root password.
 - Never commit passwords or API keys.
+- The admin password is stored only as a scrypt hash in `server/.env` (git-ignored). To change it, run `node server/setup-admin.js` again and `systemctl restart ilma-api`.
+- Login is rate-limited (6 tries / 15 min) and the session cookie is HttpOnly + SameSite=Strict.
+- Always serve the site over HTTPS (e.g. `certbot --nginx -d ilmah.in`).

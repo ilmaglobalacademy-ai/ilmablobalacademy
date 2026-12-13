@@ -123,9 +123,20 @@
     $("#sum").innerHTML = rows(receipt);
     $("#warnIntl").classList.toggle("on", !!ct.value && ct.value !== "IN");
   }
-  $("#paid").addEventListener("click", () => {
+  $("#paid").addEventListener("click", async () => {
+    const btn = $("#paid"); btn.disabled = true;
     receipt.utr = $("#utr").value.trim();
     receipt.date = new Date().toISOString();
+    let saved = false;
+    try {
+      const r = await fetch("api/donations", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: receipt.name, country: receipt.country, city: receipt.city, contact: receipt.contact, amount: receipt.amount, purpose: receipt.purpose, utr: receipt.utr, public: receipt.public }) });
+      saved = r.ok;
+    } catch (e) {}
+    btn.disabled = false;
+    $("#saveNote").innerHTML = saved
+      ? "Your gift is now <b style=\"color:#ffd27a\">waiting for verification</b>. Once our team confirms the payment, your name appears on the <a href=\"donors.html\" style=\"color:var(--gold-l)\">Donor Wall</a>."
+      : "We could not record your details automatically. Please keep a screenshot of your UPI payment" + (C.whatsapp ? " and send it to us on <a href=\"https://wa.me/" + C.whatsapp.replace(/\D/g, "") + "\" style=\"color:var(--gold-l)\">WhatsApp</a>." : ".");
     try { const all = JSON.parse(localStorage.getItem("ilma-gifts") || "[]"); all.push(receipt); localStorage.setItem("ilma-gifts", JSON.stringify(all)); } catch (e) {}
     $("#tyName").textContent = receipt.name.split(" ")[0];
     $("#tySum").innerHTML = rows(receipt) + (receipt.utr ? `<div><span>UPI ref</span><b>${X.esc(receipt.utr)}</b></div>` : "");

@@ -1,0 +1,49 @@
+<!--meta
+title: Donor Wall & Leaderboard · ILMA Global Academy
+desc: Every verified supporter of ILMA Global Academy, the top donors leaderboard and where our supporters come from.
+search: Donor wall page of a school fundraising site. A podium for the top three supporters, a ranked leaderboard in rupees, a wall of recent verified donors with name, country and amount, and a giving-by-country bar list. Royal navy and gold design.
+-->
+<section class="phero">
+  <div class="glow"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a> / Donor Wall</div>
+    <h1 class="rv">The <span class="g">Donor Wall</span></h1>
+    <p class="lead rv d1">Every name here is a brick in ILMA Global Academy. Gifts appear once our team has verified the payment.</p>
+    <div class="jstats">
+      <div class="glass rv"><b class="g" data-k="raised">₹0</b><span>Total raised</span></div>
+      <div class="glass rv d1"><b class="g" data-k="donors">0</b><span>Supporters</span></div>
+      <div class="glass rv d2"><b class="g" id="giftCount">0</b><span>Verified gifts</span></div>
+      <div class="glass rv d3"><b class="g" id="ctryCount">0</b><span>Countries</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="sec-head center"><span class="kicker">Leaderboard</span><h2>Top <span class="g">supporters</span></h2></div>
+    <div id="board"><div class="glass offline">Loading the leaderboard…</div></div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap adm-grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+    <div>
+      <div class="sec-head" style="margin-bottom:28px"><span class="kicker">Recent</span><h2>Latest <span class="g">gifts</span></h2></div>
+      <div class="wall" id="wall" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+    </div>
+    <div>
+      <div class="sec-head" style="margin-bottom:28px"><span class="kicker">Worldwide</span><h2>By <span class="g">country</span></h2></div>
+      <div class="glass cbars" id="ctry"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="impact glass rv">
+      <div class="icons"><div><svg class="i"><use href="#i-brick"/></svg>Lay a<br>brick</div><div><svg class="i"><use href="#i-trophy"/></svg>Join the<br>leaderboard</div></div>
+      <div><h2>Put your name on the wall</h2><p>Every gift, from ₹10 to ₹1 lakh, is remembered here as Sadaqah Jariyah.</p></div>
+      <a class="btn btn-gold" href="donate.html">Donate Now <svg class="i"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+</section>

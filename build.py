@@ -10,9 +10,10 @@ for page in sorted((root / "src" / "pages").glob("*.html")):
     m = re.match(r"<!--meta\n(.*?)\n-->\n", raw, re.S)
     meta = dict(l.split(": ", 1) for l in m.group(1).splitlines()); body = raw[m.end():]
     name = page.stem; key = "home" if name == "index" else name
-    head = part["head"].replace("{{TITLE}}", meta["title"]).replace("{{DESC}}", meta["desc"]).replace("{{SEARCH}}", meta["search"]).replace("{{PAGE}}", key)
+    robots = "\n<meta name=\"robots\" content=\"noindex,nofollow\">" if meta.get("robots") == "noindex" else ""
+    head = part["head"].replace("{{TITLE}}", meta["title"]).replace("{{DESC}}", meta["desc"]).replace("{{SEARCH}}", meta["search"]).replace("{{PAGE}}", key).replace("<meta name=\"theme-color\"", robots.strip() + "\n<meta name=\"theme-color\"" if robots else "<meta name=\"theme-color\"")
     header = part["header"]
-    for k in ("home", "about", "academics", "journey"):
+    for k in ("home", "about", "academics", "journey", "donors", "donate", "admin"):
         header = header.replace("{{A_%s}}" % k, "active" if k == key else "")
     scripts = "".join(f'<script src="{s}"></script>\n' for s in meta.get("scripts", "").split())
     footer = part["footer"].replace("{{SCRIPTS}}\n", scripts)

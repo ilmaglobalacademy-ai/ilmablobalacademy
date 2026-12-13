@@ -1,0 +1,19 @@
+[Unit]
+Description=ILMA Global Academy donations API
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/home/said/ilmaglobalacademy/website
+Environment=DATA_DIR=/home/said/ilmaglobalacademy/data
+Environment=SECURE_COOKIE=1
+ExecStart=/usr/bin/node /home/said/ilmaglobalacademy/website/server/server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/home/said/ilmaglobalacademy/data
+
+[Install]
+WantedBy=multi-user.target

@@ -5,6 +5,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const page = document.body.dataset.page;
 
   /* ---------- money ---------- */
   const inr = (n) => {
@@ -20,38 +21,71 @@
   const start = new Date(y, m - 1, d);
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const day = Math.max(0, Math.min(total, Math.round((today - start) / 864e5) + 1));
-  const goal = C.goal || 1e8, raised = C.raised || 0;
-  const pct = Math.min(100, (raised / goal) * 100);
-  window.ILMAX = { inr, esc, day, total, start, toast: null };
+  const goal = C.goal || 1e8;
+  const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2000); };
+  window.ILMAX = { inr, esc, day, total, start, toast };
 
-  const vals = {
-    day, total, raised: inr(raised), goal: inr(goal), donors: (C.donors || 0).toLocaleString("en-IN"),
-    pct: (pct < 1 ? pct.toFixed(1) : Math.round(pct)) + "%", left: total - day, updated: C.lastUpdated || "—"
-  };
   const animate = (el, to, render) => {
     if (reduce) { el.textContent = render(to); return; }
-    const t0 = performance.now(), ms = 1800;
+    const from = el._v || 0, t0 = performance.now(), ms = 1600;
+    el._v = to;
     const step = (now) => {
       const p = Math.min(1, (now - t0) / ms);
-      el.textContent = render(to * (1 - Math.pow(1 - p, 4)));
+      el.textContent = render(from + (to - from) * (1 - Math.pow(1 - p, 4)));
       if (p < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   };
-  $$("[data-k]").forEach((el) => {
-    const k = el.dataset.k;
-    if (k === "day") animate(el, day, Math.round);
-    else if (k === "raised") animate(el, raised, inr);
-    else el.textContent = vals[k];
-  });
-  setTimeout(() => {
-    $$("[data-bar=day]").forEach((el) => (el.style.width = Math.max((day / total) * 100, 1.2) + "%"));
-    $$("[data-bar=money]").forEach((el) => (el.style.width = Math.max(pct, 1.2) + "%"));
-  }, 250);
+  const fill = (raised, donors, updated) => {
+    const pct = Math.min(100, (raised / goal) * 100);
+    const vals = { total, goal: inr(goal), donors: donors.toLocaleString("en-IN"), pct: (pct < 1 ? pct.toFixed(1) : Math.round(pct)) + "%", left: total - day, updated };
+    $$("[data-k]").forEach((el) => {
+      const k = el.dataset.k;
+      if (k === "day") animate(el, day, Math.round);
+      else if (k === "raised") animate(el, raised, inr);
+      else if (k in vals) el.textContent = vals[k];
+    });
+    setTimeout(() => {
+      $$("[data-bar=day]").forEach((el) => (el.style.width = Math.max((day / total) * 100, 1.2) + "%"));
+      $$("[data-bar=money]").forEach((el) => (el.style.width = Math.max(pct, 1.2) + "%"));
+    }, 250);
+  };
+  fill(C.raised || 0, C.donors || 0, C.lastUpdated || "—");
+
+  /* ---------- live data from the API (when the server is running) ---------- */
+  const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "★";
+  const lbRow = (g, i) => `<div class="lb-row glass"><span class="rk">${i + 1}</span><span><b>${esc(g.name)}</b><small>${esc(g.country)} · ${g.gifts} gift${g.gifts > 1 ? "s" : ""}</small></span><span class="amt">${inr(g.total)}</span></div>`;
+  fetch("api/public", { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject())).then((P) => {
+    fill(P.raised, P.donors, new Date(P.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }));
+    const top = $("#topLb");
+    if (top && P.leaderboard.length) { top.innerHTML = P.leaderboard.slice(0, 5).map(lbRow).join(""); $("#supporters").hidden = false; }
+    if (page === "donors") renderWall(P);
+  }).catch(() => { if (page === "donors") renderWall(null); });
+
+  function renderWall(P) {
+    const board = $("#board"), wall = $("#wall"), ctry = $("#ctry");
+    if (!P) {
+      const msg = '<div class="glass offline">The Donor Wall goes live with the website server. Verified gifts will appear here.</div>';
+      board.innerHTML = msg; wall.innerHTML = ""; ctry.innerHTML = '<p style="color:var(--muted)">No data yet.</p>'; return;
+    }
+    $("#giftCount").textContent = P.gifts.toLocaleString("en-IN");
+    $("#ctryCount").textContent = P.countries.length;
+    const L = P.leaderboard;
+    if (!L.length) { board.innerHTML = '<div class="glass offline">Be the first name on the wall. <a href="donate.html" style="color:var(--gold-l)">Donate now →</a></div>'; }
+    else {
+      const pod = [L[1], L[0], L[2]].map((g, i) => g ? `<div class="pod glass p${[2, 1, 3][i]} rv in"><div class="medal">${[2, 1, 3][i]}</div><b>${esc(g.name)}</b><span>${esc(g.country)}</span><em>${inr(g.total)}</em></div>` : "<div></div>").join("");
+      board.innerHTML = `<div class="podium">${pod}</div><div class="lb">${L.slice(3, 25).map((g, i) => lbRow(g, i + 3)).join("")}</div>`;
+    }
+    wall.innerHTML = P.recent.length ? P.recent.map((r) => `<div class="donor glass"><span class="av">${esc(initials(r.name))}</span><span><b>${esc(r.name)}</b><small>${esc([r.city, r.country].filter(Boolean).join(", "))} · ${new Date(r.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span><span class="a">${inr(r.amount)}</span></div>`).join("")
+      : '<div class="glass offline" style="grid-column:1/-1">Recent gifts will appear here.</div>';
+    const max = Math.max(1, ...P.countries.map((c) => c.total));
+    ctry.innerHTML = P.countries.length ? P.countries.slice(0, 12).map((c) => `<div class="cbar"><span>${esc(c.country)}</span><span class="t"><i style="width:${(c.total / max) * 100}%"></i></span><b>${inr(c.total)}</b></div>`).join("")
+      : '<p style="color:var(--muted)">No data yet.</p>';
+  }
 
   /* ---------- header ---------- */
   const hdr = $("#hdr");
-  const onScroll = () => hdr.classList.toggle("scrolled", scrollY > 24);
+  const onScroll = () => { const s = scrollY > 24; hdr.classList.toggle("scrolled", s); document.body.classList.toggle("scrolled", s); };
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
   const burger = $("#burger"), menu = $("#menu");
   burger.addEventListener("click", () => {
@@ -60,10 +94,12 @@
     hdr.classList.add("scrolled");
   });
 
-  /* ---------- footer ---------- */
+  /* ---------- socials ---------- */
+  const socUrl = { youtube: C.youtube, instagram: C.instagram, facebook: C.facebook, whatsapp: C.whatsapp ? "https://wa.me/" + C.whatsapp.replace(/\D/g, "") : "" };
+  $$("[data-soc]").forEach((a) => { const u = socUrl[a.dataset.soc]; if (u) { a.href = u; a.target = "_blank"; a.rel = "noopener"; } else a.setAttribute("aria-disabled", "true"); });
+  if (C.youtube && $("#watchBtn")) { $("#watchBtn").href = C.youtube; $("#watchBtn").target = "_blank"; }
   $("#yr").textContent = new Date().getFullYear();
-  const socials = [["#ff3b3b", "YouTube", C.youtube], ["#e1306c", "Instagram", C.instagram], ["#3b82f6", "Facebook", C.facebook],
-    ["#25d366", "WhatsApp", C.whatsapp ? "https://wa.me/" + C.whatsapp.replace(/\D/g, "") : ""]];
+  const socials = [["#ff3b3b", "YouTube", socUrl.youtube], ["#e1306c", "Instagram", socUrl.instagram], ["#3b82f6", "Facebook", socUrl.facebook], ["#25d366", "WhatsApp", socUrl.whatsapp]];
   const links = socials.filter(([, , u]) => u).map(([, l, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${l}</a></li>`);
   if (C.email) links.push(`<li><a href="mailto:${esc(C.email)}">${esc(C.email)}</a></li>`);
   $("#ftrSocial").innerHTML = links.join("") || '<li class="soon">Channels launching soon</li>';
@@ -71,11 +107,7 @@
   if (soc) soc.innerHTML = socials.map(([c, l, u]) => u
     ? `<a href="${esc(u)}" target="_blank" rel="noopener"><i style="background:${c}"></i>${l}</a>`
     : `<a aria-disabled="true" title="Launching soon"><i style="background:${c}"></i>${l}</a>`).join("");
-  if (document.body.dataset.page === "donate") $(".float-don").remove();
-
-  /* ---------- toast & copy ---------- */
-  const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800); };
-  window.ILMAX.toast = toast;
+  if (page === "donate" || page === "admin") { const f = $(".float-don"); if (f) f.remove(); }
 
   /* ---------- journey page ---------- */
   const daysEl = $("#days");
@@ -94,8 +126,7 @@
     }
     daysEl.innerHTML = html;
     $("#vidCount").textContent = eps.filter((e) => e.url).length;
-    const epsEl = $("#eps");
-    epsEl.innerHTML = eps.length
+    $("#eps").innerHTML = eps.length
       ? `<div class="eps">${eps.slice(0, 6).map((e) => `<a class="ep glass hover-lift" href="${esc(e.url || "#days")}" ${e.url ? 'target="_blank" rel="noopener"' : ""}><span class="d">DAY ${e.day} · ${fmtDate(e.day).toUpperCase()}</span><b>${esc(e.title || "Episode " + e.day)}</b><span>${e.url ? "Watch episode →" : "Coming soon"}</span></a>`).join("")}</div>`
       : `<div class="glass empty"><img src="assets/mascot.svg" alt="" width="110" height="176"><b style="font-family:var(--serif);font-size:1.5rem">Day 1 premieres on ${start.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</b><span style="color:var(--muted)">Follow us so you don't miss the first episode.</span></div>`;
   }
@@ -116,8 +147,7 @@
       const dpr = Math.min(devicePixelRatio || 1, 2);
       W = innerWidth; H = innerHeight;
       cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round((W * H) / 9000);
-      stars = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + .2, a: Math.random(), s: Math.random() * .015 + .003, g: Math.random() < .12 }));
+      stars = Array.from({ length: Math.round((W * H) / 9000) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + .2, a: Math.random() * 6, s: Math.random() * .015 + .003, g: Math.random() < .12 }));
     };
     const draw = () => {
       ctx.clearRect(0, 0, W, H);
