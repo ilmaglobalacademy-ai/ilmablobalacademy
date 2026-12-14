@@ -97,7 +97,6 @@
   /* ---------- socials ---------- */
   const socUrl = { youtube: C.youtube, instagram: C.instagram, facebook: C.facebook, whatsapp: C.whatsapp ? "https://wa.me/" + C.whatsapp.replace(/\D/g, "") : "" };
   $$("[data-soc]").forEach((a) => { const u = socUrl[a.dataset.soc]; if (u) { a.href = u; a.target = "_blank"; a.rel = "noopener"; } else a.setAttribute("aria-disabled", "true"); });
-  if (C.youtube && $("#watchBtn")) { $("#watchBtn").href = C.youtube; $("#watchBtn").target = "_blank"; }
   $("#yr").textContent = new Date().getFullYear();
   const socials = [["#ff3b3b", "YouTube", socUrl.youtube], ["#e1306c", "Instagram", socUrl.instagram], ["#3b82f6", "Facebook", socUrl.facebook], ["#25d366", "WhatsApp", socUrl.whatsapp]];
   const links = socials.filter(([, , u]) => u).map(([, l, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${l}</a></li>`);

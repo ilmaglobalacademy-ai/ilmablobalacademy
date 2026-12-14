@@ -1,0 +1,590 @@
+// ILMA Global Academy - 3D virtual tour (concept visualisation of the planned campus).
+// Units: 1 unit = 1 foot. Models are exported from Blender (Z up) to glTF (Y up):
+// Blender (x, y, z)  ->  three.js (x, z, -y).  All plan coordinates below are written in Blender (x, y).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = (s) => document.querySelector(s);
+const canvas = $('#view');
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+if (isTouch) document.body.classList.add('touch');
+
+// ------------------------------------------------------------------ renderer / scene
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, 4000);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTex;
+
+function skyTexture(top, mid, bottom) {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+  const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, top); gr.addColorStop(0.55, mid); gr.addColorStop(1, bottom);
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const SKY = skyTexture('#1d2d5c', '#c97c4a', '#f3c27e');
+const hemi = new THREE.HemisphereLight(0xffe2b8, 0x2a3a2a, 1.1);
+const sun = new THREE.DirectionalLight(0xffc48a, 1.6); sun.position.set(-300, 220, 260);
+scene.add(hemi, sun);
+
+const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> three
+
+// ------------------------------------------------------------------ places
+// AABBs in Blender plan coordinates [x0, x1, y0, y1]; circles [x, y, r].
+const PLACES = {
+  campus: {
+    url: 'assets/tour/campus.glb', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
+    start: { p: [100, -276], yaw: 0 },
+    bounds: [-156, 356, -280, 90],
+    boxes: [
+      [-0.5, 200.5, -2, 58],                                   // main building
+      [-133.2, -53.8, -46.2, 9.2], [-139.2, -58.8, -129.2, -76.8], [-143.2, -62.8, -211.2, -158.8],   // library, science, medical
+      [253.8, 333.2, -46.2, 9.2], [256.8, 339.2, -249.2, -198.8],                                    // digital, dining
+      [-8, 16, -192, -86], [184, 208, -192, -86],              // grandstands
+      [8, 66, -54.4, -23.6], [134, 192, -54.4, -23.6],         // garden beds
+      [16, 90, -73.2, -70.8], [110, 184, -73.2, -70.8],        // field hedge
+      [72, 85, -288, -279], [115, 128, -288, -279],            // gate towers
+      [3.2, 8.2, -5, -0.4], [19.8, 24.8, -5, -0.4], [175.2, 180.2, -5, -0.4], [191.8, 196.8, -5, -0.4],   // wing entrance planters
+    ],
+    circles: [[100, -20, 7.2]],
+    labels: [['Main Building', 100, 28], ['Wing B', 14, -12], ['Library', -93, -18], ['Science', -99, -103], ['Medical', -103, -185], ['Digital', 293, -18], ['Dining', 298, -224], ['Field', 100, -140]],
+    portals: [{ at: [100, -10], r: 9, to: 'mosque', text: 'Enter the main building (mosque under the dome)' },
+      { at: [14, -7], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B' }],
+  },
+  classroom: {
+    url: 'assets/tour/classroom.glb', eye: 5.2, fog: null, exposure: 0.9, envI: 0.6,
+    start: { p: [0, 5.5], yaw: 0 },
+    bounds: [-19, 19, 1, 31],
+    boxes: [
+      [-9.8, -4, 26.4, 30.6],                                   // teacher desk + chair
+      [17.6, 20, 8.4, 26.3],                                    // cabinet + bookshelf
+      [-20, -17.8, 3, 5], [-20, -17.8, 26, 28], [-13, -11, 28.6, 30.6],   // plants
+      ...[9, 15, 21].flatMap((y) => [-13.5, -6.5, 6.5, 13.5].map((x) => [x - 2.7, x + 2.7, y - 3.5, y + 1.3])),
+    ],
+    circles: [],
+    labels: [],
+    portals: [{ at: [0, 1.6], r: 3.2, to: 'lobby', text: 'Back to the Wing B corridor', back: true }],
+  },
+  mosque: {
+    url: 'assets/tour/mosque.glb', eye: 5.4, fog: null, exposure: 0.85, envI: 0.5,
+    start: { p: [0, 3], yaw: 0 },
+    bounds: [-29.4, 29.4, 0.5, 38.6],
+    boxes: [
+      ...[-16.5, 16.5].flatMap((x) => [4, 36].map((y) => [x - 1.5, x + 1.5, y - 1.5, y + 1.5])),   // piers
+      [-24.2, -17.8, 38.4, 40], [17.8, 24.2, 38.4, 40],                                             // Qur'an shelves
+      [7.5, 10.1, 30.6, 38.6],                                                                       // minbar
+    ],
+    circles: [[-13.2, 38.4, 0.8], [13.2, 38.4, 0.8], [-26, 38.4, 0.8], [26, 38.4, 0.8]],
+    labels: [],
+    portals: [
+      { at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true },
+      { at: [-10, 1.6], r: 3.0, to: 'lobby', text: 'Go to Academic Wing – B' },
+      { at: [10, 1.6], r: 3.0, to: 'classroom', text: 'Go to a smart classroom' },
+    ],
+  },
+  teachers: {
+    url: 'assets/tour/teachers.glb', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    start: { p: [0, 3.2], yaw: 0 },
+    bounds: [-19.4, 19.4, 0.5, 32.2],
+    boxes: [
+      [-5.1, 5.1, 6, 27], [-7.8, -5.4, 7.8, 23.7], [5.4, 7.8, 7.8, 23.7],   // conference table + chairs
+      [18.3, 20, 3, 11], [18.3, 20, 24, 31.5], [-9, 9, 32.2, 34],            // cabinets, credenza
+    ],
+    circles: [[0, 29, 1.3], [-18.6, 4, 1], [-18.6, 30, 1.1], [17.8, 32, 0.9]],
+    labels: [],
+    portals: [
+      { at: [0, 1.6], r: 3.0, to: 'lobby', text: 'Back to the Wing B corridor', back: true },
+      { at: [-14, 1.6], r: 3.0, to: 'owner', text: "Visit the Founder's Office" },
+    ],
+  },
+  owner: {
+    url: 'assets/tour/owner.glb', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    start: { p: [0, 3.2], yaw: 0 },
+    bounds: [-21.4, 21.4, 0.5, 28.4],
+    boxes: [
+      [-10, 10, 16.5, 20.6], [-1.6, 1.6, 21.2, 23.8],                       // executive desk + chair
+      [-9, -5, 7, 11], [5, 9, 7, 11], [-21.8, -18.5, 4, 13],                 // armchairs, sofa
+      [19, 22, 13, 27],                                                       // workstation
+    ],
+    circles: [[0, 9, 2.7], [17.4, 20.6, 1.2], [-19.5, 16.5, 1], [19.5, 3.5, 0.9]],
+    labels: [],
+    portals: [
+      { at: [0, 1.6], r: 3.0, to: 'lobby', text: 'Back to the Wing B corridor', back: true },
+      { at: [14, 1.6], r: 3.0, to: 'teachers', text: "Go to the Teachers' Office" },
+    ],
+  },
+  lobby: {
+    url: 'assets/tour/lobby.glb', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    start: { p: [0, 3], yaw: 0 },
+    bounds: [-9.4, 9.4, 0.6, 63.4],
+    boxes: [
+      [-10, -6.4, 25.3, 34.6], [-10, -6.4, 36.8, 46.1], [-10, -6.4, 48.3, 54.7],   // sofas
+      [8.2, 10, 1.5, 6.3], [9.1, 10, 7, 13.4],                                     // lit planter, lift
+      [-10, -6.2, 2.3, 17.5], [-6.3, -4.75, 15.2, 16.7],                           // staircase, directory pillar
+    ],
+    circles: [[-5, 29.7, 1.15], [-5, 41.4, 1.15], [-5, 51.6, 1.15], [-5.3, 2.0, 0.9], [6.8, 1.9, 0.9], [-8.2, 61.8, 0.8], [8.2, 61.8, 0.8], [8.4, 60, 0.8], [-8.6, 35.9, 0.8], [-8.6, 17.6, 0.5]],
+    labels: [["Founder", 6.5, 23], ['Teachers', 6.5, 37], ['Class', 6.5, 51.7]],
+    portals: [
+      { at: [0, 1.6], r: 3.0, to: 'campus', text: 'Go back out to the campus', back: true },
+      { at: [8.4, 23], r: 3.0, to: 'owner', text: "Enter the Founder & Chairman's Office" },
+      { at: [8.4, 37], r: 3.0, to: 'teachers', text: "Enter the Teachers' Office" },
+      { at: [8.4, 51.7], r: 3.0, to: 'classroom', text: 'Enter the smart classroom' },
+    ],
+  },
+};
+// where you arrive when you come back to a place through a door
+const ARRIVE = {
+  campus: { lobby: { p: [14, -10], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI } },
+  mosque: { lobby: { p: [-10, 4], yaw: 0 }, classroom: { p: [10, 4], yaw: 0 } },
+  lobby: { owner: { p: [6.2, 23], yaw: Math.PI / 2 }, teachers: { p: [6.2, 37], yaw: Math.PI / 2 }, classroom: { p: [6.2, 51.7], yaw: Math.PI / 2 }, mosque: { p: [0, 3], yaw: 0 } },
+  teachers: { owner: { p: [0, 3.5], yaw: 0 } },
+  owner: { teachers: { p: [0, 3.5], yaw: 0 } },
+};
+const NAMES = { lobby: 'Academic Wing – B', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office" };
+const INTRO = {
+  lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B. The first room on the right is the Founder & Chairman\'s Office, then the Teachers\' Office, then a smart classroom.'],
+  mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
+  classroom: ['Smart Classroom', 'Walk between the desks. The door behind you leads back to the Wing B corridor.'],
+  teachers: ["Teachers' Office", 'The staff meeting room. The door behind you leads back to the corridor; the left door goes to the Founder\'s Office.'],
+  owner: ["Founder & Chairman's Office", 'The office of the founder. The door behind you leads back to the corridor; the right door goes to the Teachers\' Office.'],
+};
+function arriveAt(to, from) { const a = ARRIVE[to]; if (!a) return {}; const v = a[from] || a.any; return v ? { at: v } : {}; }
+
+// ------------------------------------------------------------------ guided tour scripts
+const TOUR = {
+  campus: [
+    { p: [100, -276], look: [100, -200, 12], t: 'Main Gate', d: 'Welcome to ILMA Global Academy. The grand entrance gate opens onto the campus avenue.' },
+    { p: [100, -250] },
+    { p: [100, -226], look: [100, -140, 4], t: 'Sports Ground', d: 'A full football ground with shaded grandstands on both sides.' },
+    { p: [-36, -226] },
+    { p: [-36, -185], look: [-103, -185, 12], t: 'Medical Centre', d: 'Health care and first aid for every student.' },
+    { p: [-36, -103], look: [-99, -103, 12], t: 'Science Laboratories', d: 'Physics, chemistry and biology labs for hands-on learning.' },
+    { p: [-36, -20], look: [-93, -18, 12], t: 'Library', d: 'A large library and reading halls.' },
+    { p: [-20, -64] },
+    { p: [100, -64], look: [100, 10, 30], t: 'Main Building', d: 'The main academic building with its central dome, the ILMA GLOBAL ACADEMY sign, and the "Knowledge · Faith · Excellence" and "Building a Better Generation" banners.' },
+    { p: [100, -50] },
+    { p: [100, -44], look: [100, -20, 3], t: 'Fountain Garden', d: 'The fountain courtyard in front of the grand entrance arch.' },
+    { p: [80, -36] },
+    { p: [78, -14] },
+    { p: [100, -9], look: [100, 10, 10], t: 'Grand Entrance', d: 'Let us step inside the main building. Under the central dome is the campus mosque.', go: 'mosque' },
+  ],
+  classroom: [
+    { p: [0, 6], look: [0, 32, 6], t: 'Smart Classroom', d: 'Each classroom has a smart board, tablets on every desk, and a green feature wall with gold lattice arches.' },
+    { p: [0, 14] },
+    { p: [0, 22], look: [0, 32, 5.5], t: 'Teaching Wall', d: 'The interactive smart screen, the "Today\'s Class" board and a Qur\'an board.' },
+    { p: [9, 24.5], look: [19, 20, 5], t: 'Reading Corner', d: 'A lit bookshelf, a world map and a globe for curious minds.' },
+    { p: [-3, 24.5], look: [-20, 16, 5], t: 'Bright and Green', d: 'Large windows look out over the campus gardens.' },
+    { p: [0, 6], look: [0, 32, 6], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned campus. Help us build it.', end: true },
+  ],
+  mosque: [
+    { p: [0, 4], look: [0, 40, 14], t: 'Campus Mosque', d: 'The prayer hall sits right under the main building\'s green dome. Students pray here together every day.' },
+    { p: [0, 12] },
+    { p: [0, 19], look: [0, 20, 40], t: 'The Dome', d: 'Look up: a green and gold dome with the name of Allah at its crown, stained-glass windows around the drum, and a five-ring gold chandelier.' },
+    { p: [0, 28], look: [0, 40, 9], t: 'Mihrab and Minbar', d: 'The mihrab shows the direction of the Qibla. The wooden minbar is used for the Friday khutbah.' },
+    { p: [-14, 30], look: [-21, 40, 10], t: 'ILMA Global Academy Mosque', d: 'Qur\'an shelves line the Qibla wall, with prayer rows across the whole hall.' },
+    { p: [-10, 12] },
+    { p: [-10, 4], look: [-10, 0, 5], t: 'Next: Academic Wing – B', d: 'Through this door is the Wing B corridor with the offices and classrooms.', go: 'lobby' },
+  ],
+  lobby: [
+    { p: [0, 4], look: [0, 60, 6], t: 'Academic Wing – B', d: 'The entrance lobby: a lit staircase with green glass to the 1st floor (classrooms, library, labs, admin wing) on the left, the lift on the right, and a lounge for parents and visitors.' },
+    { p: [0, 12] },
+    { p: [2, 19], look: [12, 22, 4.5], t: 'Founder & Chairman\'s Office', d: 'The first room in the wing is the office of the Founder & Chairman.' },
+    { p: [6.2, 23], look: [12, 23, 5], t: 'Founder & Chairman\'s Office', d: 'Let us step inside.', go: 'owner' },
+  ],
+  teachers: [
+    { p: [0, 3.5], look: [0, 34, 6], t: 'Teachers\' Office', d: 'A meeting room for our teachers: a long conference table, the ILMA arch wall and a screen for timetables and student progress.' },
+    { p: [12, 6] },
+    { p: [12, 18], look: [20, 17.5, 7], t: 'Planning Screen', d: 'Meetings, timetable, academic plan, student progress and notices in one place.' },
+    { p: [12, 29], look: [0, 34, 6], t: 'ILMA Arch Wall', d: 'Gold lattice, wood slats and the ILMA GLOBAL ACADEMY sign.' },
+    { p: [-12, 18] },
+    { p: [0, 4], look: [0, 0, 5], t: 'Next: Smart Classroom', d: 'Next door is a smart classroom.', go: 'classroom' },
+  ],
+  owner: [
+    { p: [0, 4], look: [0, 30, 6], t: 'Founder & Chairman\'s Office', d: 'A marble executive desk, lit trophy shelves and the green marble ILMA arch.' },
+    { p: [14, 14.2], look: [22, 18, 8], t: 'Workstation and World Map', d: 'A three-screen workstation for school dashboards and a gold world map, for a global academy.' },
+    { p: [-12, 14.2], look: [0, 9, 2], t: 'Guest Lounge', d: 'Armchairs and a sofa for guests and parents, by windows overlooking the campus.' },
+    { p: [0, 4], look: [0, 0, 5], t: 'Next: Teachers\' Office', d: 'The next room is the Teachers\' Office.', go: 'teachers' },
+  ],
+};
+
+// ------------------------------------------------------------------ loading
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const models = {}; const loading = {};
+function load(place, onProgress) {
+  if (models[place]) return Promise.resolve(models[place]);
+  if (loading[place]) return loading[place];
+  loading[place] = new Promise((res, rej) => {
+    loader.load(PLACES[place].url, (g) => {
+      const root = g.scene;
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of ms) {
+          if (m.transmission) m.transmission = 0;
+          if (m.emissiveIntensity > 3) m.emissiveIntensity = 3;
+          m.envMapIntensity = PLACES[place].envI;
+        }
+        o.frustumCulled = true;
+      });
+      models[place] = root; res(root);
+    }, (e) => onProgress && e.total && onProgress(e.loaded / e.total), rej);
+  });
+  return loading[place];
+}
+
+// ------------------------------------------------------------------ player, avatar
+const player = { place: null, pos: new THREE.Vector3(), yaw: 0, pitch: -0.05, third: true, moving: 0 };
+// The ILMA mascot: cute chibi student in a black hoodie with the academy logo on the chest,
+// gold hood ring and drawstrings, black trousers, white trainers with a gold stripe.
+const avatar = new THREE.Group();
+function faceTexture() {
+  const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = '#f7d6b8'; g.fillRect(0, 0, W, H);
+  const cx = W * 0.25, cy = H * 0.5;                       // +z (front) of a SphereGeometry is u = 0.25
+  // hair cap with a wavy fringe
+  g.fillStyle = '#2e1a10'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, H * 0.34);
+  for (let x = W; x >= 0; x -= 16) g.lineTo(x, H * 0.34 + Math.sin(x / 16 * Math.PI) * 9 + (Math.abs(x - cx) < 170 ? 0 : 0));
+  g.closePath(); g.fill();
+  // eyebrows
+  g.strokeStyle = '#4a2a17'; g.lineWidth = 9; g.lineCap = 'round';
+  for (const s of [-1, 1]) { g.beginPath(); g.arc(cx + s * 56, cy - 34, 32, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); }
+  // big eyes
+  for (const s of [-1, 1]) {
+    const ex = cx + s * 56, ey = cy + 14;
+    g.fillStyle = '#140c08'; g.beginPath(); g.ellipse(ex, ey, 31, 38, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#5a3418'; g.beginPath(); g.ellipse(ex, ey + 2, 26, 32, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1b0f08'; g.beginPath(); g.ellipse(ex + 2, ey + 4, 12, 15, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - 9, ey - 10, 9, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(ex + 10, ey + 12, 4.5, 0, Math.PI * 2); g.fill();
+  }
+  // blush, nose, smile
+  g.fillStyle = 'rgba(255,140,150,.55)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 92, cy + 56, 26, 14, 0, 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = '#c98a68'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy + 44, 7, 0.2, Math.PI - 0.2); g.stroke();
+  g.strokeStyle = '#1b0f08'; g.lineWidth = 7; g.beginPath(); g.arc(cx, cy + 52, 24, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+{
+  const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.75, ...o });
+  const black = M({ color: 0x1c1d22 }), black2 = M({ color: 0x2a2c33 }), pants = M({ color: 0x2b2f38 });
+  const skin = M({ color: 0xf7d6b8, roughness: 0.6 }), gold = M({ color: 0xe5b65a, roughness: 0.3, metalness: 0.85 });
+  const white = M({ color: 0xf6f6f2, roughness: 0.5 }), sole = M({ color: 0xdedbd2 });
+  const logoTex = new THREE.TextureLoader().load('assets/emblem.png'); logoTex.colorSpace = THREE.SRGBColorSpace;
+  const logo = new THREE.MeshStandardMaterial({ map: logoTex, roughness: 0.5, transparent: true, emissive: 0x222222, emissiveMap: logoTex });
+  const add = (geo, mat, x, y, z, parent = avatar) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+  // shoes + legs
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const leg = new THREE.Group(); leg.position.set(s * 0.27, 1.12, 0); avatar.add(leg); legs.push(leg);
+    add(new THREE.CapsuleGeometry(0.22, 0.62, 4, 10), pants, 0, -0.5, 0, leg);
+    const shoe = add(new THREE.CapsuleGeometry(0.2, 0.32, 4, 12), white, 0, -1.0, 0.1, leg); shoe.rotation.x = Math.PI / 2; shoe.scale.set(1.15, 1, 0.75);
+    const st = add(new THREE.TorusGeometry(0.235, 0.035, 6, 20), gold, 0, -1.0, 0.1, leg); st.rotation.x = Math.PI / 2; st.scale.set(1, 1.55, 1);
+  }
+  // hoodie body
+  const body = add(new THREE.CapsuleGeometry(0.62, 0.72, 6, 18), black, 0, 1.78, 0); body.scale.set(1.08, 1, 0.82);
+  add(new THREE.CylinderGeometry(0.69, 0.69, 0.18, 24), black2, 0, 1.2, 0).scale.set(1, 1, 0.82);          // waistband
+  const pocket = add(new THREE.BoxGeometry(0.7, 0.28, 0.06), black2, 0, 1.47, 0.5); pocket.rotation.x = -0.12;
+  const badge = add(new THREE.CircleGeometry(0.26, 32), logo, 0, 1.98, 0.535); badge.rotation.x = -0.08;
+  add(new THREE.TorusGeometry(0.27, 0.03, 8, 32), gold, 0, 1.98, 0.535).rotation.x = -0.08;
+  for (const s of [-1, 1]) {
+    const cord = add(new THREE.CylinderGeometry(0.022, 0.022, 0.34, 6), gold, s * 0.13, 2.42, 0.47); cord.rotation.x = -0.25;
+    add(new THREE.CapsuleGeometry(0.045, 0.06, 3, 6), gold, s * 0.13, 2.24, 0.51);
+  }
+  // arms (pivot at the shoulder)
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(s * 0.72, 2.28, 0); avatar.add(arm); arms.push(arm);
+    add(new THREE.CapsuleGeometry(0.19, 0.62, 4, 10), black, 0, -0.42, 0, arm);
+    add(new THREE.SphereGeometry(0.19, 14, 10), skin, 0, -0.86, 0.02, arm);
+    arm.rotation.z = s * 0.18;
+  }
+  // big head inside the hood
+  const head = new THREE.Group(); head.position.set(0, 3.42, 0); avatar.add(head);
+  add(new THREE.SphereGeometry(1.08, 32, 22), black, 0, 0, -0.08, head).scale.set(1, 1.02, 0.95);   // hood
+  add(new THREE.TorusGeometry(0.86, 0.13, 12, 48), black2, 0, -0.04, 0.74, head);                 // hood rim
+  add(new THREE.TorusGeometry(0.93, 0.028, 6, 64), gold, 0, -0.04, 0.82, head);                    // gold ring
+  const face = add(new THREE.SphereGeometry(0.8, 40, 24), new THREE.MeshStandardMaterial({ map: faceTexture(), roughness: 0.65 }), 0, -0.04, 0.42, head);
+  face.scale.set(1, 0.96, 0.92);
+  add(new THREE.CylinderGeometry(0.004, 0.004, 0.01, 3), gold, 0, 1.1, 0, head);
+  // back: hood seam + gold ILMA print
+  add(new THREE.TorusGeometry(1.085, 0.018, 6, 48, Math.PI / 2), black2, 0, 0, -0.08, head).rotation.y = Math.PI / 2;
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#e5b65a'; g.font = 'bold 70px Georgia,serif'; g.textAlign = 'center'; g.fillText('ILMA', 128, 78);
+    g.font = 'bold 22px Arial,sans-serif'; g.fillText('GLOBAL ACADEMY', 128, 112);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const pr = add(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5 }), 0, 2.0, -0.53); pr.rotation.y = Math.PI; }
+  avatar.userData = { arms, legs, head, body };
+  avatar.scale.setScalar(1.05);
+  avatar.visible = false;
+}
+// ------------------------------------------------------------------ collisions
+function collide(p) {
+  const P = PLACES[player.place]; const r = 1.3;
+  let x = p.x, y = -p.z;
+  const [bx0, bx1, by0, by1] = P.bounds;
+  x = Math.min(Math.max(x, bx0 + r), bx1 - r); y = Math.min(Math.max(y, by0 + r), by1 - r);
+  for (const [x0, x1, y0, y1] of P.boxes) {
+    if (x > x0 - r && x < x1 + r && y > y0 - r && y < y1 + r) {
+      const dl = x - (x0 - r), dr = (x1 + r) - x, db = y - (y0 - r), dt = (y1 + r) - y;
+      const m = Math.min(dl, dr, db, dt);
+      if (m === dl) x = x0 - r; else if (m === dr) x = x1 + r; else if (m === db) y = y0 - r; else y = y1 + r;
+    }
+  }
+  for (const [cx, cy, cr] of P.circles) {
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy), R = cr + r;
+    if (d < R && d > 1e-4) { x = cx + dx / d * R; y = cy + dy / d * R; }
+  }
+  p.x = x; p.z = -y;
+}
+
+// ------------------------------------------------------------------ switching places
+const fade = $('#fade');
+async function go(place, opts = {}) {
+  fade.style.opacity = 1; await wait(player.place ? 650 : 0);
+  if (player.place && models[player.place]) scene.remove(models[player.place]);
+  const root = await load(place, opts.progress);
+  scene.add(root); scene.add(avatar);
+  const P = PLACES[place]; player.place = place;
+  const s = opts.at || P.start; player.pos.copy(B(s.p[0], s.p[1])); player.yaw = s.yaw ?? 0; player.pitch = -0.05;
+  scene.background = place === 'campus' ? SKY : new THREE.Color(0xe9e4da);
+  scene.fog = P.fog ? new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]) : null;
+  renderer.toneMappingExposure = P.exposure;
+  hemi.intensity = place === 'campus' ? 1.0 : 0.45; sun.intensity = place === 'campus' ? 1.5 : 0.25;
+  $('#bPlace').value = place;
+  drawMapBase(); fade.style.opacity = 0;
+  if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
+  if (place === 'campus') load('mosque').catch(() => {});
+  for (const pt of P.portals) if (pt.to !== 'campus') load(pt.to).catch(() => {});
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ------------------------------------------------------------------ captions
+const cap = $('#caption'); let capTimer;
+function say(t, d, ms = 6500) {
+  cap.querySelector('h3').textContent = t; cap.querySelector('p').textContent = d; cap.classList.add('show');
+  clearTimeout(capTimer); capTimer = setTimeout(() => cap.classList.remove('show'), ms);
+}
+
+// ------------------------------------------------------------------ input
+const keys = {}; let auto = null;
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  keys[e.code] = true;
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { stopAuto(); e.preventDefault(); }
+  if (e.code === 'KeyV') toggleView();
+  if (e.code === 'KeyT') startAuto();
+  if (e.code === 'KeyE' && nearPortal) usePortal(nearPortal);
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') return;
+  drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (document.pointerLockElement === canvas) { look(e.movementX, e.movementY); return; }
+  if (!drag || e.pointerType === 'touch') return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+  look(dx, dy);
+});
+canvas.addEventListener('pointerup', (e) => {
+  if (drag && drag.moved < 4 && e.pointerType === 'mouse' && canvas.requestPointerLock) canvas.requestPointerLock();
+  drag = null;
+});
+function look(dx, dy) {
+  if (auto) stopAuto();
+  player.yaw -= dx * 0.0032; player.pitch = Math.max(-1.2, Math.min(1.0, player.pitch - dy * 0.0028));
+}
+// touch: left joystick + right-side look
+const joy = $('#joy'), knob = joy.querySelector('i'); const stick = { id: null, x: 0, y: 0 }; let lookTouch = null;
+addEventListener('touchstart', (e) => {
+  for (const t of e.changedTouches) {
+    const jr = joy.getBoundingClientRect();
+    if (stick.id === null && Math.hypot(t.clientX - (jr.left + jr.width / 2), t.clientY - (jr.top + jr.height / 2)) < jr.width * 0.8) { stick.id = t.identifier; stopAuto(); }
+    else if (lookTouch === null && e.target === canvas) lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY };
+  }
+}, { passive: true });
+addEventListener('touchmove', (e) => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === stick.id) {
+      const jr = joy.getBoundingClientRect(); const R = jr.width / 2;
+      let dx = t.clientX - (jr.left + R), dy = t.clientY - (jr.top + R); const d = Math.hypot(dx, dy);
+      if (d > R) { dx *= R / d; dy *= R / d; }
+      stick.x = dx / R; stick.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`;
+    } else if (lookTouch && t.identifier === lookTouch.id) {
+      look((t.clientX - lookTouch.x) * 1.6, (t.clientY - lookTouch.y) * 1.6); lookTouch.x = t.clientX; lookTouch.y = t.clientY;
+    }
+  }
+}, { passive: true });
+addEventListener('touchend', (e) => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === stick.id) { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; }
+    if (lookTouch && t.identifier === lookTouch.id) lookTouch = null;
+  }
+});
+
+function toggleView() { player.third = !player.third; $('#bView').classList.toggle('on', player.third); $('#bView').textContent = player.third ? '👁 First-person view' : '👤 Character view'; }
+$('#bView').onclick = toggleView;
+$('#bAuto').onclick = () => (auto ? stopAuto() : startAuto());
+$('#bPlace').onchange = (e) => { stopAuto(); const to = e.target.value; if (to !== player.place) go(to, to === 'campus' && player.place !== 'campus' ? arriveAt('campus') : {}); e.target.blur(); };
+
+// ------------------------------------------------------------------ portals
+let nearPortal = null; const act = $('#act');
+act.onclick = () => nearPortal && usePortal(nearPortal);
+function usePortal(pt) { stopAuto(); go(pt.to, arriveAt(pt.to, player.place)); }
+
+// ------------------------------------------------------------------ guided tour
+function startAuto() {
+  const steps = TOUR[player.place]; if (!steps) return;
+  auto = { steps, i: 0, pause: 0 }; $('#bAuto').textContent = '■ Stop tour';
+  // start from the nearest step
+  let best = 0, bd = 1e9;
+  steps.forEach((s, i) => { const d = Math.hypot(s.p[0] - player.pos.x, s.p[1] + player.pos.z); if (d < bd) { bd = d; best = i; } });
+  auto.i = best;
+}
+function stopAuto() { if (!auto) return; auto = null; $('#bAuto').textContent = '▶ Guided Tour'; }
+const angLerp = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * Math.min(1, t); };
+function runAuto(dt) {
+  const s = auto.steps[auto.i]; const tx = s.p[0], ty = s.p[1];
+  const cx = player.pos.x, cy = -player.pos.z; const dx = tx - cx, dy = ty - cy; const d = Math.hypot(dx, dy);
+  if (auto.pause > 0) {
+    auto.pause -= dt;
+    if (s.look) {
+      const lx = s.look[0] - cx, ly = s.look[1] - cy; const yaw = Math.atan2(-lx, ly);
+      player.yaw = angLerp(player.yaw, yaw, dt * 2.2);
+      const pitch = Math.atan2((s.look[2] ?? 5) - PLACES[player.place].eye, Math.hypot(lx, ly));
+      player.pitch += (pitch - player.pitch) * Math.min(1, dt * 2);
+    }
+    if (auto.pause <= 0) {
+      if (s.go) { const to = s.go, from = player.place; stopAuto(); go(to, { ...arriveAt(to, from), silent: true }).then(() => startAuto()); return; }
+      if (s.end) { stopAuto(); return; }
+      auto.i++; if (auto.i >= auto.steps.length) stopAuto();
+    }
+    player.moving = 0; return;
+  }
+  const speed = player.place === 'campus' ? 16 : (player.place === 'mosque' || player.place === 'lobby') ? 7 : 5;
+  if (d < 0.6) {
+    if (s.t) { say(s.t, s.d); auto.pause = player.place === 'campus' ? 4.2 : 4.5; }
+    else { auto.i++; if (auto.i >= auto.steps.length) stopAuto(); }
+    return;
+  }
+  const yaw = Math.atan2(-dx, dy); player.yaw = angLerp(player.yaw, yaw, dt * 3);
+  player.pitch += (-0.05 - player.pitch) * Math.min(1, dt * 2);
+  const step = Math.min(d, speed * dt);
+  player.pos.x += dx / d * step; player.pos.z -= dy / d * step; player.moving = speed;
+}
+
+// ------------------------------------------------------------------ minimap
+const mapC = $('#map canvas'), mg = mapC.getContext('2d'); let mapBase = null;
+function m2c(x, y) {
+  const [x0, x1, y0, y1] = PLACES[player.place].bounds; const pad = 14, W = mapC.width - pad * 2;
+  const s = W / Math.max(x1 - x0, y1 - y0); const ox = pad + (W - (x1 - x0) * s) / 2, oy = pad + (W - (y1 - y0) * s) / 2;
+  return [ox + (x - x0) * s, oy + (y1 - y) * s, s];
+}
+function drawMapBase() {
+  const P = PLACES[player.place]; const c = document.createElement('canvas'); c.width = mapC.width; c.height = mapC.height; const g = c.getContext('2d');
+  g.fillStyle = '#0a1a3c'; g.fillRect(0, 0, c.width, c.height);
+  const [x0, x1, y0, y1] = P.bounds; let [a, b] = m2c(x0, y1); let [e, f] = m2c(x1, y0);
+  g.fillStyle = player.place === 'campus' ? '#21452a' : '#d9d4ca'; g.fillRect(a, b, e - a, f - b);
+  if (player.place === 'campus') { [a, b] = m2c(26, -85); [e, f] = m2c(174, -195); g.fillStyle = '#3d8b3d'; g.fillRect(a, b, e - a, f - b); }
+  g.fillStyle = player.place === 'campus' ? '#efe6d2' : '#6b7f74';
+  for (const [bx0, bx1, by0, by1] of P.boxes) { [a, b] = m2c(bx0, by1); [e, f] = m2c(bx1, by0); g.fillRect(a, b, e - a, f - b); }
+  if (player.place === 'classroom') { [a, b] = m2c(-14.5, 32); [e, f] = m2c(14.5, 31); g.fillStyle = '#0f5a3a'; g.fillRect(a, b - 3, e - a, 6); }
+  g.fillStyle = '#e5b65a'; g.font = '600 15px Inter,sans-serif'; g.textAlign = 'center';
+  for (const [t, x, y] of P.labels) { [a, b] = m2c(x, y); g.fillText(t, a, b); }
+  mapBase = c;
+}
+function drawMap() {
+  if (!mapBase) return; mg.drawImage(mapBase, 0, 0);
+  const [x, y] = m2c(player.pos.x, -player.pos.z);
+  mg.save(); mg.translate(x, y); mg.rotate(-player.yaw);
+  mg.fillStyle = '#f8dd98'; mg.beginPath(); mg.moveTo(0, -13); mg.lineTo(8, 8); mg.lineTo(0, 3); mg.lineTo(-8, 8); mg.closePath(); mg.fill();
+  mg.restore();
+}
+
+// ------------------------------------------------------------------ main loop
+const FRONTCAM = new URLSearchParams(location.search).has('front');
+const clock = new THREE.Clock(); const fwd = new THREE.Vector3(), right = new THREE.Vector3(); let walkT = 0;
+const hint = $('#hint');
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (player.place) {
+    if (auto) runAuto(dt);
+    else {
+      let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
+      let mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
+      const len = Math.hypot(mx, mz);
+      const base = player.place === 'campus' ? 11 : 5; const speed = base * (keys.ShiftLeft || keys.ShiftRight || Math.hypot(stick.x, stick.y) > 0.92 ? 2.2 : 1);
+      if (len > 0.05) {
+        if (len > 1) { mx /= len; mz /= len; }
+        fwd.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); right.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+        player.pos.addScaledVector(fwd, mz * speed * dt).addScaledVector(right, mx * speed * dt); player.moving = speed;
+      } else player.moving = 0;
+    }
+    collide(player.pos);
+    // portals
+    nearPortal = null;
+    for (const pt of PLACES[player.place].portals) if (Math.hypot(player.pos.x - pt.at[0], -player.pos.z - pt.at[1]) < pt.r) nearPortal = pt;
+    if (nearPortal && !auto) { act.style.display = 'inline-flex'; act.textContent = (isTouch ? '' : 'E · ') + nearPortal.text; } else act.style.display = 'none';
+    // avatar + camera
+    const eye = PLACES[player.place].eye; walkT += dt * (player.moving ? player.moving * 0.9 : 0);
+    const bob = player.moving ? Math.sin(walkT) * 0.06 : 0;
+    avatar.position.set(player.pos.x, Math.abs(bob) * 1.5, player.pos.z); avatar.rotation.y = player.yaw + Math.PI;
+    const U = avatar.userData, sw = player.moving ? Math.sin(walkT) * 0.55 : 0, tnow = clock.elapsedTime;
+    U.legs[0].rotation.x = sw; U.legs[1].rotation.x = -sw; U.arms[0].rotation.x = -sw;
+    const waving = !player.moving && auto && auto.pause > 0;
+    U.arms[1].rotation.x = waving ? 0 : sw; U.arms[1].rotation.z = waving ? 2.6 + Math.sin(tnow * 7) * 0.35 : 0.18;
+    U.head.rotation.z = player.moving ? Math.sin(walkT * 0.5) * 0.05 : Math.sin(tnow * 1.5) * 0.04;
+    U.body.position.y = 1.78 + (player.moving ? 0 : Math.sin(tnow * 2) * 0.015);
+    avatar.visible = player.third; document.getElementById('cross').style.display = player.third ? 'none' : '';
+    if (player.third) {
+      const dist = player.place === 'campus' ? 13 : 8, h = player.place === 'campus' ? 7 : 5.5;
+      const back = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+      if (FRONTCAM) back.multiplyScalar(-0.55);
+      let d = dist;
+      if (player.place !== 'campus') {             // shorten the follow distance so the camera stays inside the room
+        const [bx0, bx1, by0, by1] = PLACES[player.place].bounds; const m = 0.4;
+        const lim = (p, v, lo, hi) => (v > 1e-6 ? (hi - p) / v : v < -1e-6 ? (lo - p) / v : 1e9);
+        d = Math.max(1.5, Math.min(dist, lim(player.pos.x, back.x, bx0 - 1 + m, bx1 + 1 - m), lim(-player.pos.z, -back.z, by0 - 0.5 + m, by1 + 1 - m)));
+      }
+      const hh = h - (dist - d) * 0.25; if (d < 3) avatar.visible = false;
+      camera.position.set(player.pos.x + back.x * d, hh - player.pitch * 6, player.pos.z + back.z * d);
+      const ahead = (dist - d) * 0.6;
+      camera.lookAt(player.pos.x - back.x * ahead, 3.4 + player.pitch * 6, player.pos.z - back.z * ahead);
+    } else {
+      camera.position.set(player.pos.x, eye + bob, player.pos.z);
+      camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+    }
+    drawMap();
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+// ------------------------------------------------------------------ boot
+(async () => {
+  const pbar = $('#pbar'), ptext = $('#ptext');
+  try {
+    const want = PLACES[new URLSearchParams(location.search).get('place')] ? new URLSearchParams(location.search).get('place') : 'campus';
+    const at = new URLSearchParams(location.search).get('at');
+    const atOpt = at ? { at: { p: at.split(',').slice(0, 2).map(Number), yaw: (+at.split(',')[2] || 0) * Math.PI / 180 } } : {};
+    await go(want, { ...atOpt, progress: (f) => { pbar.style.width = (f * 100).toFixed(0) + '%'; }, silent: true });
+    pbar.style.width = '100%'; ptext.textContent = 'Concept visualisation of the planned campus · not yet built';
+    const st = $('#start'); st.style.display = 'inline-flex';
+    st.onclick = () => {
+      $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 650); canvas.focus();
+      if (player.place === 'campus') { say('Welcome to ILMA Global Academy', 'Use Guided Tour, or walk around yourself. Walk to the main entrance to go inside: the mosque, a smart classroom and the offices.'); if (!at) setTimeout(startAuto, 1800); }
+      else say(...INTRO[player.place], 8000);
+    };
+  } catch (err) {
+    console.error(err); ptext.textContent = 'Sorry, the 3D tour could not load on this device. Please try a newer browser.';
+  }
+  requestAnimationFrame(frame);
+})();
