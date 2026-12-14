@@ -99,6 +99,10 @@ else
   NEW=$(sed "s#__PORT__#$PORT#" "$SITE/deploy/nginx-ilma.conf")
 fi
 OLD=""; [ -f "$CONF" ] && OLD=$(cat "$CONF")
+if printf '%s' "$OLD" | grep -q "managed by Certbot"; then
+  # keep certbot's https settings: only update the API port
+  NEW=$(printf '%s\n' "$OLD" | sed -E "s#proxy_pass http://127\.0\.0\.1:[0-9]+;#proxy_pass http://127.0.0.1:$PORT;#")
+fi
 printf '%s\n' "$NEW" > "$CONF"
 [ -n "$LINK" ] && ln -sf "$CONF" "$LINK"
 if ! nginx -t >/tmp/ilma-nginx-test.log 2>&1; then
@@ -124,8 +128,8 @@ fi
 systemctl reload nginx
 echo
 if [ -n "$DOMAIN" ]; then
-  echo "LIVE: http://$DOMAIN/   Admin: http://$DOMAIN/admin"
-  echo "For https run:  certbot --nginx -d $DOMAIN"
+  if grep -qs "managed by Certbot" "$CONF"; then echo "LIVE: https://$DOMAIN/   Admin: https://$DOMAIN/admin"
+  else echo "LIVE: http://$DOMAIN/   Admin: http://$DOMAIN/admin"; echo "For https run:  certbot --nginx -d $DOMAIN"; fi
 else
   echo "LIVE: https://ilmah.in/ilmaglobalacademy/   Admin: https://ilmah.in/ilmaglobalacademy/admin"
 fi
