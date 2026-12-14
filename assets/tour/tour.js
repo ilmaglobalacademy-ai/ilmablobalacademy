@@ -150,12 +150,13 @@ const PLACES = {
       [-79.2, -48.8, -41.2, 9.2], [-79.2, -48.8, -126.2, -78.8], [-79.2, -48.8, -211.2, -163.8],   // library, science, medical
       [250.8, 305.2, -41.2, 9.2], [250.8, 305.2, -253.2, -205.8],                                    // digital, dining
       [-8, 16, -192, -86], [184, 208, -192, -86],              // grandstands
-      [8, 66, -54.4, -23.6], [134, 192, -54.4, -23.6],         // garden beds
+      [-1, 9.5, -33, -15], [18.5, 29, -33, -15], [36, 80, -13.5, -4.5], [34, 76, -55, -36],          // plaza lawn beds (west)
+      [191, 201, -33, -15], [171, 181.5, -33, -15], [120, 164, -13.5, -4.5], [124, 166, -55, -36],   // plaza lawn beds (east)
       [16, 90, -73.2, -70.8], [110, 184, -73.2, -70.8],        // field hedge
       [72, 85, -288, -279], [115, 128, -288, -279],            // gate towers
       [3.2, 8.2, -5, -0.4], [19.8, 24.8, -5, -0.4], [175.2, 180.2, -5, -0.4], [191.8, 196.8, -5, -0.4],   // wing entrance planters
     ],
-    circles: [[100, -20, 7.2]],
+    circles: [[100, -30, 7.0]],
     labels: [['Main Building', 100, 28], ['Wing B', 14, -12], ['Library', -64, -16], ['Science', -64, -102], ['Medical', -64, -187], ['Digital', 278, -16], ['Dining', 278, -229], ['Field', 100, -140]],
     portals: [{ at: [100, -10], r: 9, to: 'mosque', text: 'Enter the main building (mosque under the dome)', door: { c: [100, 0.2], w: 12, h: 5.8, n: [0, -1], z0: 0.1, kind: 'swing' } },
       { at: [14, -7], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [14, -0.05], w: 6.4, h: 4.45, n: [0, -1], z0: 0.62, kind: 'swing' } }],
@@ -177,18 +178,18 @@ const PLACES = {
   mosque: {
     url: 'assets/tour/mosque.glb', eye: 5.4, fog: null, exposure: 0.85, envI: 0.5,
     start: { p: [0, 3], yaw: 0 },
-    bounds: [-29.4, 29.4, 0.5, 38.6],
+    bounds: [-47.4, 47.4, 0.8, 61.8],
     boxes: [
-      ...[-16.5, 16.5].flatMap((x) => [4, 36].map((y) => [x - 1.5, x + 1.5, y - 1.5, y + 1.5])),   // piers
-      [-24.2, -17.8, 38.4, 40], [17.8, 24.2, 38.4, 40],                                             // Qur'an shelves
-      [7.5, 10.1, 30.6, 38.6],                                                                       // minbar
+      ...[-26.4, 26.4].flatMap((x) => [6.4, 57.6].map((y) => [x - 2.4, x + 2.4, y - 2.4, y + 2.4])),   // piers
+      [-36.8, -30.4, 62.6, 64.5], [30.4, 36.8, 62.6, 64.5],                                         // Qur'an shelves
+      [12.8, 15.4, 51.6, 59.6],                                                                      // minbar
     ],
-    circles: [[-13.2, 38.4, 0.8], [13.2, 38.4, 0.8], [-26, 38.4, 0.8], [26, 38.4, 0.8]],
+    circles: [[-21.1, 61.4, 0.8], [21.1, 61.4, 0.8], [-41.6, 61.4, 0.8], [41.6, 61.4, 0.8]],
     labels: [],
     portals: [
-      { at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true },
-      { at: [-10, 1.6], r: 3.0, to: 'lobby', text: 'Go to Academic Wing – B' },
-      { at: [10, 1.6], r: 3.0, to: 'classroom', text: 'Go to a smart classroom' },
+      { at: [0, 1.6], r: 3.4, to: 'campus', text: 'Go back out to the campus', back: true, door: { c: [0, 0.0], w: 8, h: 11.5, n: [0, 1], kind: 'swing' } },
+      { at: [-16, 1.6], r: 3.4, to: 'lobby', text: 'Go to Academic Wing – B', door: { c: [-16, 0.0], w: 8, h: 11.5, n: [0, 1], kind: 'swing' } },
+      { at: [16, 1.6], r: 3.4, to: 'classroom', text: 'Go to a smart classroom', door: { c: [16, 0.0], w: 8, h: 11.5, n: [0, 1], kind: 'swing' } },
     ],
   },
   teachers: {
@@ -227,35 +228,37 @@ const PLACES = {
     start: { p: [0, 3], yaw: 0 },
     bounds: [-9.4, 9.4, 0.6, 93.4],
     boxes: [
-      [-10, -6.4, 25.3, 34.6], [-10, -6.4, 36.8, 46.1], [-10, -6.4, 48.3, 57.6], [-10, -6.4, 59.8, 69.1], [-10, -6.4, 71.3, 80.6], [-10, -6.4, 82.8, 89.4],   // sofas
+      [-10, -6.4, 76, 82.2], [-10, -6.4, 84, 90.2],                                // lounge sofas by the garden windows
       [8.2, 10, 1.5, 6.3], [9.1, 10, 7, 13.4],                                     // lit planter, lift
       [-10, -6.2, 2.3, 17.5], [-6.3, -4.75, 15.2, 16.7],                           // staircase, directory pillar
     ],
-    circles: [[-5, 29.9, 1.15], [-5, 41.4, 1.15], [-5, 52.9, 1.15], [-5, 64.4, 1.15], [-5, 75.9, 1.15], [-5, 86.1, 1.15],
-      [-5.3, 2.0, 0.9], [6.8, 1.9, 0.9], [-8.2, 91.8, 0.8], [8.2, 91.8, 0.8], [8.6, 91, 0.8], [-8.6, 35.9, 0.8], [-8.6, 17.6, 0.5],
-      [9.0, 44, 0.6], [9.0, 59.5, 0.6], [9.0, 75, 0.6]],
-    labels: [["Founder", 6.5, 23], ['Teachers', 6.5, 37], ['B-101', 6.5, 51.75], ['B-102', 6.5, 67.25], ['B-103', 6.5, 82.75]],
+    circles: [[-5, 79.1, 1.15], [-5, 87.1, 1.15], [-8.1, 75.2, 0.5], [-8.1, 83.2, 0.5],
+      [-5.3, 2.0, 0.9], [6.8, 1.9, 0.9], [-8.2, 91.8, 0.8], [8.2, 91.8, 0.8], [-8.6, 91.6, 0.8], [-8.6, 17.6, 0.5],
+      [-9.0, 42.9, 0.6], [-9.0, 58.9, 0.6], [-9.0, 74.9, 0.6], [9.0, 16, 0.6], [9.0, 31.5, 0.6], [9.0, 47, 0.6], [9.0, 62.5, 0.6], [9.0, 78, 0.6]],
+    labels: [['Founder', -6.5, 35], ['Guest', -6.5, 51], ['Teachers', -6.5, 67], ['B-101', 6.5, 23.5], ['B-102', 6.5, 39], ['B-103', 6.5, 54.5], ['B-104', 6.5, 70], ['B-105', 6.5, 85.5]],
     portals: [
       { at: [0, 1.6], r: 3.0, to: 'campus', text: 'Go back out to the campus', back: true },
-      { at: [8.4, 23], r: 3.0, to: 'owner', text: "Enter the Founder & Chairman's Office" , door: { c: [9.38, 23], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
-      { at: [8.4, 37], r: 3.0, to: 'teachers', text: "Enter the Teachers' Office" , door: { c: [9.38, 37], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
-      { at: [8.4, 51.75], r: 3.0, to: 'classroom', text: 'Enter Classroom B-101' , door: { c: [9.38, 51.75], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
-      { at: [8.4, 67.25], r: 3.0, to: 'classroom', text: 'Enter Classroom B-102' , door: { c: [9.38, 67.25], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
-      { at: [8.4, 82.75], r: 3.0, to: 'classroom', text: 'Enter Classroom B-103' , door: { c: [9.38, 82.75], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [-8.4, 35], r: 3.0, to: 'owner', text: "Enter the Founder & Chairman's Office", door: { c: [-9.38, 35], w: 4.6, h: 7.6, n: [1, 0], kind: 'slide' } },
+      { at: [-8.4, 67], r: 3.0, to: 'teachers', text: "Enter the Teachers' Office", door: { c: [-9.38, 67], w: 4.6, h: 7.6, n: [1, 0], kind: 'slide' } },
+      { at: [8.4, 23.5], r: 3.0, to: 'classroom', text: 'Enter Classroom B-101', door: { c: [9.38, 23.5], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [8.4, 39], r: 3.0, to: 'classroom', text: 'Enter Classroom B-102', door: { c: [9.38, 39], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [8.4, 54.5], r: 3.0, to: 'classroom', text: 'Enter Classroom B-103', door: { c: [9.38, 54.5], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [8.4, 70], r: 3.0, to: 'classroom', text: 'Enter Classroom B-104', door: { c: [9.38, 70], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [8.4, 85.5], r: 3.0, to: 'classroom', text: 'Enter Classroom B-105', door: { c: [9.38, 85.5], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
     ],
   },
 };
 // where you arrive when you come back to a place through a door
 const ARRIVE = {
   campus: { lobby: { p: [14, -10], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI } },
-  mosque: { lobby: { p: [-10, 4], yaw: 0 }, classroom: { p: [10, 4], yaw: 0 } },
-  lobby: { owner: { p: [6.2, 23], yaw: Math.PI / 2 }, teachers: { p: [6.2, 37], yaw: Math.PI / 2 }, classroom: { p: [6.2, 51.7], yaw: Math.PI / 2 }, mosque: { p: [0, 3], yaw: 0 } },
+  mosque: { lobby: { p: [-16, 4.5], yaw: 0 }, classroom: { p: [16, 4.5], yaw: 0 } },
+  lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 23.5], yaw: Math.PI / 2 }, mosque: { p: [0, 3], yaw: 0 } },
   teachers: { owner: { p: [0, 3.5], yaw: 0 } },
   owner: { teachers: { p: [0, 3.5], yaw: 0 } },
 };
 const NAMES = { lobby: 'Academic Wing – B', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office" };
 const INTRO = {
-  lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B. The first room on the right is the Founder & Chairman\'s Office, then the Teachers\' Office, then Classrooms B-101, B-102 and B-103 behind glass fronts.'],
+  lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B. On the left are the Founder & Chairman\'s Office, the Guest Room and the Teachers\' Office; on the right are Classrooms B-101 to B-105 behind glass fronts.'],
   mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
   classroom: ['Smart Classroom', 'Walk between the desks. The door behind you leads back to the Wing B corridor.'],
   teachers: ["Teachers' Office", 'The staff meeting room. The door behind you leads back to the corridor; the left door goes to the Founder\'s Office.'],
@@ -276,9 +279,9 @@ const TOUR = {
     { p: [-20, -64] },
     { p: [100, -64], look: [100, 10, 30], t: 'Main Building', d: 'The main academic building with its central dome, the ILMA GLOBAL ACADEMY sign, and the "Knowledge · Faith · Excellence" and "Building a Better Generation" banners.' },
     { p: [100, -50] },
-    { p: [100, -44], look: [100, -20, 3], t: 'Fountain Garden', d: 'The fountain courtyard in front of the grand entrance arch.' },
-    { p: [80, -36] },
-    { p: [78, -14] },
+    { p: [100, -50], look: [100, -30, 3], t: 'Fountain Garden', d: 'The fountain courtyard: a lawn ring, a white stone mosaic, and lawn beds with palms and flowers on both sides.' },
+    { p: [84, -36] },
+    { p: [86, -14] },
     { p: [100, -9], look: [100, 10, 10], t: 'Grand Entrance', d: 'Let us step inside the main building. Under the central dome is the campus mosque.', go: 'mosque' },
   ],
   classroom: [
@@ -290,19 +293,21 @@ const TOUR = {
     { p: [0, 6], look: [0, 32, 6], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned campus. Help us build it.', end: true },
   ],
   mosque: [
-    { p: [0, 4], look: [0, 40, 14], t: 'Campus Mosque', d: 'The prayer hall sits right under the main building\'s green dome. Students pray here together every day.' },
-    { p: [0, 12] },
-    { p: [0, 19], look: [0, 20, 40], t: 'The Dome', d: 'Look up: a green and gold dome with the name of Allah at its crown, stained-glass windows around the drum, and a five-ring gold chandelier.' },
-    { p: [0, 28], look: [0, 40, 9], t: 'Mihrab and Minbar', d: 'The mihrab shows the direction of the Qibla. The wooden minbar is used for the Friday khutbah.' },
-    { p: [-14, 30], look: [-21, 40, 10], t: 'ILMA Global Academy Mosque', d: 'Qur\'an shelves line the Qibla wall, with prayer rows across the whole hall.' },
-    { p: [-10, 12] },
-    { p: [-10, 4], look: [-10, 0, 5], t: 'Next: Academic Wing – B', d: 'Through this door is the Wing B corridor with the offices and classrooms.', go: 'lobby' },
+    { p: [0, 4], look: [0, 64, 22], t: 'Campus Mosque', d: 'The prayer hall sits right under the main building\'s green dome. Students pray here together every day.' },
+    { p: [0, 18] },
+    { p: [0, 30], look: [0, 32, 64], t: 'The Dome', d: 'Look up: a green and gold dome with the name of Allah at its crown, stained-glass windows around the drum, and a five-ring gold chandelier.' },
+    { p: [0, 45], look: [0, 64, 14], t: 'Mihrab and Minbar', d: 'The mihrab shows the direction of the Qibla. The wooden minbar is used for the Friday khutbah.' },
+    { p: [-22, 50], look: [-33.6, 64, 14], t: 'ILMA Global Academy Mosque', d: 'Qur\'an shelves line the Qibla wall, with prayer rows across the whole hall.' },
+    { p: [-16, 18] },
+    { p: [-16, 4.5], look: [-16, 0, 6], t: 'Next: Academic Wing – B', d: 'Through this door is the Wing B corridor with the offices and classrooms.', go: 'lobby' },
   ],
   lobby: [
     { p: [0, 4], look: [0, 60, 6], t: 'Academic Wing – B', d: 'The entrance lobby: a lit staircase with green glass to the 1st floor (classrooms, library, labs, admin wing) on the left, the lift on the right, and a lounge for parents and visitors.' },
     { p: [0, 12] },
-    { p: [2, 19], look: [12, 22, 4.5], t: 'Founder & Chairman\'s Office', d: 'The first room in the wing is the office of the Founder & Chairman.' },
-    { p: [6.2, 23], look: [12, 23, 5], t: 'Founder & Chairman\'s Office', d: 'Let us step inside.', go: 'owner' },
+    { p: [2, 23.5], look: [12, 23.5, 5], t: 'Classroom B-101', d: 'On the right, smart classrooms B-101 to B-105 behind glass fronts with arched green signs.' },
+    { p: [-2, 51], look: [-14, 51, 4.5], t: 'Guest Room', d: 'On the left, a guest room for parents and visitors: sofas, a picture window onto the campus and the ILMA arch.' },
+    { p: [-2, 35], look: [-12, 35, 4.5], t: 'Founder & Chairman\'s Office', d: 'The first room on the left is the office of the Founder & Chairman.' },
+    { p: [-6.2, 35], look: [-12, 35, 5], t: 'Founder & Chairman\'s Office', d: 'Let us step inside.', go: 'owner' },
   ],
   teachers: [
     { p: [0, 3.5], look: [0, 34, 6], t: 'Teachers\' Office', d: 'A meeting room for our teachers: a long conference table, the ILMA arch wall and a screen for timetables and student progress.' },
@@ -759,7 +764,7 @@ function runAuto(dt) {
     }
     player.moving = 0; return;
   }
-  const speed = player.place === 'campus' ? 16 : (player.place === 'mosque' || player.place === 'lobby') ? 7 : 5;
+  const speed = player.place === 'campus' ? 16 : player.place === 'mosque' ? 10 : player.place === 'lobby' ? 7 : 5;
   if (d < 0.6) {
     if (s.t) { say(s.t, s.d); auto.pause = player.place === 'campus' ? 4.2 : 4.5; }
     else { auto.i++; if (auto.i >= auto.steps.length) stopAuto(); }
