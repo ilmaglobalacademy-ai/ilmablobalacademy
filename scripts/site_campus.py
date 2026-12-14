@@ -141,11 +141,11 @@ lathe('Water', [(0, 0.8), (4.0, 0.3), (6.0, 0)], (FX, FY, 5.3), 16, smooth=True)
 # ---- campus paving: field surround, side paths, inner cross path
 set_group('Landscape', 'Walkways')
 box('Paving', -35, 235, -232, -45, -0.1, 0.1)
-box('Paving', -45, -28, -270, 20, -0.1, 0.1); box('Paving', 228, 245, -270, 20, -0.1, 0.1)
-box('Paving', -80, 308, -272, -258, -0.1, 0.1)
+box('Paving', -45, -28, -270, 20, -0.1, 0.13); box('Paving', 228, 245, -270, 20, -0.1, 0.13)
+box('Paving', -80, 308, -272, -258, -0.1, 0.16)
 set_group('Boundary & Gate', 'Gate Plaza')
-box('Paving_Light', 82, 118, -282, -232, -0.05, 0.1)
-ring('Paving', 100, -255, 0.07, 0, 16)
+box('Paving_Light', 82, 118, -282, -232, -0.05, 0.24)
+ring('Paving', 100, -255, 0.27, 0, 16)
 ring('Gold_Trim', 100, -255, 0.09, 15.4, 16)
 set_group('Landscape', 'Walkway Lawns')
 for x0, x1 in [(-35, -20), (220, 235)]:
@@ -265,7 +265,7 @@ def side_building(x0, x1, y0, y1, H, label, solar_on=True):
     with part('LIGHT_FIXTURES', name=f'FACADE_LIGHTS_{code}'):
         for xx in (x0 + 8, (x0 + x1) / 2, x1 - 8): box('Garden_Light', xx - 0.5, xx + 0.5, y0 - 6.5, y0 - 5.5, 0, 0.6)
     set_group('Campus Buildings', bn)
-    box('Paving', x0 - 3, x1 + 3, y0 - 8, y0, -0.05, 0.1)
+    box('Paving', x0 - 3, x1 + 3, y0 - 8, y0, -0.05, 0.14)
 
 side_building(-78, -50, -40, 8, 28, 'Lab_Library')
 side_building(-78, -50, -125, -80, 28, 'Lab_Science')
@@ -383,8 +383,8 @@ box('Paving', -900, 1100, -300, WY - 1, -0.1, 0.25)
 box('Asphalt', -900, 1100, -350, -300, -0.15, 0.2)
 for x in range(-880, 1100, 30): box('Road_Yellow', x, x + 14, -325.4, -324.6, 0.06, 0.02)
 for k in range(10): box('Line_White', 84 + k * 3.4, 86 + k * 3.4, -348, -302, 0.06, 0.02)
-box('Paving', 314, 329, -300, 900, -0.1, 0.25); box('Asphalt', 329, 372, -350, 900, -0.15, 0.2)
-for y in range(-290, 900, 30): box('Road_Yellow', 350.1, 350.9, y, y + 14, 0.06, 0.02)
+box('Paving', 314, 329, -300, 900, -0.1, 0.32); box('Asphalt', 329, 372, -350, 900, -0.15, 0.26)
+for y in range(-290, 900, 30): box('Road_Yellow', 350.1, 350.9, y, y + 14, 0.13, 0.03)
 random.seed(3)
 CAR_N = [0]
 def car(x, y, along_x, sgn):
