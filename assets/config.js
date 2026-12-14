@@ -21,8 +21,8 @@ window.ILMA = {
   international: "",
 
   // Social links ("" = coming soon)
-  youtube: "",
-  instagram: "",
+  youtube: "https://www.youtube.com/@ilmaschool-w6v",
+  instagram: "https://www.instagram.com/ilmaglobalacamedy/",
   facebook: "",
   whatsapp: "",         // e.g. "919XXXXXXXXX"
   email: "",
