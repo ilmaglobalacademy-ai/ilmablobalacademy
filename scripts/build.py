@@ -39,8 +39,8 @@ principled('Stone_Cream', (0.84, 0.76, 0.62), 0.48)
 principled('Gold_Trim', (1.0, 0.71, 0.29), 0.18, 1.0, emit=(1.0, 0.7, 0.35), estr=0.12)
 principled('Islamic_Green', (0.012, 0.16, 0.08), 0.35, coat=0.4)
 principled('Dome_Green', (0.015, 0.36, 0.17), 0.05, 0.0, trans=0.45, coat=1.0)
-principled('Interior_Warm', (0.06, 0.03, 0.01), 0.15, emit=(1.0, 0.45, 0.10), estr=2.2, coat=1.0)
-principled('Interior_Warm_Dim', (0.05, 0.03, 0.01), 0.15, emit=(1.0, 0.42, 0.10), estr=1.1, coat=1.0)
+principled('Interior_Warm', (0.06, 0.03, 0.01), 0.15, emit=(1.0, 0.55, 0.18), estr=3.4, coat=1.0)
+principled('Interior_Warm_Dim', (0.05, 0.03, 0.01), 0.15, emit=(1.0, 0.5, 0.16), estr=2.0, coat=1.0)
 principled('Entrance_Glass', (0.06, 0.035, 0.01), 0.1, emit=(1.0, 0.50, 0.15), estr=2.4, coat=1.0)
 principled('Door_Light', (1.0, 0.95, 0.85), 0.3, emit=(1.0, 0.88, 0.66), estr=10.0)
 principled('Letter_Cream', (0.98, 0.95, 0.86), 0.35, emit=(1.0, 0.95, 0.85), estr=1.6)
@@ -71,7 +71,7 @@ def image_mat(name, path, estr=1.2):
     return m
 
 TEX = os.path.join(HERE, 'tex')
-ZS = float(os.environ.get('ILMA_ZS', '0.70'))
+ZS = float(os.environ.get('ILMA_ZS', '0.62'))
 ROOMS = [] if os.environ.get('ILMA_ROOMS') == '0' else ['Room_class', 'Room_library', 'Room_office', 'Room_lounge']; ROOMC = [0]
 ROOM_PICK = ['Room_class', 'Room_class', 'Room_library', 'Room_class', 'Room_office', 'Room_class', 'Room_lounge'] if ROOMS else []
 for _rk in ROOMS:
@@ -376,7 +376,7 @@ def wing_entrance(xc, x0, x1, outer):
 
 def corner_block(x0, x1, outer, banner):
     set_group('Main Building', 'Corner Block West' if outer < 0 else 'Corner Block East')
-    r, D, H = 3.5, 56.0, 66.0
+    r, D, H = 6.0, 56.0, 66.0
     plan('Stone_White', corner_fp(x0, x1, r, 0, D), 0, H)
     plan('Stone_Cream', corner_fp(x0, x1, r, 0.4, D), H, 1.6)
     plan('Gold_Trim', corner_fp(x0, x1, r, 0.5, D - 0.5), H + 0.4, 0.3)
@@ -430,7 +430,7 @@ corner_block(172, 200, 1, 'Banner_E')
 # ---- loggia wings
 def wing(a, b, n):
     set_group('Main Building', {33: 'Wing West', 139: 'Wing East'}[a])
-    WH = 60.0; CW = 1.25
+    WH = 60.0; CW = 0.85
     box('Stone_White', a, b, 10.2, 49.8, 0, WH)
     bw = (b - a) / n; k = 0
     for sgn in (-1, 1):
@@ -470,7 +470,7 @@ def wing(a, b, n):
     box('Stone_Cream', a, b, 5.5, 54.5, WH, 1.6)
     box('Gold_Trim', a, b, 5.4, 5.5, WH + 0.6, 0.3)
 
-wing(33, 61, 3); wing(139, 167, 3)
+wing(33, 61, 4); wing(139, 167, 4)
 
 # ---- green lattice piers
 def poly_image(mat, pts3, uvs, nm):
@@ -792,8 +792,8 @@ try:
     sky.sun_elevation = math.radians(40.0 if os.environ.get('ILMA_LIGHT') == 'day' else 3.0); sky.sun_rotation = math.radians(250)
 except Exception: pass
 nt.links.new(sky.outputs['Color'], bg.inputs['Color'])
-bg.inputs['Strength'].default_value = 1.0 if os.environ.get('ILMA_LIGHT') == 'day' else 0.5
-sun = bpy.data.lights.new('Sun', 'SUN'); sun.energy = 4.5 if os.environ.get('ILMA_LIGHT') == 'day' else 2.6; sun.color = (1.0, 0.58, 0.28); sun.angle = math.radians(3)
+bg.inputs['Strength'].default_value = 1.0 if os.environ.get('ILMA_LIGHT') == 'day' else 0.32
+sun = bpy.data.lights.new('Sun', 'SUN'); sun.energy = 4.5 if os.environ.get('ILMA_LIGHT') == 'day' else 1.6; sun.color = (1.0, 0.58, 0.28); sun.angle = math.radians(3)
 so = bpy.data.objects.new('Sun', sun); so.rotation_euler = (math.radians(40 if os.environ.get('ILMA_LIGHT') == 'day' else 74), 0, math.radians(-28)); scene.collection.objects.link(so)
 
 # ---------------------------------------------------------------- camera + render

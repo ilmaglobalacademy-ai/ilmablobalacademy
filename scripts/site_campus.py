@@ -123,7 +123,7 @@ lathe('Water', [(0, 0.8), (4.0, 0.3), (6.0, 0)], (100, -20, 5.3), 16, smooth=Tru
 set_group('Landscape', 'Walkways')
 box('Paving', -35, 235, -232, -45, -0.1, 0.1)
 box('Paving', -45, -28, -270, 20, -0.1, 0.1); box('Paving', 228, 245, -270, 20, -0.1, 0.1)
-box('Paving', -150, 350, -272, -258, -0.1, 0.1)
+box('Paving', -80, 308, -272, -258, -0.1, 0.1)
 set_group('Boundary & Gate', 'Gate Plaza')
 box('Paving_Light', 82, 118, -282, -232, -0.05, 0.1)
 ring('Paving', 100, -255, 0.07, 0, 16)
@@ -249,11 +249,11 @@ def side_building(x0, x1, y0, y1, H, label, solar_on=True):
     set_group('Campus Buildings', bn)
     box('Paving', x0 - 3, x1 + 3, y0 - 8, y0, -0.05, 0.1)
 
-side_building(-132, -55, -45, 8, 28, 'Lab_Library')
-side_building(-138, -60, -128, -78, 28, 'Lab_Science')
-side_building(-142, -64, -210, -160, 26, 'Lab_Medical', solar_on=False)
-side_building(255, 332, -45, 8, 28, 'Lab_Digital')
-side_building(258, 338, -248, -200, 24, 'Lab_Dining')
+side_building(-78, -50, -40, 8, 28, 'Lab_Library')
+side_building(-78, -50, -125, -80, 28, 'Lab_Science')
+side_building(-78, -50, -210, -165, 26, 'Lab_Medical', solar_on=False)
+side_building(252, 304, -40, 8, 28, 'Lab_Digital')
+side_building(252, 304, -252, -207, 24, 'Lab_Dining')
 
 def court(x0, x1, y0, y1, outer, inner, kind):
     set_group('Sports Facilities', 'Basketball Court' if kind == 'basket' else 'Tennis Court')
@@ -288,8 +288,8 @@ def court(x0, x1, y0, y1, outer, inner, kind):
     for (x, y) in [(x0 - 1, y0 - 1), (x1 + 1, y0 - 1), (x0 - 1, y1 + 1), (x1 + 1, y1 + 1)]:
         box('Steel_Grey', x - 0.25, x + 0.25, y - 0.25, y + 0.25, 0, 22); box('Flood_Light', x - 1.2, x + 1.2, y - 1.2, y + 1.2, 22, 1)
         LIGHTS.append(((x + (2 if x < (x0 + x1) / 2 else -2), y + (2 if y < (y0 + y1) / 2 else -2), 20), 1500, (1, 0.97, 0.9), 1))
-court(258, 330, -125, -75, 'Court_Blue', 'Court_Blue2', 'basket')
-court(262, 328, -185, -140, 'Court_Green', 'Court_Blue', 'tennis')
+court(250, 306, -122, -76, 'Court_Blue', 'Court_Blue2', 'basket')
+court(250, 306, -184, -138, 'Court_Green', 'Court_Blue', 'tennis')
 
 # ---- boundary wall with arched green panels + main gate
 WY = -285.0
@@ -311,11 +311,11 @@ def wall_run(xa, xb, H=11):
             arch2 = [(p[0] * 1.08, p[1] * 1.02) for p in arch]
             elev('Gold_Trim', arch2, xm, WY + 0.05, -1, 0.15)
             if k % 2 == 0: image_plane('Medallion', xm - 2.6, xm + 2.6, 3.0, 8.2, WY - 0.3, -1)
-wall_run(-160, 40); wall_run(160, 360)
+wall_run(-84, 40); wall_run(160, 312)
 set_group('Landscape', 'Walkways')
 box('Paving', -45, 245, 62, 78, -0.1, 0.1)
 set_group('Boundary & Gate', 'Side & Rear Boundary Walls')
-for (xa, xb) in [(-160, 360)]:
+for (xa, xb) in [(-84, 312)]:
     box('Stone_White', xa, xa + 2, WY, 95, 0, 9); box('Stone_White', xb - 2, xb, WY, 95, 0, 9); box('Stone_White', xa, xb, 93, 95, 0, 9)
 # gate wings (taller, with emblem panels)
 for (xa, xb) in [(40, 72), (128, 160)]:
@@ -365,8 +365,8 @@ box('Paving', -900, 1100, -300, WY - 1, -0.1, 0.25)
 box('Asphalt', -900, 1100, -350, -300, -0.15, 0.2)
 for x in range(-880, 1100, 30): box('Road_Yellow', x, x + 14, -325.4, -324.6, 0.06, 0.02)
 for k in range(10): box('Line_White', 84 + k * 3.4, 86 + k * 3.4, -348, -302, 0.06, 0.02)
-box('Paving', 362, 377, -300, 900, -0.1, 0.25); box('Asphalt', 377, 420, -350, 900, -0.15, 0.2)
-for y in range(-290, 900, 30): box('Road_Yellow', 398.1, 398.9, y, y + 14, 0.06, 0.02)
+box('Paving', 314, 329, -300, 900, -0.1, 0.25); box('Asphalt', 329, 372, -350, 900, -0.15, 0.2)
+for y in range(-290, 900, 30): box('Road_Yellow', 350.1, 350.9, y, y + 14, 0.06, 0.02)
 random.seed(3)
 CAR_N = [0]
 def car(x, y, along_x, sgn):
@@ -390,13 +390,13 @@ for k in range(16):
     if random.random() < 0.5: car(x, -313, True, 1)
     else: car(x, -337, True, -1)
 for k in range(9):
-    y = -250 + k * 70 + random.uniform(-10, 10); car(387, y, False, -1) if k % 2 else car(409, y, False, 1)
-for x in range(-340, 360, 50): lamp(x, -296, 22, 900)
-for y in range(-240, 500, 60): lamp(370, y, 22, 900)
+    y = -250 + k * 70 + random.uniform(-10, 10); car(339, y, False, -1) if k % 2 else car(361, y, False, 1)
+for x in range(-340, 312, 50): lamp(x, -296, 22, 900)
+for y in range(-240, 500, 60): lamp(322, y, 22, 900)
 
 # ---- internal lamps & palms
-for y in range(-255, 15, 30): lamp(-48, y); lamp(248, y)
-for x in range(-140, 350, 40):
+for y in range(-255, 15, 30): lamp(-47, y); lamp(247, y)
+for x in range(-70, 300, 40):
     if not (60 < x < 140): lamp(x, -262)
 for x in range(0, 210, 40): lamp(x, -228); lamp(x, -50)
 PALMS = [(14, -33), (186, -33), (37, -33), (163, -33), (58, -33), (142, -33), (24, -47), (176, -47), (48, -47), (152, -47), (34, -7), (44, -7), (54, -7), (146, -7), (156, -7), (166, -7), (63, -24), (137, -24), (66, -38), (134, -38), (-8, 10), (208, 10), (-8, 35), (208, 35), (-8, 58), (208, 58)]
@@ -425,10 +425,10 @@ for (x0, x1, yy) in [(-28, -12, -45), (212, 228, -45)]:
 for x in range(-40, 245, 5):
     if -20 < x < 220 and not (75 < x < 125): blob('Shrub', x, -230.5, 1.0)
 for y in range(-225, -50, 5): blob('Shrub', -22.5, y, 0.9); blob('Shrub', 222.5, y, 0.9)
-for (bx0, bx1, by) in [(-132, -55, -53), (-138, -60, -136), (-142, -64, -218), (255, 332, -53), (258, 338, -256)]:
+for (bx0, bx1, by) in [(-78, -50, -48), (-78, -50, -133), (-78, -50, -218), (252, 304, -48), (252, 304, -260)]:
     for xx in range(int(bx0), int(bx1), 4): blob('Flower_Pink' if xx % 8 == 0 else 'Shrub', xx + 2, by - 1.5, 0.9)
 set_group('Landscape', 'Hedges')
-for (a, b, c, d) in [(-150, -50, -268, -262), (150, 350, -268, -262), (-150, -50, -252, -248), (150, 350, -252, -248)]:
+for (a, b, c, d) in [(-78, -50, -268, -262), (150, 306, -268, -262), (-78, -50, -252, -248), (150, 306, -252, -248)]:
     box('Tree_Dark', a, b, c, d, 0, 1.6)
 
 # ---- surrounding trees (outside the walls)
@@ -439,14 +439,14 @@ def tree(x, y, r):
 cnt = 0
 while cnt < 1100:
     x = random.uniform(-480, 680); y = random.uniform(-560, 560)
-    inside = (-170 < x < 368 and -292 < y < 105)
-    road = (-352 < y < -288) or (360 < x < 422 and y > -352)
+    inside = (-94 < x < 320 and -292 < y < 105)
+    road = (-352 < y < -288) or (312 < x < 374 and y > -352)
     if inside or road: continue
     tree(x, y, random.uniform(10, 17)); cnt += 1
 set_group('Landscape', 'Campus Trees Behind Building')
 _tr = random.Random(17)
 for _k in range(150):                                                  # dense lush grove behind and beside the main building
-    x = _tr.uniform(-150, 350); y = _tr.uniform(64, 91)
+    x = _tr.uniform(-80, 308); y = _tr.uniform(64, 91)
     if _tr.random() < 0.3: x = _tr.choice([_tr.uniform(-28, -12), _tr.uniform(212, 228)]); y = _tr.uniform(-5, 64)
     tree(x, y, _tr.uniform(6, 10))
 
@@ -475,25 +475,25 @@ if PHASE >= 3:
     # decorative planters with small trees + extra campus trees
     set_group('Landscape', 'Planters & Decorative Trees')
     PL = [(30, -50), (60, -50), (140, -50), (170, -50), (30, -228), (170, -228), (-20, -250), (220, -250)]
-    for (bx, by) in [(-132, -45), (-138, -128), (-142, -210), (255, -45), (258, -248)]:
-        PL += [(bx - 6, by - 10), (bx + 85, by - 10)]
+    for (bx, bx1, by) in [(-78, -50, -40), (-78, -50, -125), (-78, -50, -210), (252, 304, -40), (252, 304, -252)]:
+        PL += [(bx1 + 6 if bx < 0 else bx - 6, by - 6)]
     for (x, y) in PL:
         lathe('Stone_Cream', [(0, 2.2), (2.4, 2.6), (2.4, 2.2), (2.2, 2.2)], (x, y, 0), 16); ring('Shrub', x, y, 2.3, 0, 2.2, n=16)
         lathe('Palm_Trunk', [(0, 0.25), (4, 0.18)], (x, y, 2.3), 8)
         lathe('Tree_Dark', [(0, 0.0), (0.01, 1.6), (1.6, 2.4), (3.2, 1.6), (4.2, 0)], (x, y, 5.5), 12, smooth=True)
     set_group('Landscape', 'Campus Trees')
     random.seed(11)
-    for (x, y) in [(-150, 40), (-100, 50), (-60, 70), (260, 60), (300, 45), (340, 70), (-150, -240), (345, -175), (-75, -150), (240, -215)]:
+    for (x, y) in [(-70, 40), (-40, 84), (-60, 70), (260, 60), (295, 45), (300, 80), (-66, -240), (290, -195), (-66, -150), (290, -60)]:
         r = random.uniform(6, 9)
         lathe('Palm_Trunk', [(0, 0.6), (r, 0.45)], (x, y, 0), 8)
         lathe('Tree_Dark', [(0, 0.8), (r * 0.6, 0.8), (r * 0.7, r * 0.8), (r * 1.1, r), (r * 1.6, r * 0.8), (r * 1.9, 0)], (x, y, r * 0.3), 12, smooth=True)
     # ground cover along the inner side of the front wall
     set_group('Landscape', 'Flower Beds & Shrubs')
-    for x in range(-150, 350, 4):
+    for x in range(-80, 308, 4):
         if 36 < x < 164: continue
         blob('Flower_Pink' if (x // 4) % 3 == 0 else 'Shrub', x + 2, -279.5, 0.8)
     # side pedestrian gates in the side walls
-    for (xa, nm) in [(-160, 'Side Gate West'), (358, 'Side Gate East')]:
+    for (xa, nm) in [(-84, 'Side Gate West'), (310, 'Side Gate East')]:
         set_group('Boundary & Gate', nm)
         box('Stone_Cream', xa - 1, xa + 3, -120, -116, 0, 14); box('Stone_Cream', xa - 1, xa + 3, -104, -100, 0, 14)
         box('Islamic_Green', xa - 0.5, xa + 2.5, -116, -104, 11, 3); box('Gold_Trim', xa - 0.6, xa + 2.6, -116, -104, 14, 0.3)
