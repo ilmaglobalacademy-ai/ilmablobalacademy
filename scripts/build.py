@@ -34,8 +34,8 @@ def principled(name, base, rough=0.5, metal=0.0, emit=None, estr=0.0, alpha=1.0,
     MATS[name] = m
     return m
 
-principled('Stone_White', (0.82, 0.74, 0.60), 0.45)
-principled('Stone_Cream', (0.80, 0.68, 0.50), 0.5)
+principled('Stone_White', (0.86, 0.82, 0.74), 0.42)
+principled('Stone_Cream', (0.84, 0.76, 0.62), 0.48)
 principled('Gold_Trim', (1.0, 0.71, 0.29), 0.18, 1.0, emit=(1.0, 0.7, 0.35), estr=0.12)
 principled('Islamic_Green', (0.012, 0.16, 0.08), 0.35, coat=0.4)
 principled('Dome_Green', (0.015, 0.36, 0.17), 0.05, 0.0, trans=0.45, coat=1.0)
@@ -52,11 +52,11 @@ principled('Solar_Panel', (0.02, 0.04, 0.12), 0.12, 0.6)
 principled('Steel_Grey', (0.4, 0.42, 0.45), 0.4, 0.8)
 principled('Flood_Light', (1, 1, 1), 0.3, emit=(1.0, 0.97, 0.9), estr=60.0)
 principled('Lawn', (0.06, 0.30, 0.03), 0.8)
-principled('Paving', (0.55, 0.50, 0.43), 0.55)
+principled('Paving', (0.62, 0.52, 0.45), 0.5)
 principled('Water', (0.05, 0.25, 0.4), 0.05, emit=(0.25, 0.65, 1.0), estr=2.5)
 principled('Palm_Trunk', (0.25, 0.17, 0.1), 0.8)
 principled('Palm_Leaf', (0.03, 0.18, 0.04), 0.6)
-principled('Tree_Dark', (0.025, 0.12, 0.03), 0.8)
+principled('Tree_Dark', (0.045, 0.19, 0.05), 0.75)
 principled('Garden_Light', (1, 0.9, 0.7), 0.3, emit=(1.0, 0.8, 0.5), estr=25.0)
 
 def image_mat(name, path, estr=1.2):
@@ -71,9 +71,17 @@ def image_mat(name, path, estr=1.2):
     return m
 
 TEX = os.path.join(HERE, 'tex')
-image_mat('Sign_ILMA', os.path.join(TEX, 'sign_blank.png'), 1.4)
-image_mat('Banner_W', os.path.join(TEX, 'banner_blank_w.png'), 1.3)
-image_mat('Banner_E', os.path.join(TEX, 'banner_blank_e.png'), 1.3)
+ZS = float(os.environ.get('ILMA_ZS', '0.70'))
+ROOMS = [] if os.environ.get('ILMA_ROOMS') == '0' else ['Room_class', 'Room_library', 'Room_office', 'Room_lounge']; ROOMC = [0]
+ROOM_PICK = ['Room_class', 'Room_class', 'Room_library', 'Room_class', 'Room_office', 'Room_class', 'Room_lounge'] if ROOMS else []
+for _rk in ROOMS:
+    image_mat(_rk, os.path.join(TEX, 'room_' + _rk[5:] + '.png'), 1.5 if _rk == 'Room_class' else 3.2); image_mat(_rk + '_Dim', os.path.join(TEX, 'room_' + _rk[5:] + '.png'), 1.0 if _rk == 'Room_class' else 2.0)
+image_mat('Sign_ILMA', os.path.join(TEX, 'sign_z.png' if ZS < 1 else 'sign_blank.png'), 1.4)
+image_mat('Banner_W', os.path.join(TEX, 'banner_z_w.png' if ZS < 1 else 'banner_blank_w.png'), 1.3)
+image_mat('Lattice', os.path.join(TEX, 'lattice.png'), 1.1)
+image_mat('Wing_Lobby_View', os.path.join(TEX, 'wing_lobby_view.png'), 1.6); image_mat('Wing_Sign_W', os.path.join(TEX, 'wingsign_w.png'), 1.0); image_mat('Wing_Sign_E', os.path.join(TEX, 'wingsign_e.png'), 1.0)
+principled('Flower_Pink', (0.85, 0.30, 0.50), 0.6); principled('Flower_White', (0.92, 0.90, 0.86), 0.6)
+image_mat('Banner_E', os.path.join(TEX, 'banner_z_e.png' if ZS < 1 else 'banner_blank_e.png'), 1.3)
 
 # ---------------------------------------------------------------- geometry batching (one mesh per material)
 SMOOTH = set()
@@ -206,7 +214,12 @@ def wbox(axis, u0, u1, n0, n1, z0, h, mat):
 
 def window(prefix, axis, face, out, u0, u1, z0, z1, glass='Interior_Warm', nm=1, sill=True, frame='Gold_Trim'):
     with part('WINDOWS_ALL', prefix):
-        wbox(axis, u0, u1, face, face + out * 0.12, z0, z1 - z0, glass)                     # glass pane
+        if ROOMS and axis == 'y' and glass in ('Interior_Warm', 'Interior_Warm_Dim'):
+            ROOMC[0] += 1; rk = ROOM_PICK[(ROOMC[0] * 7 + int(u0)) % len(ROOM_PICK)]
+            wbox(axis, u0, u1, face, face + out * 0.03, z0, z1 - z0, 'Mullion_Dark')
+            image_plane(rk + ('_Dim' if glass.endswith('Dim') else ''), u0, u1, z0, z1, face + out * 0.06, out)
+        else:
+            wbox(axis, u0, u1, face, face + out * 0.12, z0, z1 - z0, glass)                     # glass pane
         f0, f1 = face + out * 0.08, face + out * 0.34; t = 0.26                              # outer frame
         wbox(axis, u0 - t, u1 + t, f0, f1, z1, t, frame); wbox(axis, u0 - t, u1 + t, f0, f1, z0 - t, t, frame)
         wbox(axis, u0 - t, u0, f0, f1, z0, z1 - z0, frame); wbox(axis, u1, u1 + t, f0, f1, z0, z1 - z0, frame)
@@ -297,46 +310,115 @@ def corner_fp(x0, x1, r, off, D):
         a = math.radians(270 + 90 * k / 8); pts.append((x1 - r + (r + off) * math.cos(a), r + (r + off) * math.sin(a)))
     pts.append((x1 + off, D + off)); return pts
 
+def ogee_pts(w, z0, zt, n=14):
+    zs = zt - w * 1.05
+    right = [(w / 2 * (1 - (1 - math.cos(math.pi * t)) / 2), zs + (zt - zs) * t) for t in [k / n for k in range(n + 1)]]
+    left = [(-u, v) for (u, v) in reversed(right[:-1])]
+    return [(-w / 2, z0), (w / 2, z0)] + right + left
+
+
+def octa(mat, x, y, r, z0, h, n=8):
+    plan(mat, [(x + r * math.cos(2 * math.pi * k / n), y + r * math.sin(2 * math.pi * k / n)) for k in range(n)], z0, h)
+
+def flat_poly(mat, pts3, uvs, nm):
+    me = bpy.data.meshes.new(nm); me.from_pydata(pts3, [], [list(range(len(pts3)))]); me.update()
+    uv = me.uv_layers.new()
+    for i, c in enumerate(uvs): uv.data[i].uv = c
+    ob = bpy.data.objects.new(f'{CUR[1]} - {nm}', me); ob.data.materials.append(MATS[mat]); get_coll(CUR[0], CUR[1]).objects.link(ob)
+
+def wing_entrance(xc, x0, x1, outer):
+    """'Academic Wing' entrance: stone surround, gold lattice pointed arch, green name band, sconces, steps, planters"""
+    tag = 'LEFT' if outer < 0 else 'RIGHT'
+    with part('FACADE_PANELS', name=f'WING_ENTRANCE_{tag}_SURROUND'):
+        hw = 4.8
+        for sx in (-1, 1): box('Stone_Cream', xc + sx * hw - (1.0 if sx < 0 else 0), xc + sx * hw + (1.0 if sx > 0 else 0), -1.2, 0, 0, 12.35)
+        box('Stone_Cream', xc - hw - 1.0, xc + hw + 1.0, -1.2, 0, 12.0, 0.35)
+        for sx in (-1, 1): box('Gold_Trim', xc + sx * hw - 0.08, xc + sx * hw + 0.08, -1.25, -1.15, 0.2, 11.8)
+        image_plane('Lattice', xc - hw, xc + hw, 9.9, 12.0, -0.12, -1)
+        arch = [(xc + sgn * hw * (1 - t), 9.9 + 1.95 * (t ** 0.6)) for sgn in (-1,) for t in [k / 16 for k in range(17)]]
+        arch += [(xc + hw * (1 - t), 9.9 + 1.95 * (t ** 0.6)) for t in [k / 16 for k in range(15, -1, -1)]]
+        flat_poly('Stone_Cream', [(u, -0.2, v) for (u, v) in arch], [((u - xc + hw) / (2 * hw), (v - 9.9) / 2) for (u, v) in arch], 'arch_fill')
+        tube('Gold_Trim', [(u, -0.32, v + 0.05) for (u, v) in arch], 0.1)
+        tube('Light_Strip', [(u, -0.4, v + 0.2) for (u, v) in arch], 0.05)
+    with part('SIGNAGE_ALL', name=f'SIGN_ACADEMIC_WING_{"B" if outer < 0 else "A"}'):
+        box('Islamic_Green', xc - hw, xc + hw, -0.35, -0.1, 8.35, 1.6)
+        image_plane('Wing_Lobby_View', xc - 3.0, xc + 3.0, 1.0, 8.2, -0.2, -1)
+        image_plane('Wing_Sign_W' if outer < 0 else 'Wing_Sign_E', xc - hw + 0.1, xc + hw - 0.1, 8.42, 9.88, -0.37, -1)
+        box('Gold_Trim', xc - hw, xc + hw, -0.45, -0.3, 9.88, 0.12); box('Gold_Trim', xc - hw, xc + hw, -0.45, -0.3, 8.3, 0.12)
+    with part('LIGHT_FIXTURES', name=f'WING_ENTRANCE_{tag}_SCONCES'):
+        for sx in (-1, 1):
+            x = xc + sx * 6.9
+            box('Mullion_Dark', x - 0.35, x + 0.35, -0.5, 0, 5.4, 2.0); box('Light_Strip', x - 0.22, x + 0.22, -0.55, -0.5, 5.6, 1.6)
+            box('Gold_Trim', x - 0.4, x + 0.4, -0.55, 0, 7.4, 0.12)
+    with part('STAIRS_ALL', name=f'WING_ENTRANCE_{tag}_STEPS_AND_PLANTERS'):
+        for k, (y0, h) in enumerate([(-5.1, 0.34), (-3.8, 0.67), (-2.5, 1.0)]):
+            box('Stone_Cream', xc - 5.2, xc + 5.2, y0, -0.4, 0, h)
+            box('Light_Strip', xc - 5.0, xc + 5.0, y0 - 0.03, y0, h - 0.14, 0.08)
+        for (a, b) in [(x0 + 3.2, xc - 5.8), (xc + 5.8, x1 - 3.2)]:
+            box('Stone_Cream', a, b, -5.0, -0.4, 0, 1.9); box('Lawn', a + 0.25, b - 0.25, -4.75, -0.65, 1.9, 0.1)
+            for q in range(3): box('Light_Strip', a + (b - a) * (q + 0.5) / 3 - 0.2, a + (b - a) * (q + 0.5) / 3 + 0.2, -5.03, -5.0, 0.6, 0.35)
+            x = a + 0.7
+            while x < b - 0.5:
+                octa('Tree_Dark', x, -1.4, 0.6, 2.0, 1.0)
+                for yy in (-2.9, -4.0): octa('Flower_Pink' if (int(x * 3) + int(yy)) % 3 else 'Flower_White', x + 0.3 * math.sin(x * 7), yy, 0.45, 2.0, 0.55, 6)
+                x += 1.1
+        for sx in (-1, 1):
+            x = xc + sx * 5.1
+            octa('Stone_White', x, -1.6, 0.85, 1.0, 1.9, 16); octa('Gold_Trim', x, -1.6, 0.88, 1.0, 0.25, 16)
+            for k in range(9):                                       # arching palm fronds
+                a = 2 * math.pi * k / 9 + 0.3; L = 1.6 + 0.4 * (k % 3); top = 3.4 + 0.6 * (k % 2)
+                pts = [(x + L * t * math.cos(a), -1.6 + L * t * math.sin(a), 2.8 + (top - 2.8) * math.sin(math.pi * 0.62 * t) * 1.3 - 0.8 * t * t) for t in [q / 6 for q in range(7)]]
+                tube('Palm_Leaf', pts, 0.13)
+            for k in range(5): tube('Palm_Leaf', [(x, -1.6, 2.8), (x + 0.3 * math.cos(k * 1.3), -1.6 + 0.3 * math.sin(k * 1.3), 4.3)], 0.09)
+        for sx in (-1, 1):
+            x = xc + sx * 7.6; octa('Mullion_Dark', x, -7.0, 0.32, 0, 2.3, 10); octa('Garden_Light', x, -7.0, 0.3, 1.8, 0.4, 10)
+
+
 def corner_block(x0, x1, outer, banner):
     set_group('Main Building', 'Corner Block West' if outer < 0 else 'Corner Block East')
-    r, D, H = 5.0, 56.0, 66.0
+    r, D, H = 3.5, 56.0, 66.0
     plan('Stone_White', corner_fp(x0, x1, r, 0, D), 0, H)
     plan('Stone_Cream', corner_fp(x0, x1, r, 0.4, D), H, 1.6)
     plan('Gold_Trim', corner_fp(x0, x1, r, 0.5, D - 0.5), H + 0.4, 0.3)
     WP = 'WINDOW_LEFT' if outer < 0 else 'WINDOW_RIGHT'; DP = 'DOOR_LEFT_WING' if outer < 0 else 'DOOR_RIGHT_WING'
     xc_ = (x0 + x1) / 2
-    door(DP, 'y', 0.0, -1, xc_ - 3.2, xc_ + 3.2, 1.0, 9.8)
-    window(WP, 'y', 0.0, -1, x0 + r + 0.4, xc_ - 3.8, 1.2, 10.3, nm=1, sill=False)
-    window(WP, 'y', 0.0, -1, xc_ + 3.8, x1 - r - 0.4, 1.2, 10.3, nm=1, sill=False)
+    door(DP, 'y', 0.0, -1, xc_ - 3.2, xc_ + 3.2, 1.0, 8.2)
+    window(WP, 'y', 0.0, -1, x0 + r + 0.4, xc_ - 6.2, 1.2, 10.3, nm=1, sill=False)
+    window(WP, 'y', 0.0, -1, xc_ + 6.2, x1 - r - 0.4, 1.2, 10.3, nm=1, sill=False)
     box('Stone_White', x0 + r - 0.6, x1 - r + 0.6, -0.4, 0, 0, 1.0)
-    with part('FACADE_PANELS', name=('CANOPY_LEFT_WING' if outer < 0 else 'CANOPY_RIGHT_WING')):
-        box('Stone_Cream', x0 + r - 0.5, x1 - r + 0.5, -2.5, 0, 11.6, 0.6)
-        box('Light_Strip', x0 + r - 0.5, x1 - r + 0.5, -2.5, -2.3, 11.4, 0.2)
-        for xx in (x0 + r - 0.2, x1 - r + 0.2): box('Gold_Trim', xx - 0.12, xx + 0.12, -2.4, -2.2, 10.6, 1.0)
+    wing_entrance(xc_, x0, x1, outer)
+    set_group('Main Building', 'Corner Block West' if outer < 0 else 'Corner Block East')
     with part('SIGNAGE_ALL', name=('BANNER_LEFT_KNOWLEDGE_FAITH_EXCELLENCE' if outer < 0 else 'BANNER_RIGHT_BUILDING_A_BETTER_GENERATION')):
-        box('Islamic_Green', x0 + r, x1 - r, -0.18, 0, 14, 26)
-        image_plane(banner, x0 + r, x1 - r, 14, 40, -0.2, -1)
-        box('Gold_Trim', x0 + r - 0.3, x1 - r + 0.3, -0.3, 0, 13.6, 0.4)
-        box('Gold_Trim', x0 + r - 0.3, x1 - r + 0.3, -0.3, 0, 40.0, 0.4)
-        box('Gold_Trim', x0 + r - 0.3, x0 + r, -0.3, 0, 13.6, 26.8)
-        box('Gold_Trim', x1 - r, x1 - r + 0.3, -0.3, 0, 13.6, 26.8)
-    TEXTS.append(('Knowledge\nFaith\nExcellence' if outer < 0 else 'Building\na Better\nGeneration', (x0 + x1) / 2, -0.22, 22.6, (x1 - x0 - 2 * r) - 3.0, 9.0, 'Letter_Cream', -1,
+        bx0, bx1, bz0, bz1 = x0 + r + 0.3, x1 - r - 0.3, 13.2, 59.5
+        box('Stone_Cream', bx0 - 0.9, bx1 + 0.9, -0.5, 0, bz0 - 0.9, bz1 - bz0 + 1.8)
+        box('Islamic_Green', bx0, bx1, -0.7, -0.5, bz0, bz1 - bz0)
+        image_plane(banner, bx0, bx1, bz0, bz1, -0.72, -1)
+        box('Gold_Trim', bx0 - 0.35, bx1 + 0.35, -0.85, -0.5, bz0 - 0.35, 0.35); box('Gold_Trim', bx0 - 0.35, bx1 + 0.35, -0.85, -0.5, bz1, 0.35)
+        box('Gold_Trim', bx0 - 0.35, bx0, -0.85, -0.5, bz0, bz1 - bz0); box('Gold_Trim', bx1, bx1 + 0.35, -0.85, -0.5, bz0, bz1 - bz0)
+        for xx in (bx0 - 0.6, bx1 + 0.6): box('Light_Strip', xx - 0.1, xx + 0.1, -0.62, -0.5, bz0, bz1 - bz0)
+    _bh = (59.5 - 13.2) * ZS; _hp = round(900 * _bh / (x1 - x0 - 2 * r - 0.6)); _zt = 59.5 * ZS
+    _ze = _zt - 595 / _hp * _bh; _zb = 13.2 * ZS + 5.0
+    _bt_cz = (_ze + _zb) / 2 / ZS; _bt_mh = (_ze - _zb) * 0.82
+    TEXTS.append(('Knowledge\nFaith\nExcellence' if outer < 0 else 'Building\na Better\nGeneration', (x0 + x1) / 2, -0.74, (_bt_cz if ZS < 1 else 35.5), (x1 - x0 - 2 * r) - 3.2, (_bt_mh if ZS < 1 else 14.0), 'Letter_Cream', -1,
                   'SIGN_3D_TEXT_' + ('KNOWLEDGE_FAITH_EXCELLENCE' if outer < 0 else 'BUILDING_A_BETTER_GENERATION')))
-    for i in range(3):
-      with part('WINDOWS_ALL', WP + '_ARCH'):
-        xc = x0 + r + 3.0 + i * 6.0
-        box('Stone_Cream', xc - 2.4, xc + 2.4, -0.6, 0, 44.0, 0.4)
-        pts = [(-1.8, 0), (1.8, 0)] + [(1.8 * math.cos(math.radians(a)), 11.5 + 1.8 * math.sin(math.radians(a))) for a in range(0, 181, 15)]
-        elev('Interior_Warm', pts, xc, 0.0, -1, 0.12, 44.5)
-        po = [(-2.3, -0.4), (2.3, -0.4)] + [(2.3 * math.cos(math.radians(a)), 11.5 + 2.3 * math.sin(math.radians(a))) for a in range(0, 181, 15)]
-        tube('Gold_Trim', [(xc + u, -0.15, 44.5 + v) for (u, v) in po[1:] + po[:1]], 0.12)
-        box('Mullion_Dark', xc - 0.06, xc + 0.06, -0.22, -0.1, 44.5, 11.5)
     for (cx, s) in [(x0 + r, -1), (x1 - r, 1)]:
         px = cx + s * (r + 0.05) * math.cos(math.radians(45)); py = r - (r + 0.05) * math.sin(math.radians(45))
         box('Light_Strip', px - 0.25, px + 0.25, py - 0.25, py + 0.25, 1, H - 2)
     xs = x0 if outer < 0 else x1
+    with part('FACADE_PANELS', 'FACADE_PANEL_LATTICE'):            # tall lattice slit on the outer side face
+        yc, w = 12.0, 6.0; z0, zt = 3.0, 58.0
+        xf = xs + outer * 0.02; xg = xs + outer * 0.35
+        pts = ogee_pts(w, z0, zt); big = ogee_pts(w + 1.2, z0 - 0.6, zt + 1.2)
+        me = bpy.data.meshes.new('lat'); me.from_pydata([(xf + outer * 0.25, yc + u, v) for (u, v) in pts], [], [list(range(len(pts)))]); me.update()
+        uv = me.uv_layers.new()
+        for i, (u, v) in enumerate(pts): uv.data[i].uv = ((u + w / 2) / w, (v - z0) / (zt - z0))
+        ob = bpy.data.objects.new(f'{CUR[1]} - lattice glass', me); ob.data.materials.append(MATS['Lattice']); get_coll(CUR[0], CUR[1]).objects.link(ob)
+        me2 = bpy.data.meshes.new('latbg'); me2.from_pydata([(xf + outer * 0.15, yc + u, v) for (u, v) in big], [], [list(range(len(big)))]); me2.update()
+        ob2 = bpy.data.objects.new(f'{CUR[1]} - lattice frame', me2); ob2.data.materials.append(MATS['Islamic_Green']); get_coll(CUR[0], CUR[1]).objects.link(ob2)
+        tube('Gold_Trim', [(xg, yc + u * 1.04, v) for (u, v) in pts[1:] + pts[:2]], 0.14)
     for f in range(5):
         for j in range(4):
+            if j == 0: continue
             y0 = 9 + j * 11.5; m = 'Interior_Warm' if (f + j) % 3 else 'Interior_Warm_Dim'
             window(WP, 'x', xs, outer, y0, y0 + 8, f * 12 + 2, f * 12 + 10, m, nm=1)
         for j in range(2):
@@ -347,8 +429,8 @@ corner_block(172, 200, 1, 'Banner_E')
 
 # ---- loggia wings
 def wing(a, b, n):
-    set_group('Main Building', {28: 'Wing West A', 53: 'Wing West B', 132: 'Wing East B', 152: 'Wing East A'}[a])
-    WH = 60.0
+    set_group('Main Building', {33: 'Wing West', 139: 'Wing East'}[a])
+    WH = 60.0; CW = 1.25
     box('Stone_White', a, b, 10.2, 49.8, 0, WH)
     bw = (b - a) / n; k = 0
     for sgn in (-1, 1):
@@ -357,14 +439,14 @@ def wing(a, b, n):
         for i in range(n + 1):
           with part('COLUMNS_ALL', 'COLUMN_MAIN'):
             x = a + i * bw
-            box('Stone_White', x - 0.5, x + 0.5, f0, f1, 0, WH)
+            box('Stone_White', x - CW, x + CW, f0 - 0.6, f1 + 0.6, 0, WH)
             box('Light_Strip', x - 0.12, x + 0.12, l0, l1, 0.5, WH - 1)
             fb0, fb1 = (f0 - 0.3, f1) if sgn < 0 else (f0, f1 + 0.3)
-            box('Stone_Cream', x - 0.8, x + 0.8, fb0, fb1, 0, 1.6)                 # base
-            box('Stone_Cream', x - 0.75, x + 0.75, fb0, fb1, WH - 2.2, 1.0)        # capital
-            box('Gold_Trim', x - 0.8, x + 0.8, fb0 - 0.02, fb1 + 0.02, WH - 2.45, 0.25)
+            box('Stone_Cream', x - CW - 0.3, x + CW + 0.3, fb0 - 0.6, fb1 + 0.6, 0, 1.6)                 # base
+            box('Stone_Cream', x - CW - 0.25, x + CW + 0.25, fb0 - 0.6, fb1 + 0.6, WH - 2.2, 1.0)        # capital
+            box('Gold_Trim', x - CW - 0.3, x + CW + 0.3, fb0 - 0.62, fb1 + 0.62, WH - 2.45, 0.25)
         for i in range(n):
-            x0 = a + i * bw + 0.5; x1 = a + (i + 1) * bw - 0.5
+            x0 = a + i * bw + CW; x1 = a + (i + 1) * bw - CW
             for f in range(6):
                 z = f * 12 - (0.5 if f else 0)
                 nmb = ('BALCONY_MAIN' if 1 <= f <= 4 else None)
@@ -388,93 +470,114 @@ def wing(a, b, n):
     box('Stone_Cream', a, b, 5.5, 54.5, WH, 1.6)
     box('Gold_Trim', a, b, 5.4, 5.5, WH + 0.6, 0.3)
 
-wing(28, 48, 3); wing(53, 68, 2); wing(132, 147, 2); wing(152, 172, 3)
+wing(33, 61, 3); wing(139, 167, 3)
 
 # ---- green lattice piers
+def poly_image(mat, pts3, uvs, nm):
+    me = bpy.data.meshes.new(nm); me.from_pydata(pts3, [], [list(range(len(pts3)))]); me.update()
+    uv = me.uv_layers.new()
+    for i, c in enumerate(uvs): uv.data[i].uv = c
+    ob = bpy.data.objects.new(nm, me); ob.data.materials.append(MATS[mat]); get_coll(CUR[0], CUR[1]).objects.link(ob)
+
+def ogee_panel(xc, w, z0, zt, yf, sgn, tex='Lattice'):
+    """Green stained-glass lattice panel with ogee (pointed) top, gold outline, on a wall plane y=yf facing sgn."""
+    pts = ogee_pts(w, z0, zt)
+    big = ogee_pts(w + 0.9, z0 - 0.45, zt + 0.9)
+    elev('Islamic_Green', big, xc, yf, sgn, 0.3)
+    yy = yf + sgn * 0.32; ux = 1 if sgn < 0 else -1
+    pts3 = [(xc + ux * u, yy, v) for (u, v) in pts]
+    uvs = [((u + w / 2) / w if sgn < 0 else (w / 2 - u) / w, (v - z0) / (zt - z0)) for (u, v) in pts]
+    poly_image(tex, pts3, uvs, f'{CUR[1]} - lattice glass')
+    yo = yf + sgn * 0.42
+    tube('Gold_Trim', [(xc + ux * u * 1.04, yo, v) for (u, v) in pts[1:] + pts[:2]], 0.14)
+    lathe('Gold_Trim', [(0, 0.35), (0.5, 0.35), (1.2, 0.12), (1.8, 0)], (xc, yo, zt + 0.2), 10, smooth=True)
+
 def pier(a, b, H, fy, by, kiosk):
     set_group('Main Building', f'Lattice Tower {a}-{b}')
     box('Stone_White', a, b, fy, by, 0, H)
     for sgn, yf in [(-1, fy), (1, by)]:
       with part('FACADE_PANELS', 'FACADE_PANEL_LATTICE'):
-        y0, y1 = (yf - 0.15, yf) if sgn < 0 else (yf, yf + 0.15)
-        t0, t1 = (yf - 0.28, yf - 0.15) if sgn < 0 else (yf + 0.15, yf + 0.28)
-        xl, xr = a + 0.8, b - 0.8
-        box('Islamic_Green', xl, xr, y0, y1, 2.5, H - 6)
-        box('Gold_Trim', xl, xl + 0.18, t0, t1, 2.5, H - 6); box('Gold_Trim', xr - 0.18, xr, t0, t1, 2.5, H - 6)
-        box('Gold_Trim', xl, xr, t0, t1, 2.5, 0.18); box('Gold_Trim', xl, xr, t0, t1, H - 3.68, 0.18)
-        ty = (t0 + t1) / 2; il, ir = xl + 0.6, xr - 0.6; w = ir - il
-        for zs, zb in [(H - 6 - 0.87 * w - 1.5, H * 0.45), (H * 0.45 - 0.87 * w - 2.0, 4.5)]:
-            pts = [(il, ty, zb), (il, ty, zs)]
-            for q in range(1, 9):
-                an = math.radians(180 - 60 * q / 8); pts.append((ir + w * math.cos(an), ty, zs + w * math.sin(an)))
-            for q in range(1, 9):
-                an = math.radians(60 - 60 * q / 8); pts.append((il + w * math.cos(an), ty, zs + w * math.sin(an)))
-            pts.append((ir, ty, zb)); tube('Gold_Trim', pts, 0.12)
-        z = 6.0
-        while z < H * 0.45 - 0.87 * w - 2.5:
-            box('Gold_Trim', il, ir, t0, t1, z, 0.12); z += 3.5
-        # glow behind the lattice edges + raised geometric studs
-        for zz in range(int(H * 0.45) + 2, int(H - 8), 4):
-            box('Gold_Trim', (a + b) / 2 - 0.35, (a + b) / 2 + 0.35, t0 - (0.1 if sgn < 0 else 0), t1 + (0.1 if sgn > 0 else 0), zz, 0.7)
+        ogee_panel((a + b) / 2, (b - a) - 1.9, 2.5, H - 3.2, yf, sgn)
         lx0, lx1 = (yf - 0.32, yf - 0.28) if sgn < 0 else (yf + 0.28, yf + 0.32)
-        box('Light_Strip', a + 0.3, a + 0.55, lx0, lx1, 1, H - 2); box('Light_Strip', b - 0.55, b - 0.3, lx0, lx1, 1, H - 2)
+        box('Light_Strip', a + 0.2, a + 0.42, lx0, lx1, 1, H - 2); box('Light_Strip', b - 0.42, b - 0.2, lx0, lx1, 1, H - 2)
     box('Stone_Cream', a - 0.3, b + 0.3, fy - 0.3, by + 0.3, H, 0.8)
     box('Gold_Trim', a - 0.35, b + 0.35, fy - 0.35, fy - 0.3, H + 0.2, 0.3)
+    for xx in (a + 0.6, b - 0.6): box('Stone_Cream', xx - 0.45, xx + 0.45, fy - 0.2, fy + 0.7, H + 0.8, 2.2)
     if kiosk:
         box('Stone_White', a + 0.6, b - 0.6, fy + 2, fy + 8, H + 0.8, 4.5)
         box('Interior_Warm', a + 1.0, b - 1.0, fy + 1.9, fy + 2, H + 1.5, 2.6)
         box('Gold_Trim', a + 0.3, b - 0.3, fy + 1.7, fy + 8.3, H + 5.3, 0.5)
 
-pier(48, 53, 64, 4.0, 56.0, False); pier(147, 152, 64, 4.0, 56.0, False)
+pier(28, 33, 62, 6.0, 54.0, False); pier(167, 172, 62, 6.0, 54.0, False)
+pier(61, 67.6, 64, 4.0, 56.0, False); pier(132.4, 139, 64, 4.0, 56.0, False)
 pier(68, 75, 70, 2.5, 57.5, True); pier(125, 132, 70, 2.5, 57.5, True)
 
-# ---- central block + wide arch portals
+# ---- central block: pointed-arch grand entrance (two-centred arch), flanking lattice panels, glazing, sign band
 set_group('Main Building', 'Central Block')
-box('Stone_White', 75, 125, 2, 54, 0, 66)
-box('Stone_Cream', 74.8, 125.2, 1.8, 54.2, 66, 1.4)
-R = 22.2; zc = 43.0 - R
-aL = math.degrees(math.atan2(28 - zc, -21)); aR = math.degrees(math.atan2(28 - zc, 21))
-def arc(a0, a1, n, rad):
-    return [(rad * math.cos(math.radians(a0 + (a1 - a0) * i / n)), zc + rad * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
-frame_pts = [(-25, 0), (-21, 0)] + arc(aL, aR, 28, R) + [(21, 0), (25, 0), (25, 64), (-25, 64)]
-glass_pts = [(-21, 0), (21, 0)] + arc(aR, aL, 28, R)[1:-1]
+box('Stone_White', 75, 125, 2, 54, 0, 62)
+box('Stone_Cream', 74.8, 125.2, 1.8, 54.2, 62, 1.4)
+AA, AH, AZ = 16.5, 18.0, 21.0                      # half-span, rise, springing height
+AC = (AH * AH - AA * AA) / (2 * AA); ARAD = AA + AC
+def parc(off, n=18):
+    th = math.degrees(math.atan2(AH, -AC)); Rr = ARAD + off
+    left = [(AC + Rr * math.cos(math.radians(180 + (th - 180) * k / n)), AZ + Rr * math.sin(math.radians(180 + (th - 180) * k / n))) for k in range(n + 1)]
+    right = [(-u, v) for (u, v) in reversed(left)]
+    return left + right[1:]
+def zarch(x):
+    x = abs(x); return AZ + math.sqrt(max(ARAD * ARAD - (x + AC) ** 2, 0))
+frame_pts = [(-25, 0), (-AA, 0)] + parc(0) + [(AA, 0), (25, 0), (25, 60), (-25, 60)]
+glass_pts = [(-AA, 0), (AA, 0)] + list(reversed(parc(0)))[1:-1]
 def portal(sgn):
-    set_group('Main Building', 'Entrance Portal Front' if sgn < 0 else 'Entrance Portal Rear')
     face = 2.0 if sgn < 0 else 54.0
     tag = 'FRONT' if sgn < 0 else 'REAR'
+    fo = face + sgn * 3.5
     set_group('ARCHES_ALL', 'ARCH_MAIN_ENTRANCE_' + tag)
     elev('Stone_White', frame_pts, 100, face, sgn, 3.5)
-    box('Stone_Cream', 74.8, 125.2, face - 3.7 if sgn < 0 else face, face if sgn < 0 else face + 3.7, 64, 2.0)
+    box('Stone_Cream', 74.8, 125.2, face - 3.7 if sgn < 0 else face, face if sgn < 0 else face + 3.7, 60, 2.0)
+    band = [(-AA - 2.6, 0)] + parc(2.6) + [(AA + 2.6, 0), (AA, 0)] + list(reversed(parc(0))) + [(-AA, 0)]
+    elev('Stone_Cream', band, 100, fo, sgn, 1.1)
+    ux = 1 if sgn < 0 else -1; yg = fo + sgn * 1.15
+    for off, r in ((0.15, 0.2), (2.45, 0.16)):
+        tube('Gold_Trim', [(100 + ux * u, yg, v) for (u, v) in [(-AA - off, 0)] + parc(off) + [(AA + off, 0)]], r)
+    for xx in (-AA - 1.3, AA + 1.3):
+        box('Stone_Cream', 100 + xx - 1.8, 100 + xx + 1.8, min(fo, fo + sgn * 2.0), max(fo, fo + sgn * 2.0), 0, 2.2)     # arch pedestals
     gy = face + sgn * 1.4
     set_group('WINDOWS_ALL', 'WINDOW_MAIN_ENTRANCE_GLASS_WALL_' + tag)
     elev('Entrance_Glass', glass_pts, 100, gy, sgn, 0.3)
-    my = gy + sgn * 0.3; m0, m1 = (my - 0.1, my) if sgn < 0 else (my, my + 0.1)
-    x = -21 + 3.0
-    while x < 20.5:
-        top = zc + math.sqrt(max(R * R - x * x, 0)) - 0.2
-        box('Mullion_Dark', 100 + x - 0.12, 100 + x + 0.12, m0, m1, 0, top); x += 3.0
-    z = 11.0
-    while z < 42:
-        half = 21.0 if z <= 28 else math.sqrt(max(R * R - (z - zc) ** 2, 0))
-        box('Mullion_Dark', 100 - half + 0.2, 100 + half - 0.2, m0, m1, z, 0.22); z += 5.5
+    my = gy + sgn * 0.3; m0, m1 = (my - 0.12, my) if sgn < 0 else (my, my + 0.12)
+    x = -AA + 2.5
+    while x < AA - 0.5:
+        box('Mullion_Dark', 100 + x - 0.12, 100 + x + 0.12, m0, m1, 0, zarch(x) - 0.2); x += 2.5
+    z = 10.5
+    while z < AZ + AH - 1:
+        half = AA if z <= AZ else (math.sqrt(max(ARAD * ARAD - (z - AZ) ** 2, 0)) - AC)
+        if half > 0.6: box('Mullion_Dark', 100 - half + 0.1, 100 + half - 0.1, m0, m1, z, 0.22 if z > 11 else 0.4)
+        z += 4.2
     for d in range(4):
         x0 = 88 + d * 6.0; door('DOOR_MAIN', 'y', my, sgn, x0 + 0.5, x0 + 5.5, 0.15, 9.5)
-    set_group('ARCHES_ALL', 'ARCH_MAIN_ENTRANCE_' + tag)
-    fo = face + sgn * 3.5; gf = fo + sgn * 0.12
-    f0, f1 = (gf - 0.15, gf) if sgn < 0 else (gf, gf + 0.15)
-    tube('Gold_Trim', [(100 + (R + 1.0) * math.cos(math.radians(aR + (aL - aR) * q / 28)), gf, zc + (R + 1.0) * math.sin(math.radians(aR + (aL - aR) * q / 28))) for q in range(29)], 0.3)
+    # flanking lattice panels and upper glazing
     for sx in (-1, 1):
-        xj = 100 + sx * 21.9; box('Gold_Trim', xj - 0.2, xj + 0.2, f0, f1, 0, 28.0)
+        with part('FACADE_PANELS', 'FACADE_PANEL_LATTICE'):
+            ogee_panel(100 + sx * 22.2, 4.2, 2.5, 36.0, fo, sgn)
+    for (xa, xb) in [(75.8, 87.0), (88.0, 99.5), (100.5, 112.0), (113.0, 124.2)]:
+        window('WINDOW_MAIN', 'y', fo, sgn, xa, xb, 41.6 if xa in (75.8, 113.0) else 42.2, 48.6, 'Interior_Warm', nm=2, sill=False)
+    # sign band across the whole block
     set_group('SIGNAGE_ALL', 'SIGN_MAIN_ILMA_GLOBAL_ACADEMY_' + tag)
-    b0, b1 = (fo - 0.15, fo) if sgn < 0 else (fo, fo + 0.15)
-    box('Islamic_Green', 76.5, 123.5, b0, b1, 47.5, 8.5)
-    image_plane('Sign_ILMA', 76.5, 123.5, 47.5, 56.0, b0 - 0.02 if sgn < 0 else b1 + 0.02, sgn)
-    for zz in (47.1, 56.0): box('Gold_Trim', 76.2, 123.8, f0, f1, zz, 0.4)
-    TEXTS.append(('ILMA GLOBAL ACADEMY', 103.2 if sgn < 0 else 96.8, (b0 - 0.03) if sgn < 0 else (b1 + 0.03), 51.75, 36.0, 4.4, 'Letter_Cream', sgn, 'SIGN_3D_TEXT_ILMA_GLOBAL_ACADEMY_' + tag))
+    b0, b1 = (fo - 0.25, fo) if sgn < 0 else (fo, fo + 0.25)
+    box('Islamic_Green', 74.6, 125.4, b0, b1, 50.2, 9.6)
+    image_plane('Sign_ILMA', 75.0, 125.0, 50.4, 59.6, b0 - 0.02 if sgn < 0 else b1 + 0.02, sgn)
+    f0, f1 = (b0 - 0.2, b1) if sgn < 0 else (b0, b1 + 0.2)
+    for zz in (49.8, 59.8): box('Gold_Trim', 74.4, 125.6, f0, f1, zz, 0.4)
+    box('Light_Strip', 74.5, 125.5, f0 - 0.05 if sgn < 0 else f1, f0 if sgn < 0 else f1 + 0.05, 49.5, 0.3)
+    TEXTS.append(('ILMA GLOBAL ACADEMY', 103.0 if sgn < 0 else 97.0, (b0 - 0.03) if sgn < 0 else (b1 + 0.03), 55.0, 38.5, 4.8, 'Letter_Cream', sgn, 'SIGN_3D_TEXT_ILMA_GLOBAL_ACADEMY_' + tag))
+    dx = 122.6 if sgn < 0 else 77.4
+    elev('Letter_Gold', [(0, -0.9), (0.6, 0), (0, 0.9), (-0.6, 0)], dx, b0 - 0.02 if sgn < 0 else b1 + 0.02, sgn, 0.15, 55.0)
     set_group('STAIRS_ALL', 'STAIR_MAIN_ENTRANCE_' + tag)
-    for s in range(3):
-        if sgn < 0: box('Stone_Cream', 78 - s * 1.5, 122 + s * 1.5, fo - 2.0 * (s + 1), fo - 2.0 * s, 0, 0.6 * (3 - s))
-        else: box('Stone_Cream', 78 - s * 1.5, 122 + s * 1.5, fo + 2.0 * s, fo + 2.0 * (s + 1), 0, 0.6 * (3 - s))
+    for s_ in range(3):
+        if sgn < 0: box('Stone_Cream', 82 - s_ * 1.5, 118 + s_ * 1.5, fo - 2.0 * (s_ + 1) - 2.0, fo - 2.0 * s_ - 2.0, 0, 0.6 * (3 - s_))
+        else: box('Stone_Cream', 82 - s_ * 1.5, 118 + s_ * 1.5, fo + 2.0 * s_ + 2.0, fo + 2.0 * (s_ + 1) + 2.0, 0, 0.6 * (3 - s_))
+    if sgn < 0: box('Stone_Cream', 80, 120, fo - 2.0, fo, 0, 1.8)
+    else: box('Stone_Cream', 80, 120, fo, fo + 2.0, 0, 1.8)
 portal(-1); portal(1)
 set_group('Main Building', 'Central Block')
 
@@ -499,24 +602,46 @@ def dome_set(cx, cy, z0, rd, drum_h, nwin, ribs, rail):
     base = z0 + drum_h + 1.2
     dprof = [(t * rd, f * rd) for (t, f) in DOME_PROF]
     set_group('DOMES_ALL', tag + '_GLASS_SHELL')
-    lathe('Dome_Green', dprof, (cx, cy, base), 64, smooth=True)
+    nseg = ribs * 4; bm = bmf('Dome_Green'); SMOOTH.add('Dome_Green'); rings = []
+    for (z, r) in dprof:
+        if r <= 1e-6: rings.append([bm.verts.new((cx, cy, base + z))]); continue
+        rings.append([bm.verts.new((cx + r * (1 + 0.022 * math.cos(ribs * (2 * math.pi * k / nseg - math.pi / 2))) * math.cos(2 * math.pi * k / nseg),
+                                    cy + r * (1 + 0.022 * math.cos(ribs * (2 * math.pi * k / nseg - math.pi / 2))) * math.sin(2 * math.pi * k / nseg), base + z)) for k in range(nseg)])
+    for a_, b_ in zip(rings[:-1], rings[1:]):
+        if len(b_) == 1:
+            for k in range(nseg): bm.faces.new([a_[k], a_[(k + 1) % nseg], b_[0]])
+        else:
+            for k in range(nseg): bm.faces.new([a_[k], a_[(k + 1) % nseg], b_[(k + 1) % nseg], b_[k]])
+    bm.faces.new(list(reversed(rings[0])))
     set_group('DOME_DECORATIONS', tag + '_GOLD_RIBS_AND_PANEL_DIVISIONS')
     for k in range(ribs):
         a = math.radians(360.0 * k / ribs + 90.0)
-        tube('Gold_Trim', [(cx + (r + 0.05) * math.cos(a), cy + (r + 0.05) * math.sin(a), base + z) for (z, r) in dprof[:-1]], 0.045 * rd / 4)
+        tube('Gold_Trim', [(cx + (r * 1.022 + 0.03) * math.cos(a), cy + (r * 1.022 + 0.03) * math.sin(a), base + z) for (z, r) in dprof[:-1]], 0.028 * rd / 4)
     for (z, r) in dprof[2:9:2]:
         tube('Gold_Trim', [(cx + (r + 0.04) * math.cos(math.radians(q * 5)), cy + (r + 0.04) * math.sin(math.radians(q * 5)), base + z) for q in range(73)], 0.03 * rd / 4)
     tube('Gold_Trim', [(cx + (rd + 0.1) * math.cos(math.radians(q * 5)), cy + (rd + 0.1) * math.sin(math.radians(q * 5)), base + 0.1) for q in range(73)], 0.09 * rd / 4)
     set_group('DOME_DECORATIONS', tag + '_CROWN_AND_CRESCENT')
-    top = base + 1.04 * rd; s = rd / 15.0
+    top = base + 1.04 * rd; s = rd / 15.0 * (1.5 if rd > 12 else 1.15)
+    lathe('Gold_Trim', [(0, 3.4 * s), (0.6 * s, 3.0 * s), (1.4 * s, 2.0 * s), (2.2 * s, 1.0 * s), (2.8 * s, 0.45 * s)], (cx, cy, top - 1.0 * s), 32, smooth=True)
     lathe('Gold_Trim', [(0, 1.0 * s), (0.7 * s, 1.0 * s), (1.3 * s, 0.45 * s), (2.4 * s, 1.0 * s), (3.4 * s, 0.45 * s), (4.2 * s, 0.25 * s), (5.0 * s, 0.25 * s)], (cx, cy, top - 0.4), 24, smooth=True)
     cr = []
     for an in range(50, 311, 10): cr.append((math.cos(math.radians(an)), math.sin(math.radians(an))))
     for an in range(287, 72, -10): cr.append((0.45 + 0.8 * math.cos(math.radians(an)), 0.8 * math.sin(math.radians(an))))
     cr = [(p[1] * 1.6 * s, p[0] * 1.6 * s + 1.6 * s) for p in cr]
     elev('Gold_Trim', cr, cx, cy + 0.15 * s, -1, 0.3 * s, top + 4.4 * s)
+    if rd > 12:
+        set_group('DOME_DECORATIONS', tag + '_TERRACE_RING')
+        rt = rd + 5.0
+        lathe('Stone_White', [(0, rt), (3.0, rt), (3.0, rt + 0.9), (0, rt + 0.9)], (cx, cy, z0), 72)
+        lathe('Gold_Trim', [(0, rt + 0.95), (0.35, rt + 0.95)], (cx, cy, z0 + 2.4), 72)
+        lathe('Light_Strip', [(0, rt - 0.05), (0.25, rt - 0.05)], (cx, cy, z0 + 2.8), 72)
+        lathe('Stone_Cream', [(0, rt), (0.3, rt)], (cx, cy, z0 - 0.25), 72)
+        for k in range(24):
+            a = math.radians(15 * k); box('Stone_Cream', cx + (rt + 0.45) * math.cos(a) - 0.6, cx + (rt + 0.45) * math.cos(a) + 0.6, cy + (rt + 0.45) * math.sin(a) - 0.6, cy + (rt + 0.45) * math.sin(a) + 0.6, z0, 3.6)
     if rail:
         set_group('DOME_DECORATIONS', tag + '_RAIL_AND_PLATFORM')
+        for k in range(36):
+            a = math.radians(10 * k); lathe('Shrub', [(0, 0.0), (0.01, 0.9), (0.8, 1.1), (1.5, 0)], (cx + (rd + 1.7) * math.cos(a), cy + (rd + 1.7) * math.sin(a), z0), 8, smooth=True)
         rr = rd + 2.4
         tube('Gold_Trim', [(cx + rr * math.cos(math.radians(360.0 * k / 64)), cy + rr * math.sin(math.radians(360.0 * k / 64)), z0 + 2.6) for k in range(65)], 0.14)
         for k in range(16):
@@ -525,9 +650,9 @@ def dome_set(cx, cy, z0, rd, drum_h, nwin, ribs, rail):
         box('Stone_Cream', cx - rr - 0.4, cx + rr + 0.4, cy - rr - 0.4, cy + rr + 0.4, z0 - 0.3, 0.3)
     set_group(*prev)
 
-set_group('Main Building', 'Dome Central'); dome_set(100, 28, 67.4, 15.0, 9.0, 16, 16, False)
-set_group('Main Building', 'Dome West'); dome_set(14, 28, 67.9, 8.0, 6.0, 8, 12, True)
-set_group('Main Building', 'Dome East'); dome_set(186, 28, 67.9, 8.0, 6.0, 8, 12, True)
+set_group('Main Building', 'Dome Central'); dome_set(100, 28, 63.4, 16.0, 4.6, 24, 36, False)
+set_group('Main Building', 'Dome West'); dome_set(14, 28, 67.9, 8.0, 4.0, 10, 24, True)
+set_group('Main Building', 'Dome East'); dome_set(186, 28, 67.9, 8.0, 4.0, 10, 24, True)
 
 # ---- roof equipment
 def solar(x0, x1, y0, y1, z):
@@ -545,17 +670,37 @@ def solar(x0, x1, y0, y1, z):
             for q in range(1, 6): add_prism('Steel_Grey', [(0.12 + 5.36 * q / 6 - 0.02, 0.12), (0.12 + 5.36 * q / 6 + 0.02, 0.12), (0.12 + 5.36 * q / 6 + 0.02, 3.48), (0.12 + 5.36 * q / 6 - 0.02, 3.48)], o + N * 0.2, U, V, N, 0.01)
             for q in range(1, 4): add_prism('Steel_Grey', [(0.12, 0.12 + 3.36 * q / 4 - 0.02), (5.48, 0.12 + 3.36 * q / 4 - 0.02), (5.48, 0.12 + 3.36 * q / 4 + 0.02), (0.12, 0.12 + 3.36 * q / 4 + 0.02)], o + N * 0.2, U, V, N, 0.01)
 set_group('Main Building', 'Roof Solar Arrays')
-for a, b in [(28.6, 47.6), (53.6, 67.6), (132.6, 146.6), (152.6, 171.6)]: solar(a, b, 12, 48, 61.6)
-solar(76, 84.5, 46, 54, 67.4); solar(116, 124.5, 46, 54, 67.4)
+for a, b in [(33.6, 46.6), (48.0, 60.6), (139.4, 152.0), (153.4, 166.4)]: solar(a, b, 13, 46, 61.6)
+solar(76, 83, 44.5, 53.5, 63.4); solar(117, 124, 44.5, 53.5, 63.4)
 solar(2, 26, 41, 55, 67.6); solar(174, 198, 41, 55, 67.6)
 set_group('Main Building', 'Roof Stair Kiosks')
-for x in (40, 160):
+for x in ():
     box('Stone_White', x - 4, x + 4, 49, 54, 61.6, 6); box('Gold_Trim', x - 4.3, x + 4.3, 48.7, 54.3, 67.6, 0.5)
 set_group('Main Building', 'Roof Floodlights')
 FLOODS = [(3, 3), (25, 3), (175, 3), (197, 3), (3, 53), (197, 53)]
 for (x, y) in FLOODS:
     box('Steel_Grey', x - 0.2, x + 0.2, y - 0.2, y + 0.2, 67.6, 12)
     box('Flood_Light', x - 1.8, x + 1.8, y - 0.4, y + 0.4, 79.6, 2.2)
+set_group('Main Building', 'Roof Decks, Parapets & HVAC')
+for (x0, x1, y0, y1, z) in [(33.8, 60.2, 6.3, 53.7, 61.6), (139.8, 166.2, 6.3, 53.7, 61.6), (75.5, 124.5, 2.5, 53.5, 63.4), (0.8, 27.2, 0.8, 55.2, 67.6), (172.8, 199.2, 0.8, 55.2, 67.6)]:
+    box('Roof_Grey', x0, x1, y0, y1, z, 0.08)
+for (x0, x1) in [(33, 61), (139, 167)]:
+    for (y0, y1) in [(5.5, 6.3), (53.7, 54.5)]:
+        box('Stone_White', x0, x1, y0, y1, 61.6, 2.4); box('Gold_Trim', x0, x1, y0 - 0.05, y1 + 0.05, 63.9, 0.15)
+        for xx in [x0 + 0.5 + k * (x1 - x0 - 1) / 7 for k in range(8)]: box('Stone_Cream', xx - 0.45, xx + 0.45, y0 - 0.1, y1 + 0.1, 61.6, 3.2)
+for (x0, x1, y0, y1) in [(0, 28, 0, 1.0), (0, 28, 55, 56), (172, 200, 0, 1.0), (172, 200, 55, 56)]:
+    box('Stone_White', x0, x1, y0, y1, 67.6, 2.2)
+    for xx in [x0 + 1 + k * (x1 - x0 - 2) / 5 for k in range(6)]: box('Stone_Cream', xx - 0.5, xx + 0.5, y0 - 0.1, y1 + 0.1, 67.6, 3.0)
+def hvac(x, y, z):
+    box('Steel_Grey', x - 1.6, x + 1.6, y - 1.1, y + 1.1, z, 1.8); lathe('Mullion_Dark', [(0, 0.8), (0.12, 0.8)], (x, y, z + 1.8), 14)
+for (x, y) in [(79, 5), (83.5, 5), (116.5, 5), (121, 5), (88, 50.5), (112, 50.5)]: hvac(x, y, 63.5)
+for (x, y) in [(36, 45.5), (58, 45.5), (142, 45.5), (164, 45.5), (47.3, 9), (152.7, 9)]: hvac(x, y, 61.7)
+set_group('Main Building', 'Roof Rear Penthouse')
+for (x0, x1) in [(28.5, 74.5), (125.5, 171.5)]:
+    box('Stone_White', x0, x1, 49.0, 54.5, 61.6, 5.6)
+    box('Interior_Warm', x0 + 1.0, x1 - 1.0, 48.9, 49.0, 63.0, 2.4)
+    for k in range(int((x1 - x0 - 2) / 3.0) + 1): box('Mullion_Dark', x0 + 1.0 + k * 3.0 - 0.1, x0 + 1.0 + k * 3.0 + 0.1, 48.85, 48.95, 63.0, 2.4)
+    box('Stone_Cream', x0 - 0.3, x1 + 0.3, 48.7, 54.8, 67.2, 0.7); box('Gold_Trim', x0 - 0.35, x1 + 0.35, 48.65, 48.7, 67.4, 0.3)
 
 exec(open(os.path.join(HERE, 'site_campus.py')).read())
 
@@ -583,7 +728,23 @@ for (coll, name, mat), lst in TG.items():
     ob = bpy.data.objects.new(f'{name} - {mat} Tubes', cu); ob.data.materials.append(MATS[mat])
     get_coll(coll, name).objects.link(ob)
 
+# ---------------------------------------------------------------- main-building height compression (match reference proportions ~4:1)
+def _in_fp(x0, x1, y0, y1): return x0 > -2 and x1 < 202 and y0 > -9 and y1 < 60
+if ZS < 1:
+    bpy.context.view_layer.update()
+    SZ = Matrix.Scale(ZS, 4, (0, 0, 1))
+    for o in list(scene.objects):
+        if o.type not in ('MESH', 'CURVE'): continue
+        bb = [o.matrix_world @ Vector(v) for v in o.bound_box]
+        xs_ = [v.x for v in bb]; ys_ = [v.y for v in bb]; zs_ = [v.z for v in bb]
+        if not _in_fp(min(xs_), max(xs_), min(ys_), max(ys_)) or max(zs_) <= 3: continue
+        cn = (o.users_collection[0].name if o.users_collection else '').upper(); on = o.name.upper()
+        rigid = ('DOME' in cn or 'DOME' in on or 'TREE' in cn or 'PLANT' in cn or 'PALM' in on or 'LANDSCAP' in cn or 'PEOPLE' in cn)
+        if rigid and min(zs_) > 20: o.location.z -= (1 - ZS) * min(zs_)
+        elif rigid: continue
+        else: o.matrix_world = SZ @ o.matrix_world
 for (b_, cx_, y_, cz_, mw_, mh_, mat_, fc_, nm_) in TEXTS:
+    if ZS < 1 and 0 <= cx_ <= 200 and -3 < y_ < 60: cz_ *= ZS
     text3d(b_, cx_, y_, cz_, mw_, mh_, mat_, fc_, name=nm_)
 
 # ---------------------------------------------------------------- lights
@@ -599,11 +760,11 @@ def light(kind, loc, energy, color, size=1.0, rot=None, spot=None):
     get_coll('Lighting').objects.link(ob); return ob
 # warm façade uplights
 for x in [6, 22, 34, 44, 58, 64, 80, 92, 100, 108, 120, 136, 142, 156, 166, 178, 194]:
-    light('SPOT', (x, -7, 0.6), 800, (1.0, 0.72, 0.42), 0.5, (math.radians(-72), 0, 0), math.radians(70))
+    light('SPOT', (x, -7, 0.6), 1600, (1.0, 0.70, 0.38), 0.5, (math.radians(-72), 0, 0), math.radians(70))
 # dome glow
-light('POINT', (100, 28, 72.5), 4000, (1.0, 0.75, 0.45), 3)
-light('POINT', (14, 28, 71), 2500, (1.0, 0.75, 0.45), 2)
-light('POINT', (186, 28, 71), 2500, (1.0, 0.75, 0.45), 2)
+light('POINT', (100, 28, 68.0), 450, (1.0, 0.72, 0.4), 3)
+light('POINT', (14, 28, 71), 300, (1.0, 0.72, 0.4), 2)
+light('POINT', (186, 28, 71), 300, (1.0, 0.72, 0.4), 2)
 # rooftop floodlights
 for (x, y) in FLOODS:
     light('SPOT', (x, y - 1, 80.5), 6000, (1.0, 0.97, 0.9), 0.5, (math.radians(55), 0, 0), math.radians(60))
@@ -615,6 +776,9 @@ for (loc, e, col, sz) in LIGHTS: light('POINT', loc, e, col, sz)
 for (x, y) in [(16, -75), (184, -75), (16, -205), (184, -205)]:
     o = light('SPOT', (x, y, 47), 25000, (1, 0.97, 0.92), 1, None, math.radians(70)); d = Vector((100, -140, 0)) - Vector((x, y, 47)); o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
 
+if ZS < 1:
+    for o in get_coll('Lighting').objects:
+        if -2 < o.location.x < 202 and -6 < o.location.y < 60: o.location.z *= ZS
 # ---------------------------------------------------------------- world: dusk sky
 world = bpy.data.worlds.new('Dusk'); scene.world = world; world.use_nodes = True
 nt = world.node_tree; bg = nt.nodes['Background']
@@ -628,8 +792,8 @@ try:
     sky.sun_elevation = math.radians(40.0 if os.environ.get('ILMA_LIGHT') == 'day' else 3.0); sky.sun_rotation = math.radians(250)
 except Exception: pass
 nt.links.new(sky.outputs['Color'], bg.inputs['Color'])
-bg.inputs['Strength'].default_value = 1.0 if os.environ.get('ILMA_LIGHT') == 'day' else 0.35
-sun = bpy.data.lights.new('Sun', 'SUN'); sun.energy = 4.5 if os.environ.get('ILMA_LIGHT') == 'day' else 1.6; sun.color = (1.0, 0.62, 0.32); sun.angle = math.radians(3)
+bg.inputs['Strength'].default_value = 1.0 if os.environ.get('ILMA_LIGHT') == 'day' else 0.5
+sun = bpy.data.lights.new('Sun', 'SUN'); sun.energy = 4.5 if os.environ.get('ILMA_LIGHT') == 'day' else 2.6; sun.color = (1.0, 0.58, 0.28); sun.angle = math.radians(3)
 so = bpy.data.objects.new('Sun', sun); so.rotation_euler = (math.radians(40 if os.environ.get('ILMA_LIGHT') == 'day' else 74), 0, math.radians(-28)); scene.collection.objects.link(so)
 
 # ---------------------------------------------------------------- camera + render
@@ -641,7 +805,7 @@ CAMS = [
     ('05 Left Side Aerial', (-560, -90, 260), (100, -90, 10), 38, 0),
     ('06 Right Side Aerial', (760, -90, 260), (100, -90, 10), 38, 0),
     ('07 Main Entrance Close-up', (100, -72, 16), (100, 2, 30), 58, 0),
-    ('08 Central Dome Close-up', (100, -40, 98), (100, 28, 84), 42, 0),
+    ('08 Central Dome Close-up', (100, -40, 98 * ZS), (100, 28, 84 * ZS), 42, 0),
     ('09 Football Field Aerial', (100, -360, 190), (100, -140, 0), 44, 0),
     ('10a Library & Science Close-up', (40, -150, 70), (-95, -60, 12), 48, 0),
     ('10b Sports Courts Close-up', (190, -175, 75), (293, -128, 0), 50, 0),
@@ -671,7 +835,14 @@ for (nm, eye, tgt, fov, ortho) in CAMS:
         cd.angle = math.radians(fov); cam.rotation_euler = (tgt - eye).to_track_quat('-Z', 'Y').to_euler()
     CAMOBJ[nm] = cam
 LEGACY = {'campus': '03 Front Aerial', 'front': '07 Main Entrance Close-up', 'low': '07 Main Entrance Close-up', 'campus2': '10d Main Gate Close-up'}
-if CAM == 'building':
+if CAM.startswith('custom:'):
+    _e, _t, _f = CAM[7:].split(';')
+    cd = bpy.data.cameras.new('Ref Match'); cd.sensor_fit = 'HORIZONTAL'; cd.angle = math.radians(float(_f)); cd.clip_end = 5000
+    cam = bpy.data.objects.new('00 Reference Match', cd); get_coll('Cameras').objects.link(cam)
+    _E = Vector([float(v) for v in _e.split(',')]); _T = Vector([float(v) for v in _t.split(',')])
+    cam.location = _E; cam.rotation_euler = (_T - _E).to_track_quat('-Z', 'Y').to_euler()
+    CAMOBJ['00 Reference Match'] = cam; scene.camera = cam
+elif CAM == 'building':
     cd = bpy.data.cameras.new('Building Aerial'); cd.sensor_fit = 'VERTICAL'; cd.angle = math.radians(36); cd.clip_end = 5000
     cam = bpy.data.objects.new('00 Main Building Aerial', cd); get_coll('Cameras').objects.link(cam)
     cam.location = (100, -205, 150); cam.rotation_euler = (Vector((100, 14, 26)) - Vector((100, -205, 150))).to_track_quat('-Z', 'Y').to_euler()
@@ -691,9 +862,9 @@ scene.render.resolution_x, scene.render.resolution_y = RES
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = 'PNG'
 scene.view_settings.view_transform = 'Standard'
-try: scene.view_settings.look = 'None'
+try: scene.view_settings.look = os.environ.get('ILMA_LOOK', 'Medium High Contrast')
 except Exception: pass
-scene.view_settings.exposure = 0.0 if os.environ.get('ILMA_LIGHT') == 'day' else -0.6
+scene.view_settings.exposure = 0.0 if os.environ.get('ILMA_LIGHT') == 'day' else -0.35
 scene.cycles.use_fast_gi = False
 scene.cycles.ao_bounces_render = 0
 scene.render.filepath = OUT

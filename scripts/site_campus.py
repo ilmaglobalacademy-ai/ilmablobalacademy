@@ -1,6 +1,8 @@
 # ================================================================= SITE (full campus)
 import random
 PALM_N = [0]
+def blob(mat, x, y, r):
+    lathe(mat, [(0, r * 0.6), (r * 0.6, r), (r * 1.2, r * 0.6), (r * 1.4, 0)], (x, y, 0.1), 8, smooth=True)
 def palm(x, y, h=16):
     prev = list(CUR); PALM_N[0] += 1; set_group('Landscape', f'Palm Tree {PALM_N[0]:03d}')
     prof = [(0, 0.75), (0.6, 0.55)] + [(z, (0.55 - 0.23 * z / h) + (0.07 if i % 2 else 0)) for i, z in enumerate([0.6 + q * (h - 0.6) / 24 for q in range(1, 25)])]
@@ -18,7 +20,7 @@ def palm(x, y, h=16):
                 ang = a + sd * math.radians(70)
                 tube('Palm_Leaf', [(px, py, pz), (px + L * math.cos(ang), py + L * math.sin(ang), pz - 0.9 * L)], 0.18)
     set_group(*prev)
-principled('Roof_Grey', (0.42, 0.42, 0.42), 0.7)
+principled('Roof_Grey', (0.62, 0.62, 0.60), 0.75)
 principled('Court_Blue', (0.05, 0.16, 0.42), 0.6)
 principled('Court_Blue2', (0.08, 0.30, 0.65), 0.6)
 principled('Court_Orange', (0.85, 0.35, 0.08), 0.6)
@@ -75,14 +77,45 @@ set_group('Landscape', 'Ground Lawn')
 box('Lawn', -900, 1100, -900, 1100, -0.6, 0.5)
 set_group('Landscape', 'Front Plaza & Garden Beds')
 box('Paving', -5, 205, -45, 0, -0.1, 0.1)
-for x0, x1 in [(8, 80), (120, 192)]:
-    box('Lawn', x0, x1, -36, -27, 0, 0.8); box('Stone_Cream', x0, x1, -36.3, -36, 0, 1.0)
-    for k in range(int((x1 - x0) / 6)):
-        xx = x0 + 3 + k * 6; box('Garden_Light', xx - 0.2, xx + 0.2, -36.5, -36.3, 0, 1.2)
+_gr = random.Random(5)
+for x0, x1 in [(8, 66), (134, 192)]:                                  # large flower garden beds either side of the fountain
+    box('Stone_Cream', x0 - 0.4, x1 + 0.4, -54.4, -23.6, 0, 0.4); box('Lawn', x0, x1, -54, -24, 0, 0.5)
+    for k in range(int((x1 - x0) / 5)):
+        xx = x0 + 2.5 + k * 5
+        for yy in (-54.6, -23.4): box('Garden_Light', xx - 0.2, xx + 0.2, yy - 0.1, yy + 0.1, 0, 1.4)
+    for k in range(int((x1 - x0) / 2.2)):                             # hedge border + flower rows
+        xx = x0 + 1.1 + k * 2.2
+        blob('Shrub', xx, -53.0, 0.9); blob('Shrub', xx, -25.0, 0.9)
+        blob('Flower_Pink' if k % 3 else 'Flower_White', xx, -51.2, 0.65); blob('Flower_White' if k % 3 else 'Flower_Pink', xx, -26.8, 0.65)
+    for k in range(55): blob(_gr.choice(['Flower_Pink', 'Flower_White', 'Shrub', 'Shrub', 'Flower_Pink']), _gr.uniform(x0 + 2, x1 - 2), _gr.uniform(-49, -29), _gr.uniform(0.6, 1.2))
+for (x0, x1) in [(16, 90), (110, 184)]:                               # low lit hedge along the top edge of the playing field
+    box('Stone_Cream', x0, x1, -73.2, -70.8, 0, 0.7)
+    for k in range(int((x1 - x0) / 1.8)): blob('Shrub', x0 + 0.9 + k * 1.8, -72, 0.8)
+    for k in range(int((x1 - x0) / 6)): box('Garden_Light', x0 + 3 + k * 6 - 0.2, x0 + 3 + k * 6 + 0.2, -73.5, -73.2, 0, 1.3)
 set_group('Landscape', 'Fountain')
-ring('Stone_Cream', 100, -20, 0.05, 0, 15.5); ring('Lawn', 100, -20, 0.12, 10.5, 14.5)
-lathe('Stone_White', [(0, 9.0), (1.6, 9.0), (1.6, 8.4), (1.0, 8.4)], (100, -20, 0.3), 64)
-lathe('Water', [(0, 8.4), (1.2, 8.4)], (100, -20, 0.3), 64)
+ring('Stone_Cream', 100, -20, 0.05, 0, 21.0)
+for k in range(32):                                                   # radial patterned white-stone ring around the basin
+    ring('Paving_Light' if k % 2 else 'Stone_White', 100, -20, 0.07, 6.8, 12.4, k * 11.25, (k + 1) * 11.25, 3)
+for rr in (8.9, 12.4): ring('Gold_Trim', 100, -20, 0.09, rr - 0.18, rr + 0.18)
+for k in range(4):                                                    # green lawn ring cut by four paths
+    a0 = k * 90 + 8; ring('Lawn', 100, -20, 0.35, 12.9, 20.0, a0, a0 + 74, 16)
+ring('Stone_Cream', 100, -20, 0.1, 20.0, 21.0); ring('Light_Strip', 100, -20, 0.12, 20.85, 21.0)
+set_group('Landscape', 'Front Plaza & Garden Beds')
+for (a0, a1) in [(188, 262), (278, 352)]:                             # crescent garden islands around the fountain
+    ring('Stone_Cream', 100, -20, 0.02, 25.4, 33.8, a0, a1, 24)
+    ring('Lawn', 100, -20, 0.55, 26.2, 33.0, a0 + 1, a1 - 1, 24)
+    for k in range(20):
+        aa = math.radians(a0 + 3 + (a1 - a0 - 6) * k / 19)
+        blob('Flower_Pink' if k % 2 else 'Flower_White', 100 + 32.2 * math.cos(aa), -20 + 32.2 * math.sin(aa), 0.7)
+        blob('Shrub', 100 + 27.2 * math.cos(aa), -20 + 27.2 * math.sin(aa), 0.9)
+    for k in range(18):
+        aa = math.radians(a0 + 2 + (a1 - a0 - 4) * k / 17)
+        box('Garden_Light', 100 + 33.5 * math.cos(aa) - 0.2, 100 + 33.5 * math.cos(aa) + 0.2, -20 + 33.5 * math.sin(aa) - 0.2, -20 + 33.5 * math.sin(aa) + 0.2, 0, 1.0)
+for (x0, x1) in [(29, 76), (124, 171)]:                               # lawn strip with palms along the facade
+    box('Lawn', x0, x1, -10, -4.5, 0, 0.6); box('Stone_Cream', x0, x1, -10.3, -10, 0, 0.8)
+set_group('Landscape', 'Fountain')
+lathe('Stone_White', [(0, 6.6), (1.6, 6.6), (1.6, 6.0), (1.0, 6.0)], (100, -20, 0.3), 64)
+lathe('Water', [(0, 6.0), (1.2, 6.0)], (100, -20, 0.3), 64)
 lathe('Stone_White', [(0, 0.8), (3.0, 0.8), (3.2, 2.6), (3.8, 2.6)], (100, -20, 1.5), 32)
 lathe('Water', [(0, 0.8), (4.0, 0.3), (6.0, 0)], (100, -20, 5.3), 16, smooth=True)
 
@@ -366,7 +399,7 @@ for y in range(-255, 15, 30): lamp(-48, y); lamp(248, y)
 for x in range(-140, 350, 40):
     if not (60 < x < 140): lamp(x, -262)
 for x in range(0, 210, 40): lamp(x, -228); lamp(x, -50)
-PALMS = [(14, -40), (186, -40), (40, -40), (160, -40), (64, -40), (136, -40), (-8, 10), (208, 10), (-8, 35), (208, 35), (-8, 58), (208, 58)]
+PALMS = [(14, -33), (186, -33), (37, -33), (163, -33), (58, -33), (142, -33), (24, -47), (176, -47), (48, -47), (152, -47), (34, -7), (44, -7), (54, -7), (146, -7), (156, -7), (166, -7), (63, -24), (137, -24), (66, -38), (134, -38), (-8, 10), (208, 10), (-8, 35), (208, 35), (-8, 58), (208, 58)]
 for y in range(-222, -55, 22): PALMS += [(-24, y), (224, y)]
 for y in range(-262, 10, 24): PALMS += [(-36, y + 12), (236, y + 12)]
 for x in range(-150, 350, 24):
@@ -382,8 +415,9 @@ def blob(mat, x, y, r):
     lathe(mat, [(0, r * 0.6), (r * 0.6, r), (r * 1.2, r * 0.6), (r * 1.4, 0)], (x, y, 0.1), 8, smooth=True)
 set_group('Landscape', 'Flower Beds & Shrubs')
 for k in range(40):
-    a = 2 * math.pi * k / 40; blob(['Flower_Pink', 'Shrub', 'Flower_White', 'Shrub'][k % 4], 100 + 12.5 * math.cos(a), -20 + 12.5 * math.sin(a), 0.9)
-for x0, x1 in [(8, 80), (120, 192)]:
+    a = 2 * math.pi * k / 40
+    if min(abs(math.degrees(a) % 90 - 0), abs(math.degrees(a) % 90 - 90)) > 9: blob(['Flower_Pink', 'Shrub', 'Flower_White', 'Shrub'][k % 4], 100 + 19.2 * math.cos(a), -20 + 19.2 * math.sin(a), 0.9)
+for x0, x1 in [(8, 62), (138, 192)]:
     for xx in range(int(x0) + 2, int(x1) - 1, 3):
         blob('Shrub', xx, -29, 1.1); blob('Flower_Pink' if xx % 2 else 'Flower_White', xx + 1.5, -33, 0.7)
 for (x0, x1, yy) in [(-28, -12, -45), (212, 228, -45)]:
@@ -409,19 +443,25 @@ while cnt < 1100:
     road = (-352 < y < -288) or (360 < x < 422 and y > -352)
     if inside or road: continue
     tree(x, y, random.uniform(10, 17)); cnt += 1
+set_group('Landscape', 'Campus Trees Behind Building')
+_tr = random.Random(17)
+for _k in range(150):                                                  # dense lush grove behind and beside the main building
+    x = _tr.uniform(-150, 350); y = _tr.uniform(64, 91)
+    if _tr.random() < 0.3: x = _tr.choice([_tr.uniform(-28, -12), _tr.uniform(212, 228)]); y = _tr.uniform(-5, 64)
+    tree(x, y, _tr.uniform(6, 10))
 
 # ================================================================= PHASE 3 additions
 if PHASE >= 3:
     # fountain water jets
     set_group('Landscape', 'Fountain')
-    tube('Water', [(100, -20, 6.6), (100, -20, 12.5)], 0.25)
+    tube('Water', [(100, -20, 6.6), (100, -20, 16.0)], 0.3)
     for k in range(12):
         a = 2 * math.pi * k / 12; pts = []
         for i in range(9):
-            t = i / 8; r = 1.2 + 6.0 * t; pts.append((100 + r * math.cos(a), -20 + r * math.sin(a), 2.0 + 5.5 * math.sin(math.pi * t) - 0.8 * t))
+            t = i / 8; r = 1.0 + 4.2 * t; pts.append((100 + r * math.cos(a), -20 + r * math.sin(a), 2.0 + 4.5 * math.sin(math.pi * t) - 0.8 * t))
         tube('Water', pts, 0.12)
     for k in range(24):
-        a = 2 * math.pi * k / 24; box('Garden_Light', 100 + 9.3 * math.cos(a) - 0.2, 100 + 9.3 * math.cos(a) + 0.2, -20 + 9.3 * math.sin(a) - 0.2, -20 + 9.3 * math.sin(a) + 0.2, 1.55, 0.12)
+        a = 2 * math.pi * k / 24; box('Garden_Light', 100 + 6.9 * math.cos(a) - 0.2, 100 + 6.9 * math.cos(a) + 0.2, -20 + 6.9 * math.sin(a) - 0.2, -20 + 6.9 * math.sin(a) + 0.2, 0.1, 0.12)
     # walkway borders + decorative paving bands
     set_group('Landscape', 'Walkway Borders')
     for (a_, b_, c_, d_) in [(-35, 235, -232.4, -232), (-35, 235, -45.4, -45), (-35.4, -35, -232, -45), (235, 235.4, -232, -45),
@@ -459,3 +499,29 @@ if PHASE >= 3:
         box('Islamic_Green', xa - 0.5, xa + 2.5, -116, -104, 11, 3); box('Gold_Trim', xa - 0.6, xa + 2.6, -116, -104, 14, 0.3)
         for k in range(9):
             yy = -115.5 + k * 1.4; tube('Gold_Trim', [(xa + 1, yy, 0.2), (xa + 1, yy, 10.5)], 0.1)
+
+# ---- people (simple low-poly figures for scale and life)
+set_group('Landscape', 'People')
+principled('Cloth_Green', (0.03, 0.20, 0.10), 0.8); principled('Cloth_White', (0.88, 0.87, 0.82), 0.8)
+principled('Cloth_Navy', (0.04, 0.06, 0.14), 0.8); principled('Cloth_Black', (0.02, 0.02, 0.02), 0.8); principled('Skin', (0.42, 0.27, 0.17), 0.6)
+random.seed(21)
+def person(x, y):
+    h = random.uniform(4.6, 6.0); c = random.choice(['Cloth_Green', 'Cloth_White', 'Cloth_Navy', 'Cloth_Black', 'Cloth_Green', 'Cloth_White'])
+    lathe(c, [(0, 0.38), (h * 0.5, 0.42), (h * 0.78, 0.55), (h * 0.84, 0.3), (h * 0.86, 0)], (x, y, 0), 8, smooth=True)
+    lathe(random.choice(['Skin', 'Skin', 'Cloth_Black', 'Cloth_White']), [(0, 0), (0.05, 0.22), (0.25, 0.42), (0.55, 0.38), (0.8, 0.2), (0.85, 0)], (x, y, h * 0.84), 8, smooth=True)
+def free(x, y):
+    if (x - 100) ** 2 + (y + 20) ** 2 < 24 ** 2: return False
+    if (7 < x < 67 or 133 < x < 193) and -55 < y < -23: return False
+    if 15 < x < 185 and -74 < y < -70: return False
+    if 14 < x < 186 and -206 < y < -74: return False
+    if -6 < x < 206 and -192 < y < -86 and not (16 < x < 184): return False
+    return True
+n = 0
+while n < 250:
+    zone = random.random()
+    if zone < 0.55: x, y = random.uniform(2, 198), random.choice([random.uniform(-22, -11), random.uniform(-69, -56), random.uniform(-69, -56)])
+    elif zone < 0.75: x, y = random.choice([random.uniform(-32, 12), random.uniform(188, 232), random.uniform(20, 180)]), random.uniform(-228, -48)
+    elif zone < 0.88: x, y = random.uniform(84, 116), random.uniform(-280, -232)
+    else: x, y = random.uniform(-40, 240), random.uniform(-268, -252)
+    if not free(x, y): continue
+    person(x, y); n += 1
