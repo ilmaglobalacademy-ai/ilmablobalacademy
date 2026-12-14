@@ -50,79 +50,31 @@ python3 build.py
 The admin panel also has: add an offline/cash gift, hide a donor's name (anonymous), undo, delete, CSV export.
 Total raised = `BASE_RAISED` (your own ₹10 lakh) + all verified gifts.
 
-## Deploy on the VPS
+## Deploy on the VPS (one script)
+
+Log in to the VPS as root, then run these two commands. The script clones or updates the code, installs Node.js if needed, asks you once for the admin username and password, starts the `ilma-api` service and installs the nginx config.
 
 ```bash
-ssh root@200.234.32.137
-```
-
-Install Node.js 18+ if `node -v` shows nothing or an older version:
-
-```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && apt-get install -y nodejs
+git clone https://github.com/ilmaglobalacademy-ai/ilmablobalacademy.git /home/said/ilmaglobalacademy/website
 ```
 
 ```bash
-mkdir -p /home/said/ilmaglobalacademy/data && cd /home/said/ilmaglobalacademy && git clone https://github.com/ilmaglobalacademy-ai/ilmablobalacademy.git website
+bash /home/said/ilmaglobalacademy/website/deploy/install.sh
 ```
 
-Create the admin login (asks for username and password; only a scrypt hash is stored, in `server/.env`, which is never committed):
-
-```bash
-cd /home/said/ilmaglobalacademy/website && node server/setup-admin.js
-```
-
-```bash
-chown www-data /home/said/ilmaglobalacademy/website/server/.env && chown -R www-data /home/said/ilmaglobalacademy/data
-```
-
-Start the API as a service:
-
-```bash
-cp /home/said/ilmaglobalacademy/website/deploy/ilma-api.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now ilma-api
-```
-
-```bash
-curl -s http://127.0.0.1:3077/api/health
-```
-
-Add inside the `server { ... }` block for `ilmah.in` (find it with `grep -rl "ilmah.in" /etc/nginx/`):
+The first time, it asks you to add one line inside the `server { }` block for `ilmah.in` (the one with `listen 443` if you have SSL). Then run the script again:
 
 ```nginx
-location = /ilmaglobalacademy { return 301 /ilmaglobalacademy/; }
-
-location /ilmaglobalacademy/api/ {
-    proxy_pass http://127.0.0.1:3077;
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    client_max_body_size 16k;
-}
-
-location /ilmaglobalacademy/ {
-    alias /home/said/ilmaglobalacademy/website/;
-    index index.html;
-    try_files $uri $uri.html $uri/ =404;
-
-    location ~ /(\.git|\.env|src/|server/|deploy/|data/|build\.py|README\.md) { deny all; }
-    location ~* \.(css|js|svg|png|jpg|webp)$ { expires 7d; add_header Cache-Control "public"; }
-}
+include snippets/ilma.conf;
 ```
+
+**Update later** (after every push): run the same script again. It pulls the new code and restarts the API.
 
 ```bash
-chmod o+x /home/said /home/said/ilmaglobalacademy && chmod -R o+rX /home/said/ilmaglobalacademy/website && chmod 600 /home/said/ilmaglobalacademy/website/server/.env
+bash /home/said/ilmaglobalacademy/website/deploy/install.sh
 ```
 
-```bash
-nginx -t && systemctl reload nginx
-```
-
-Update later with:
-
-```bash
-cd /home/said/ilmaglobalacademy/website && git pull && systemctl restart ilma-api
-```
+The nginx config is in `deploy/nginx-ilma.conf` and the service in `deploy/ilma-api.service`. Donations are stored in `/home/said/ilmaglobalacademy/data/`, outside the website folder.
 
 Backup donations: copy `/home/said/ilmaglobalacademy/data/donations.json` (or use **Export CSV** in the admin panel).
 
