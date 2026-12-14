@@ -631,13 +631,13 @@ def dome_set(cx, cy, z0, rd, drum_h, nwin, ribs, rail):
     elev('Gold_Trim', cr, cx, cy + 0.15 * s, -1, 0.3 * s, top + 4.4 * s)
     if rd > 12:
         set_group('DOME_DECORATIONS', tag + '_TERRACE_RING')
-        rt = rd + 5.0
-        lathe('Stone_White', [(0, rt), (3.0, rt), (3.0, rt + 0.9), (0, rt + 0.9)], (cx, cy, z0), 72)
-        lathe('Gold_Trim', [(0, rt + 0.95), (0.35, rt + 0.95)], (cx, cy, z0 + 2.4), 72)
-        lathe('Light_Strip', [(0, rt - 0.05), (0.25, rt - 0.05)], (cx, cy, z0 + 2.8), 72)
+        rt = rd + 3.2
+        lathe('Stone_White', [(0, rt), (1.6, rt), (1.6, rt + 0.7), (0, rt + 0.7)], (cx, cy, z0), 72)
+        lathe('Gold_Trim', [(0, rt + 0.75), (0.25, rt + 0.75)], (cx, cy, z0 + 1.3), 72)
+        lathe('Light_Strip', [(0, rt - 0.05), (0.2, rt - 0.05)], (cx, cy, z0 + 1.6), 72)
         lathe('Stone_Cream', [(0, rt), (0.3, rt)], (cx, cy, z0 - 0.25), 72)
         for k in range(24):
-            a = math.radians(15 * k); box('Stone_Cream', cx + (rt + 0.45) * math.cos(a) - 0.6, cx + (rt + 0.45) * math.cos(a) + 0.6, cy + (rt + 0.45) * math.sin(a) - 0.6, cy + (rt + 0.45) * math.sin(a) + 0.6, z0, 3.6)
+            a = math.radians(15 * k); box('Stone_Cream', cx + (rt + 0.35) * math.cos(a) - 0.45, cx + (rt + 0.35) * math.cos(a) + 0.45, cy + (rt + 0.35) * math.sin(a) - 0.45, cy + (rt + 0.35) * math.sin(a) + 0.45, z0, 2.2)
     if rail:
         set_group('DOME_DECORATIONS', tag + '_RAIL_AND_PLATFORM')
         for k in range(36):
@@ -650,7 +650,7 @@ def dome_set(cx, cy, z0, rd, drum_h, nwin, ribs, rail):
         box('Stone_Cream', cx - rr - 0.4, cx + rr + 0.4, cy - rr - 0.4, cy + rr + 0.4, z0 - 0.3, 0.3)
     set_group(*prev)
 
-set_group('Main Building', 'Dome Central'); dome_set(100, 28, 63.4, 16.0, 4.6, 24, 36, False)
+set_group('Main Building', 'Dome Central'); dome_set(100, 28, 63.4, 16.0, 9.0, 24, 36, False)
 set_group('Main Building', 'Dome West'); dome_set(14, 28, 67.9, 8.0, 4.0, 10, 24, True)
 set_group('Main Building', 'Dome East'); dome_set(186, 28, 67.9, 8.0, 4.0, 10, 24, True)
 
@@ -769,9 +769,9 @@ light('POINT', (186, 28, 71), 300, (1.0, 0.72, 0.4), 2)
 for (x, y) in FLOODS:
     light('SPOT', (x, y - 1, 80.5), 6000, (1.0, 0.97, 0.9), 0.5, (math.radians(55), 0, 0), math.radians(60))
 # plaza lights
-for (x, y) in [(30, -20), (60, -20), (140, -20), (170, -20), (100, -38), (88, -10), (112, -10)]:
+for (x, y) in [(30, -24), (60, -24), (140, -24), (170, -24), (100, -48), (88, -10), (112, -10), (55, -45), (145, -45)]:
     light('POINT', (x, y, 12), 700, (1.0, 0.8, 0.55), 1)
-light('POINT', (100, -20, 3.5), 1500, (0.4, 0.75, 1.0), 1)
+light('POINT', (100, -30, 3.5), 1500, (0.4, 0.75, 1.0), 1)
 for (loc, e, col, sz) in LIGHTS: light('POINT', loc, e, col, sz)
 for (x, y) in [(16, -75), (184, -75), (16, -205), (184, -205)]:
     o = light('SPOT', (x, y, 47), 25000, (1, 0.97, 0.92), 1, None, math.radians(70)); d = Vector((100, -140, 0)) - Vector((x, y, 47)); o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
