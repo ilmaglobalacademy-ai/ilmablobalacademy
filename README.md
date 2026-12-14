@@ -50,9 +50,17 @@ python3 build.py
 The admin panel also has: add an offline/cash gift, hide a donor's name (anonymous), undo, delete, CSV export.
 Total raised = `BASE_RAISED` (your own ₹10 lakh) + all verified gifts.
 
-## Deploy on the VPS (one script)
+## Deploy on the VPS (kept separate from other sites)
 
-Log in to the VPS as root, then run these two commands. The script clones or updates the code, installs Node.js if needed, asks you once for the admin username and password, starts the `ilma-api` service and installs the nginx config.
+ilmah.in already runs another site, so ILMA is fully isolated from it:
+
+- **Own folder** `/home/said/ilmaglobalacademy/` (code, donations data, Node.js). Nothing outside it is changed.
+- **Own Node.js** (pinned, checksum-verified) in that folder. The server's own Node.js is never upgraded or replaced.
+- **Own Linux user** `ilma` runs the API (not `www-data`), on `127.0.0.1` only. A free port is picked automatically (3077 or the next free one).
+- **Limits**: the API can use at most 256 MB RAM and half a CPU, and can write only to its data folder.
+- **nginx**: ILMA only answers for `/ilmaglobalacademy/...` and its rules use `^~`, so the other site's rules are never affected. The script always runs `nginx -t` first. If the test fails, ILMA's change is undone and nginx is not reloaded, so other sites keep running.
+
+Log in as root, then:
 
 ```bash
 git clone https://github.com/ilmaglobalacademy-ai/ilmablobalacademy.git /home/said/ilmaglobalacademy/website
@@ -62,19 +70,27 @@ git clone https://github.com/ilmaglobalacademy-ai/ilmablobalacademy.git /home/sa
 bash /home/said/ilmaglobalacademy/website/deploy/install.sh
 ```
 
-The first time, it asks you to add one line inside the `server { }` block for `ilmah.in` (the one with `listen 443` if you have SSL). Then run the script again:
+The first run asks for the admin username and password, then asks you to add this one line inside the ilmah.in `server { }` block (the `listen 443` block if you use SSL). Run the script again afterwards.
 
 ```nginx
 include snippets/ilma.conf;
 ```
 
-**Update later** (after every push): run the same script again. It pulls the new code and restarts the API.
+**Even more separate: own subdomain.** Add a DNS `A` record `academy` → `200.234.32.137`, then run the following. It creates its own nginx server block and does not touch the ilmah.in config at all. Then `certbot --nginx -d academy.ilmah.in` for https.
 
 ```bash
-bash /home/said/ilmaglobalacademy/website/deploy/install.sh
+bash /home/said/ilmaglobalacademy/website/deploy/install.sh academy.ilmah.in
 ```
 
-The nginx config is in `deploy/nginx-ilma.conf` and the service in `deploy/ilma-api.service`. Donations are stored in `/home/said/ilmaglobalacademy/data/`, outside the website folder.
+**Update later**: run the same install command again. It pulls the new code and restarts only `ilma-api`.
+
+**Remove completely** (other sites are not affected):
+
+```bash
+systemctl disable --now ilma-api; rm -f /etc/systemd/system/ilma-api.service /etc/nginx/snippets/ilma.conf /etc/nginx/sites-enabled/ilma-academy.conf /etc/nginx/sites-available/ilma-academy.conf
+```
+
+(Remove the `include snippets/ilma.conf;` line first, then `nginx -t && systemctl reload nginx`.)
 
 Backup donations: copy `/home/said/ilmaglobalacademy/data/donations.json` (or use **Export CSV** in the admin panel).
 
