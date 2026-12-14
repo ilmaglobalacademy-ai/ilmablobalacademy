@@ -75,7 +75,7 @@ composer.addPass(smaa);
 const texL = new THREE.TextureLoader(); const texCache = {};
 function ptex(name, srgb) {
   if (texCache[name]) return texCache[name];
-  const t = texL.load('assets/tour/tex/' + name + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  const t = texL.load('assets/tour/tex/' + name + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (texCache[name] = t);
 }
 // world-space (top-down) UVs, so the ground textures tile at their real size whatever the model's own UVs are
@@ -96,11 +96,13 @@ function pbr(m, kind, opt = {}) {
   m.normalScale.set(opt.ns ?? 1, opt.ns ?? 1); m.roughness = opt.rough ?? 1; m.metalness = 0;
   worldUV(m, opt.scale ?? 0.12); m.needsUpdate = true;
 }
+// ground layers that sit a few centimetres above each other (draw order by depth offset, no flicker)
+const DECAL = { Field_A: 2, Field_B: 2, Line_White: 4, Paving: 1, Paving_Light: 2, Medallion: 3, Gold_Trim: 0, Court_Blue: 2, Court_Blue2: 3, Court_Green: 2, Court_Orange: 3, Road_Yellow: 3 };
 function upgradeMaterial(m, place) {
   const n = (m.name || '').replace(/\.\d+$/, '');
-  if (n === 'Lawn' || n === 'Shrub_Ground') pbr(m, 'grass', { tint: 0x8fd16a, scale: 0.09, ns: 1.2 });
-  else if (n === 'Field_A') pbr(m, 'grass', { tint: 0x7fca5a, scale: 0.07 });
-  else if (n === 'Field_B') pbr(m, 'grass', { tint: 0x6ab84c, scale: 0.07 });
+  if (n === 'Lawn' || n === 'Shrub_Ground') pbr(m, 'grass', { tint: 0x8fd16a, scale: 0.09, ns: 0.8 });
+  else if (n === 'Field_A') pbr(m, 'grass', { tint: 0x86d45e, scale: 0.12, ns: 0.5 });
+  else if (n === 'Field_B') pbr(m, 'grass', { tint: 0x6cbc4a, scale: 0.12, ns: 0.5 });
   else if (n === 'Paving' || n === 'Paving_Light') pbr(m, 'paving', { tint: n === 'Paving' ? 0xfff6ea : 0xffffff, scale: 0.06, ns: 0.9, rough: 0.9 });
   else if (n === 'Marble_Light' || n === 'Marble_White' || n === 'Floor') {
     m.roughness = 0.2; m.metalness = 0; m.envMapIntensity = PLACES[place].envI * 1.1;
@@ -114,6 +116,7 @@ function upgradeMaterial(m, place) {
   else if (n === 'Stone_Cream' && place === 'campus') pbr(m, 'paving', { tint: 0xfff3e2, scale: 0.05, ns: 0.45, rough: 0.8 });
   else if (n === 'Stone_Cream' || n === 'Stone_White' || n === 'Wall_White') { m.roughness = 0.6; }
   else if (n === 'Line_White') { m.emissiveIntensity = 0.25; m.roughness = 0.8; }
+  if (DECAL[n]) { m.polygonOffset = true; m.polygonOffsetFactor = -DECAL[n]; m.polygonOffsetUnits = -DECAL[n] * 2; }
   else if (n === 'Water') { m.roughness = 0.03; m.metalness = 0.2; m.envMapIntensity = 1.6; }
   else if (n === 'Dome_Green' || n === 'Islamic_Green') { m.roughness = 0.3; m.envMapIntensity = 1.2; }
 }
@@ -128,7 +131,7 @@ function skyTexture(top, mid, bottom) {
 const SKY = skyTexture('#1d2d5c', '#c97c4a', '#f3c27e');
 const hemi = new THREE.HemisphereLight(0xffe2b8, 0x2a3a2a, 1.1);
 const sun = new THREE.DirectionalLight(0xffc48a, 1.6); sun.position.set(-300, 220, 260);
-sun.shadow.mapSize.set(HIGH ? 2048 : 1024, HIGH ? 2048 : 1024); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.4; sun.shadow.radius = 4;
+sun.shadow.mapSize.set(HIGH ? 2048 : 1024, HIGH ? 2048 : 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.8; sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 900 });
 const SUNDIR = sun.position.clone().normalize();
 scene.add(hemi, sun, sun.target);
@@ -543,6 +546,7 @@ async function go(place, opts = {}) {
   scene.backgroundIntensity = place === 'campus' ? 1.0 : 1; scene.backgroundRotation.set(0, 2.2, 0); scene.environmentRotation.set(0, 2.2, 0);
   scene.environment = place === 'campus' && skyEnv ? skyEnv : envTex;
   sun.castShadow = place === 'campus';
+  camera.near = place === 'campus' ? 1.0 : 0.3; camera.far = place === 'campus' ? 3000 : 600; camera.updateProjectionMatrix();
   bloom.strength = place === 'campus' ? 0.28 : 0.14; bloom.threshold = place === 'campus' ? 0.92 : 1.15; bloom.radius = 0.5;
   scene.fog = P.fog ? new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]) : null;
   renderer.toneMappingExposure = P.exposure;
@@ -750,7 +754,9 @@ function frame() {
     drawMap();
   }
   if (player.place === 'campus') {                 // keep the shadow map centred on the player
-    sun.target.position.set(player.pos.x, 0, player.pos.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 420);
+    const tx = 180 / sun.shadow.mapSize.x * 4;           // snap step (a few texels)
+    sun.target.position.set(Math.round(player.pos.x / tx) * tx, 0, Math.round(player.pos.z / tx) * tx);
+    sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 420);
   }
   composer.render(dt);
   // adaptive quality: if the device cannot keep ~35 fps, drop the ambient occlusion and render resolution
