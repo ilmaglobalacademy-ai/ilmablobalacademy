@@ -60,8 +60,9 @@ ENV=$SITE/server/.env
 if ! grep -qs '^ADMIN_PASS_HASH=' "$ENV"; then (cd "$SITE" && "$NODE" server/setup-admin.js); fi
 grep -qs '^ADMIN_PASS_HASH=' "$ENV" || { echo "Admin login was not saved. Run this script again."; exit 1; }
 in_use() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+is_ilma() { curl -fsS "http://127.0.0.1:$1/api/health" 2>/dev/null | grep -q '"service":"ilma"'; }
 PORT=$(sed -n 's/^PORT=//p' "$ENV" | tail -1)
-if [ -z "$PORT" ] || { in_use "$PORT" && ! systemctl is-active -q ilma-api; }; then
+if [ -z "$PORT" ] || { in_use "$PORT" && ! is_ilma "$PORT"; }; then
   PORT=3077; while in_use "$PORT"; do PORT=$((PORT + 1)); done
 fi
 sed -i -e '/^PORT=/d' -e '/^HOST=/d' "$ENV"; printf 'PORT=%s\nHOST=127.0.0.1\n' "$PORT" >> "$ENV"
@@ -75,7 +76,7 @@ sed "s#__NODE__#$NODE#" "$SITE/deploy/ilma-api.service" > /etc/systemd/system/il
 systemctl daemon-reload
 systemctl enable -q ilma-api
 systemctl restart ilma-api
-ok=""; for _ in 1 2 3 4 5 6 7 8 9 10; do curl -fsS "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep -q '"service":"ilma"' && { ok=1; break; }; sleep 1; done
+ok=""; for _ in 1 2 3 4 5 6 7 8 9 10; do is_ilma "$PORT" && { ok=1; break; }; sleep 1; done
 [ -n "$ok" ] || { echo "The API did not start. Last log lines:"; journalctl -u ilma-api -n 20 --no-pager; exit 1; }
 echo "    API is running"
 
