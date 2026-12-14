@@ -463,9 +463,10 @@ body.scrolled .hdr{top:0}
 
 /* home hero with photo */
 .hero2{position:relative;min-height:min(820px,100vh);padding:190px 0 150px;overflow:hidden;display:flex;align-items:center}
-.hero2 .photo{position:absolute;top:0;right:0;bottom:0;width:64%;background:url("img/hero-students.jpg") 40% 30%/cover no-repeat;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 32%);mask-image:linear-gradient(90deg,transparent 0%,#000 32%)}
-.hero2 .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,34,.55) 0%,rgba(4,12,34,0) 30%,rgba(4,12,34,.15) 60%,var(--b0) 100%),linear-gradient(90deg,rgba(8,23,56,.55),rgba(8,23,56,0) 45%)}
+.hero2 .photo{position:absolute;inset:0;width:100%;background:url("img/hero-campus.jpg") 50% 40%/cover no-repeat;animation:heroZoom 24s ease-out both}
+@keyframes heroZoom{from{transform:scale(1.08)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.hero2 .photo{animation:none}}
+.hero2 .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,34,.7) 0%,rgba(4,12,34,.05) 26%,rgba(4,12,34,0) 55%,rgba(4,12,34,.45) 80%,var(--b0) 100%),linear-gradient(90deg,rgba(4,12,34,.88) 0%,rgba(4,12,34,.62) 30%,rgba(4,12,34,.12) 58%,rgba(4,12,34,0) 75%)}
 .hero2 .cv{position:absolute;right:24px;bottom:120px;z-index:2;font:600 .66rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.75);background:rgba(4,12,34,.55);border:1px solid var(--line2);padding:5px 10px;border-radius:999px;backdrop-filter:blur(6px)}
 .hero2 .hcopy{position:relative;z-index:2;max-width:620px}
 .hero2 h1{font-size:clamp(3rem,6.2vw,5.4rem);letter-spacing:-.025em;margin-bottom:22px;text-shadow:0 4px 30px rgba(0,0,0,.4)}
@@ -588,7 +589,8 @@ body.scrolled .hdr{top:0}
 @media (max-width:1100px){
   .has-dd .dd{position:static;opacity:1;visibility:visible;transform:none;background:none;border:0;box-shadow:none;padding:0 0 0 14px;min-width:0;backdrop-filter:none}
   .has-dd > a::after{display:none}
-  .hero2 .photo{width:100%;opacity:.45;-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent);mask-image:linear-gradient(180deg,#000 40%,transparent)}
+  .hero2 .photo{width:100%;opacity:1;background-position:42% 40%}
+  .hero2 .photo::after{background:linear-gradient(180deg,rgba(4,12,34,.7) 0%,rgba(4,12,34,.2) 30%,rgba(4,12,34,.35) 70%,var(--b0) 100%),linear-gradient(90deg,rgba(4,12,34,.9) 0%,rgba(4,12,34,.55) 55%,rgba(4,12,34,.15) 100%)}
   .strip{grid-template-columns:repeat(3,minmax(0,1fr))}
   .prog-row,.adm-grid{grid-template-columns:minmax(0,1fr)}
   .progs{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -600,7 +602,7 @@ body.scrolled .hdr{top:0}
 @media (max-width:680px){
   .topbar span{font-size:.72rem}
   .hero2{padding:150px 0 120px;min-height:0}
-  .hero2 .photo{opacity:.35}
+  .hero2 .photo{opacity:1}
   .hero2 .cv{bottom:100px}
   .strip{grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;margin-top:-70px}
   .strip a{font-size:.76rem;padding:14px 4px}.strip svg{width:28px;height:28px}
@@ -655,7 +657,7 @@ img{image-rendering:auto}
 
   /* hero: copy over the photo */
   .hero2{min-height:540px;padding:96px 0 104px;align-items:flex-start}
-  .hero2 .photo{width:100%;opacity:1;background-image:url("img/hero-students-m.jpg");background-position:62% 30%;-webkit-mask-image:none;mask-image:none}
+  .hero2 .photo{width:100%;opacity:1;background-image:url("img/hero-campus.jpg");background-position:50% 35%;-webkit-mask-image:none;mask-image:none}
   .hero2 .photo::after{background:linear-gradient(90deg,rgba(4,12,34,.95) 0%,rgba(4,12,34,.86) 45%,rgba(4,12,34,.25) 80%,rgba(4,12,34,0) 100%),linear-gradient(180deg,rgba(4,12,34,.6) 0%,transparent 22%,transparent 62%,var(--b0) 100%)}
   .hero2 .pill-g{display:none}
   .hero2 .pre{display:block;font:600 1.05rem var(--serif);color:var(--gold-l);margin:26px 0 6px}
