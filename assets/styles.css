@@ -463,7 +463,7 @@ body.scrolled .hdr{top:0}
 
 /* home hero with photo */
 .hero2{position:relative;min-height:min(820px,100vh);padding:190px 0 150px;overflow:hidden;display:flex;align-items:center}
-.hero2 .photo{position:absolute;inset:0;width:100%;background:url("img/hero-campus.jpg") 50% 40%/cover no-repeat;animation:heroZoom 24s ease-out both}
+.hero2 .photo{position:absolute;inset:0;width:100%;background:url("img/hero-campus.jpg?v=20261214b") 50% 40%/cover no-repeat;animation:heroZoom 24s ease-out both}
 @keyframes heroZoom{from{transform:scale(1.08)}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.hero2 .photo{animation:none}}
 .hero2 .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,34,.7) 0%,rgba(4,12,34,.05) 26%,rgba(4,12,34,0) 55%,rgba(4,12,34,.45) 80%,var(--b0) 100%),linear-gradient(90deg,rgba(4,12,34,.88) 0%,rgba(4,12,34,.62) 30%,rgba(4,12,34,.12) 58%,rgba(4,12,34,0) 75%)}
@@ -657,7 +657,7 @@ img{image-rendering:auto}
 
   /* hero: copy over the photo */
   .hero2{min-height:540px;padding:96px 0 104px;align-items:flex-start}
-  .hero2 .photo{width:100%;opacity:1;background-image:url("img/hero-campus.jpg");background-position:50% 35%;-webkit-mask-image:none;mask-image:none}
+  .hero2 .photo{width:100%;opacity:1;background-image:url("img/hero-campus.jpg?v=20261214b");background-position:50% 35%;-webkit-mask-image:none;mask-image:none}
   .hero2 .photo::after{background:linear-gradient(90deg,rgba(4,12,34,.95) 0%,rgba(4,12,34,.86) 45%,rgba(4,12,34,.25) 80%,rgba(4,12,34,0) 100%),linear-gradient(180deg,rgba(4,12,34,.6) 0%,transparent 22%,transparent 62%,var(--b0) 100%)}
   .hero2 .pill-g{display:none}
   .hero2 .pre{display:block;font:600 1.05rem var(--serif);color:var(--gold-l);margin:26px 0 6px}

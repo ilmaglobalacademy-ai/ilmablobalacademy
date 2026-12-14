@@ -142,7 +142,7 @@ const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> thr
 // AABBs in Blender plan coordinates [x0, x1, y0, y1]; circles [x, y, r].
 const PLACES = {
   campus: {
-    url: 'assets/tour/campus.glb', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
+    url: 'assets/tour/campus.glb?v=20261214b', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
     start: { p: [100, -276], yaw: 0 },
     bounds: [-80, 308, -280, 90],
     boxes: [
@@ -162,7 +162,7 @@ const PLACES = {
       { at: [14, -7], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [14, -0.05], w: 6.4, h: 4.45, n: [0, -1], z0: 0.62, kind: 'swing' } }],
   },
   classroom: {
-    url: 'assets/tour/classroom.glb', eye: 5.2, fog: null, exposure: 0.9, envI: 0.6,
+    url: 'assets/tour/classroom.glb?v=20261214b', eye: 5.2, fog: null, exposure: 0.9, envI: 0.6,
     start: { p: [0, 5.5], yaw: 0 },
     bounds: [-19, 19, 1, 31],
     boxes: [
@@ -176,7 +176,7 @@ const PLACES = {
     portals: [{ at: [0, 1.6], r: 3.2, to: 'lobby', text: 'Back to the Wing B corridor', back: true }],
   },
   mosque: {
-    url: 'assets/tour/mosque.glb', eye: 5.4, fog: null, exposure: 0.85, envI: 0.5,
+    url: 'assets/tour/mosque.glb?v=20261214b', eye: 5.4, fog: null, exposure: 0.85, envI: 0.5,
     start: { p: [0, 3], yaw: 0 },
     bounds: [-47.4, 47.4, 0.8, 61.8],
     boxes: [
@@ -193,7 +193,7 @@ const PLACES = {
     ],
   },
   teachers: {
-    url: 'assets/tour/teachers.glb', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    url: 'assets/tour/teachers.glb?v=20261214b', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3.2], yaw: 0 },
     bounds: [-19.4, 19.4, 0.5, 32.2],
     boxes: [
@@ -208,7 +208,7 @@ const PLACES = {
     ],
   },
   owner: {
-    url: 'assets/tour/owner.glb', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    url: 'assets/tour/owner.glb?v=20261214b', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3.2], yaw: 0 },
     bounds: [-21.4, 21.4, 0.5, 28.4],
     boxes: [
@@ -224,7 +224,7 @@ const PLACES = {
     ],
   },
   lobby: {
-    url: 'assets/tour/lobby.glb', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    url: 'assets/tour/lobby.glb?v=20261214b', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3], yaw: 0 },
     bounds: [-9.4, 9.4, 0.6, 93.4],
     boxes: [
