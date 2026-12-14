@@ -124,19 +124,23 @@ const PLACES = {
   lobby: {
     url: 'assets/tour/lobby.glb', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3], yaw: 0 },
-    bounds: [-9.4, 9.4, 0.6, 63.4],
+    bounds: [-9.4, 9.4, 0.6, 93.4],
     boxes: [
-      [-10, -6.4, 25.3, 34.6], [-10, -6.4, 36.8, 46.1], [-10, -6.4, 48.3, 54.7],   // sofas
+      [-10, -6.4, 25.3, 34.6], [-10, -6.4, 36.8, 46.1], [-10, -6.4, 48.3, 57.6], [-10, -6.4, 59.8, 69.1], [-10, -6.4, 71.3, 80.6], [-10, -6.4, 82.8, 89.4],   // sofas
       [8.2, 10, 1.5, 6.3], [9.1, 10, 7, 13.4],                                     // lit planter, lift
       [-10, -6.2, 2.3, 17.5], [-6.3, -4.75, 15.2, 16.7],                           // staircase, directory pillar
     ],
-    circles: [[-5, 29.7, 1.15], [-5, 41.4, 1.15], [-5, 51.6, 1.15], [-5.3, 2.0, 0.9], [6.8, 1.9, 0.9], [-8.2, 61.8, 0.8], [8.2, 61.8, 0.8], [8.4, 60, 0.8], [-8.6, 35.9, 0.8], [-8.6, 17.6, 0.5]],
-    labels: [["Founder", 6.5, 23], ['Teachers', 6.5, 37], ['Class', 6.5, 51.7]],
+    circles: [[-5, 29.9, 1.15], [-5, 41.4, 1.15], [-5, 52.9, 1.15], [-5, 64.4, 1.15], [-5, 75.9, 1.15], [-5, 86.1, 1.15],
+      [-5.3, 2.0, 0.9], [6.8, 1.9, 0.9], [-8.2, 91.8, 0.8], [8.2, 91.8, 0.8], [8.6, 91, 0.8], [-8.6, 35.9, 0.8], [-8.6, 17.6, 0.5],
+      [9.0, 44, 0.6], [9.0, 59.5, 0.6], [9.0, 75, 0.6]],
+    labels: [["Founder", 6.5, 23], ['Teachers', 6.5, 37], ['B-101', 6.5, 51.75], ['B-102', 6.5, 67.25], ['B-103', 6.5, 82.75]],
     portals: [
       { at: [0, 1.6], r: 3.0, to: 'campus', text: 'Go back out to the campus', back: true },
       { at: [8.4, 23], r: 3.0, to: 'owner', text: "Enter the Founder & Chairman's Office" },
       { at: [8.4, 37], r: 3.0, to: 'teachers', text: "Enter the Teachers' Office" },
-      { at: [8.4, 51.7], r: 3.0, to: 'classroom', text: 'Enter the smart classroom' },
+      { at: [8.4, 51.75], r: 3.0, to: 'classroom', text: 'Enter Classroom B-101' },
+      { at: [8.4, 67.25], r: 3.0, to: 'classroom', text: 'Enter Classroom B-102' },
+      { at: [8.4, 82.75], r: 3.0, to: 'classroom', text: 'Enter Classroom B-103' },
     ],
   },
 };
@@ -150,7 +154,7 @@ const ARRIVE = {
 };
 const NAMES = { lobby: 'Academic Wing – B', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office" };
 const INTRO = {
-  lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B. The first room on the right is the Founder & Chairman\'s Office, then the Teachers\' Office, then a smart classroom.'],
+  lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B. The first room on the right is the Founder & Chairman\'s Office, then the Teachers\' Office, then Classrooms B-101, B-102 and B-103 behind glass fronts.'],
   mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
   classroom: ['Smart Classroom', 'Walk between the desks. The door behind you leads back to the Wing B corridor.'],
   teachers: ["Teachers' Office", 'The staff meeting room. The door behind you leads back to the corridor; the left door goes to the Founder\'s Office.'],
