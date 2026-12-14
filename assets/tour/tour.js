@@ -5,6 +5,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#view');
@@ -12,8 +20,12 @@ const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in win
 if (isTouch) document.body.classList.add('touch');
 
 // ------------------------------------------------------------------ renderer / scene
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
+// quality: high (desktop: AO + bloom + soft shadows), low (phones: bloom only). Override with ?q=low|high
+const Q = new URLSearchParams(location.search).get('q') || (isTouch || (navigator.hardwareConcurrency || 8) <= 4 ? 'low' : 'high');
+const HIGH = Q === 'high';
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, HIGH ? 1.5 : 1.25));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -22,6 +34,89 @@ const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, 40
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environment = envTex;
+// golden-hour sky (Poly Haven, CC0) for the campus: background photo + HDR light
+const SKYPHOTO = new THREE.TextureLoader().load('assets/tour/tex/sky.jpg', (t) => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; });
+let skyEnv = null;
+new RGBELoader().setDataType(THREE.FloatType).load('assets/tour/tex/sky_env.hdr', (t) => {
+  const d = t.image.data; for (let i = 0; i < d.length; i++) if (d[i] > 4) d[i] = 4;   // tame the sun disc: no glare on grazing surfaces
+  t.mapping = THREE.EquirectangularReflectionMapping; skyEnv = pmrem.fromEquirectangular(t).texture; t.dispose(); if (player.place === 'campus') scene.environment = skyEnv; });
+
+// ------------------------------------------------------------------ post-processing
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+let gtao = null;
+if (HIGH) {
+  gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+  gtao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12 });
+  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+  gtao.blendIntensity = 0.85; composer.addPass(gtao);
+}
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.55, 0.88);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+// golden-hour colour grade: warm highlights, a little extra saturation and contrast, soft vignette
+const grade = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uWarm: { value: 0.06 }, uSat: { value: 1.12 }, uCon: { value: 1.06 }, uVig: { value: 0.28 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uWarm, uSat, uCon, uVig; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb;
+      float l = dot(col, vec3(0.299, 0.587, 0.114));
+      col = mix(vec3(l), col, uSat);
+      col = (col - 0.5) * uCon + 0.5;
+      col += uWarm * vec3(1.0, 0.45, -0.35) * smoothstep(0.25, 1.0, l);
+      vec2 d = vUv - 0.5; col *= 1.0 - uVig * dot(d, d) * 2.2;
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a); }`,
+});
+composer.addPass(grade);
+const smaa = new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
+composer.addPass(smaa);
+
+// ------------------------------------------------------------------ realistic PBR surfaces (Poly Haven CC0 textures)
+const texL = new THREE.TextureLoader(); const texCache = {};
+function ptex(name, srgb) {
+  if (texCache[name]) return texCache[name];
+  const t = texL.load('assets/tour/tex/' + name + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (texCache[name] = t);
+}
+// world-space (top-down) UVs, so the ground textures tile at their real size whatever the model's own UVs are
+function worldUV(m, scale) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWS = { value: scale };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uWS; vec2 wuv;')
+      .replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\n#define vMapUv wuv\n#define vNormalMapUv wuv\n#define vRoughnessMapUv wuv')
+      .replace('void main() {', 'void main() {\n  vec3 an = abs(vWN); wuv = (an.y > 0.6 ? vWP.xz : (an.x > an.z ? vWP.zy : vWP.xy)) * uWS;');
+  };
+  m.customProgramCacheKey = () => 'wuv' + scale;
+}
+function pbr(m, kind, opt = {}) {
+  m.map = ptex(kind + '_diff', true); m.normalMap = ptex(kind + '_nor'); m.roughnessMap = ptex(kind + '_rough');
+  if (opt.tint) m.color.set(opt.tint); else m.color.set(0xffffff);
+  m.normalScale.set(opt.ns ?? 1, opt.ns ?? 1); m.roughness = opt.rough ?? 1; m.metalness = 0;
+  worldUV(m, opt.scale ?? 0.12); m.needsUpdate = true;
+}
+function upgradeMaterial(m, place) {
+  const n = (m.name || '').replace(/\.\d+$/, '');
+  if (n === 'Lawn' || n === 'Shrub_Ground') pbr(m, 'grass', { tint: 0x8fd16a, scale: 0.09, ns: 1.2 });
+  else if (n === 'Field_A') pbr(m, 'grass', { tint: 0x7fca5a, scale: 0.07 });
+  else if (n === 'Field_B') pbr(m, 'grass', { tint: 0x6ab84c, scale: 0.07 });
+  else if (n === 'Paving' || n === 'Paving_Light') pbr(m, 'paving', { tint: n === 'Paving' ? 0xfff6ea : 0xffffff, scale: 0.06, ns: 0.9, rough: 0.9 });
+  else if (n === 'Marble_Light' || n === 'Marble_White' || n === 'Floor') {
+    m.roughness = 0.2; m.metalness = 0; m.envMapIntensity = PLACES[place].envI * 1.1;
+  }
+  else if (n === 'Walnut' || n === 'Wood' || n === 'Wood_Slat' || n === 'Wood_Dark') {
+    m.map = ptex('walnut_diff', true); m.normalMap = ptex('walnut_nor'); m.roughness = 0.45;
+    m.color.multiplyScalar(n === 'Wood_Dark' ? 1.0 : 2.2);
+  }
+  else if (/^(Gold|Gold_Trim|Letter_Gold|Gold_Letter|Trophy)$/.test(n)) { m.metalness = 1; m.roughness = 0.25; m.color.set(0xe8c27a); m.envMapIntensity = Math.max(PLACES[place].envI, 0.8); }
+  else if (/Glow|Light_Strip|Cove|Panel_Light|Lantern|Garden_Light|Flood_Light|Head_Light/.test(n)) { m.emissiveIntensity = Math.min(Math.max(m.emissiveIntensity, 1.2), 2.2); }
+  else if (n === 'Stone_Cream' && place === 'campus') pbr(m, 'paving', { tint: 0xfff3e2, scale: 0.05, ns: 0.45, rough: 0.8 });
+  else if (n === 'Stone_Cream' || n === 'Stone_White' || n === 'Wall_White') { m.roughness = 0.6; }
+  else if (n === 'Line_White') { m.emissiveIntensity = 0.25; m.roughness = 0.8; }
+  else if (n === 'Water') { m.roughness = 0.03; m.metalness = 0.2; m.envMapIntensity = 1.6; }
+  else if (n === 'Dome_Green' || n === 'Islamic_Green') { m.roughness = 0.3; m.envMapIntensity = 1.2; }
+}
 
 function skyTexture(top, mid, bottom) {
   const c = document.createElement('canvas'); c.width = 4; c.height = 256;
@@ -33,7 +128,10 @@ function skyTexture(top, mid, bottom) {
 const SKY = skyTexture('#1d2d5c', '#c97c4a', '#f3c27e');
 const hemi = new THREE.HemisphereLight(0xffe2b8, 0x2a3a2a, 1.1);
 const sun = new THREE.DirectionalLight(0xffc48a, 1.6); sun.position.set(-300, 220, 260);
-scene.add(hemi, sun);
+sun.shadow.mapSize.set(HIGH ? 2048 : 1024, HIGH ? 2048 : 1024); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.4; sun.shadow.radius = 4;
+Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 900 });
+const SUNDIR = sun.position.clone().normalize();
+scene.add(hemi, sun, sun.target);
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> three
 
@@ -235,8 +333,10 @@ function load(place, onProgress) {
           if (m.transmission) m.transmission = 0;
           if (m.emissiveIntensity > 3) m.emissiveIntensity = 3;
           m.envMapIntensity = PLACES[place].envI;
+          upgradeMaterial(m, place);
         }
         o.frustumCulled = true;
+        if (place === 'campus') { o.castShadow = true; o.receiveShadow = true; } else o.receiveShadow = true;
       });
       models[place] = root; res(root);
     }, (e) => onProgress && e.total && onProgress(e.loaded / e.total), rej);
@@ -275,57 +375,139 @@ function faceTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 {
+  // ---- jointed rig: root -> hips -> (thighs -> knees -> ankles), torso -> (shoulders -> elbows), neck -> head
   const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.75, ...o });
-  const black = M({ color: 0x1c1d22 }), black2 = M({ color: 0x2a2c33 }), pants = M({ color: 0x2b2f38 });
-  const skin = M({ color: 0xf7d6b8, roughness: 0.6 }), gold = M({ color: 0xe5b65a, roughness: 0.3, metalness: 0.85 });
-  const white = M({ color: 0xf6f6f2, roughness: 0.5 }), sole = M({ color: 0xdedbd2 });
+  const black = M({ color: 0x1c1d22, roughness: 0.85 }), black2 = M({ color: 0x2a2c33, roughness: 0.8 }), pants = M({ color: 0x2b2f38, roughness: 0.8 });
+  const skin = M({ color: 0xf7d6b8, roughness: 0.55 }), gold = M({ color: 0xe8c27a, roughness: 0.25, metalness: 0.9 });
+  const white = M({ color: 0xf6f6f2, roughness: 0.45 }), sole = M({ color: 0xd9d4c8, roughness: 0.9 });
   const logoTex = new THREE.TextureLoader().load('assets/emblem.png'); logoTex.colorSpace = THREE.SRGBColorSpace;
   const logo = new THREE.MeshStandardMaterial({ map: logoTex, roughness: 0.5, transparent: true, emissive: 0x222222, emissiveMap: logoTex });
-  const add = (geo, mat, x, y, z, parent = avatar) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
-  // shoes + legs
+  const G = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+  const add = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const HIP = 1.27, TH = 0.5, SH = 0.5;
+  const hips = G(avatar, 0, HIP, 0);
+  add(new THREE.CylinderGeometry(0.62, 0.66, 0.3, 24), pants, 0, -0.02, 0, hips).scale.set(1, 1, 0.8);
   const legs = [];
   for (const s of [-1, 1]) {
-    const leg = new THREE.Group(); leg.position.set(s * 0.27, 1.12, 0); avatar.add(leg); legs.push(leg);
-    add(new THREE.CapsuleGeometry(0.22, 0.62, 4, 10), pants, 0, -0.5, 0, leg);
-    const shoe = add(new THREE.CapsuleGeometry(0.2, 0.32, 4, 12), white, 0, -1.0, 0.1, leg); shoe.rotation.x = Math.PI / 2; shoe.scale.set(1.15, 1, 0.75);
-    const st = add(new THREE.TorusGeometry(0.235, 0.035, 6, 20), gold, 0, -1.0, 0.1, leg); st.rotation.x = Math.PI / 2; st.scale.set(1, 1.55, 1);
+    const thigh = G(hips, s * 0.3, -0.06, 0);
+    add(new THREE.CapsuleGeometry(0.23, TH - 0.12, 4, 12), pants, 0, -TH / 2, 0, thigh);
+    const knee = G(thigh, 0, -TH, 0);
+    add(new THREE.CapsuleGeometry(0.2, SH - 0.14, 4, 12), pants, 0, -SH / 2, 0, knee);
+    const ankle = G(knee, 0, -SH, 0);
+    const shoe = add(new THREE.CapsuleGeometry(0.2, 0.3, 4, 14), white, 0, -0.07, 0.1, ankle); shoe.rotation.x = Math.PI / 2; shoe.scale.set(1.12, 1, 0.72);
+    const so = add(new THREE.BoxGeometry(0.42, 0.06, 0.74), sole, 0, -0.17, 0.1, ankle); so.geometry.translate(0, 0, 0);
+    const st = add(new THREE.TorusGeometry(0.232, 0.032, 6, 22), gold, 0, -0.07, 0.1, ankle); st.rotation.x = Math.PI / 2; st.scale.set(1, 1.55, 1);
+    legs.push({ thigh, knee, ankle, s });
   }
-  // hoodie body
-  const body = add(new THREE.CapsuleGeometry(0.62, 0.72, 6, 18), black, 0, 1.78, 0); body.scale.set(1.08, 1, 0.82);
-  add(new THREE.CylinderGeometry(0.69, 0.69, 0.18, 24), black2, 0, 1.2, 0).scale.set(1, 1, 0.82);          // waistband
-  const pocket = add(new THREE.BoxGeometry(0.7, 0.28, 0.06), black2, 0, 1.47, 0.5); pocket.rotation.x = -0.12;
-  const badge = add(new THREE.CircleGeometry(0.26, 32), logo, 0, 1.98, 0.535); badge.rotation.x = -0.08;
-  add(new THREE.TorusGeometry(0.27, 0.03, 8, 32), gold, 0, 1.98, 0.535).rotation.x = -0.08;
+  const torso = G(hips, 0, 0.08, 0);
+  const body = add(new THREE.CapsuleGeometry(0.62, 0.7, 8, 22), black, 0, 0.6, 0, torso); body.scale.set(1.08, 1, 0.82);
+  add(new THREE.CylinderGeometry(0.69, 0.69, 0.18, 26), black2, 0, 0.02, 0, torso).scale.set(1, 1, 0.82);
+  const pocket = add(new THREE.BoxGeometry(0.72, 0.28, 0.06), black2, 0, 0.3, 0.5, torso); pocket.rotation.x = -0.12;
+  const badge = add(new THREE.CircleGeometry(0.26, 32), logo, 0, 0.8, 0.535, torso); badge.rotation.x = -0.08; badge.castShadow = false;
+  add(new THREE.TorusGeometry(0.27, 0.03, 8, 32), gold, 0, 0.8, 0.535, torso).rotation.x = -0.08;
+  const cords = [];
   for (const s of [-1, 1]) {
-    const cord = add(new THREE.CylinderGeometry(0.022, 0.022, 0.34, 6), gold, s * 0.13, 2.42, 0.47); cord.rotation.x = -0.25;
-    add(new THREE.CapsuleGeometry(0.045, 0.06, 3, 6), gold, s * 0.13, 2.24, 0.51);
+    const c = G(torso, s * 0.13, 1.42, 0.5); cords.push(c);
+    add(new THREE.CylinderGeometry(0.022, 0.022, 0.36, 6), gold, 0, -0.18, 0, c);
+    add(new THREE.CapsuleGeometry(0.045, 0.06, 3, 6), gold, 0, -0.38, 0, c);
   }
-  // arms (pivot at the shoulder)
-  const arms = [];
-  for (const s of [-1, 1]) {
-    const arm = new THREE.Group(); arm.position.set(s * 0.72, 2.28, 0); avatar.add(arm); arms.push(arm);
-    add(new THREE.CapsuleGeometry(0.19, 0.62, 4, 10), black, 0, -0.42, 0, arm);
-    add(new THREE.SphereGeometry(0.19, 14, 10), skin, 0, -0.86, 0.02, arm);
-    arm.rotation.z = s * 0.18;
-  }
-  // big head inside the hood
-  const head = new THREE.Group(); head.position.set(0, 3.42, 0); avatar.add(head);
-  add(new THREE.SphereGeometry(1.08, 32, 22), black, 0, 0, -0.08, head).scale.set(1, 1.02, 0.95);   // hood
-  add(new THREE.TorusGeometry(0.86, 0.13, 12, 48), black2, 0, -0.04, 0.74, head);                 // hood rim
-  add(new THREE.TorusGeometry(0.93, 0.028, 6, 64), gold, 0, -0.04, 0.82, head);                    // gold ring
-  const face = add(new THREE.SphereGeometry(0.8, 40, 24), new THREE.MeshStandardMaterial({ map: faceTexture(), roughness: 0.65 }), 0, -0.04, 0.42, head);
-  face.scale.set(1, 0.96, 0.92);
-  add(new THREE.CylinderGeometry(0.004, 0.004, 0.01, 3), gold, 0, 1.1, 0, head);
-  // back: hood seam + gold ILMA print
-  add(new THREE.TorusGeometry(1.085, 0.018, 6, 48, Math.PI / 2), black2, 0, 0, -0.08, head).rotation.y = Math.PI / 2;
   { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
     g.fillStyle = '#e5b65a'; g.font = 'bold 70px Georgia,serif'; g.textAlign = 'center'; g.fillText('ILMA', 128, 78);
     g.font = 'bold 22px Arial,sans-serif'; g.fillText('GLOBAL ACADEMY', 128, 112);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const pr = add(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5 }), 0, 2.0, -0.53); pr.rotation.y = Math.PI; }
-  avatar.userData = { arms, legs, head, body };
+    const pr = add(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5 }), 0, 0.82, -0.53, torso); pr.rotation.y = Math.PI; pr.castShadow = false; }
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const shoulder = G(torso, s * 0.7, 1.12, 0);
+    add(new THREE.SphereGeometry(0.21, 14, 10), black, 0, 0, 0, shoulder);
+    add(new THREE.CapsuleGeometry(0.19, 0.22, 4, 10), black, 0, -0.2, 0, shoulder);
+    const elbow = G(shoulder, 0, -0.42, 0);
+    add(new THREE.CapsuleGeometry(0.175, 0.2, 4, 10), black, 0, -0.17, 0, elbow);
+    add(new THREE.TorusGeometry(0.15, 0.045, 6, 16), black2, 0, -0.34, 0, elbow).rotation.x = Math.PI / 2;
+    const hand = add(new THREE.SphereGeometry(0.17, 14, 10), skin, 0, -0.47, 0.02, elbow); hand.scale.set(0.9, 1.05, 0.85);
+    arms.push({ shoulder, elbow, s });
+  }
+  const neck = G(torso, 0, 1.4, 0);
+  const head = G(neck, 0, 0.82, 0);
+  add(new THREE.SphereGeometry(1.08, 36, 24), black, 0, 0, -0.08, head).scale.set(1, 1.02, 0.95);
+  add(new THREE.TorusGeometry(0.86, 0.13, 12, 48), black2, 0, -0.04, 0.74, head);
+  add(new THREE.TorusGeometry(0.93, 0.028, 6, 64), gold, 0, -0.04, 0.82, head);
+  const face = add(new THREE.SphereGeometry(0.8, 44, 28), new THREE.MeshStandardMaterial({ map: faceTexture(), roughness: 0.6 }), 0, -0.04, 0.42, head);
+  face.scale.set(1, 0.96, 0.92);
+  add(new THREE.TorusGeometry(1.085, 0.018, 6, 48, Math.PI / 2), black2, 0, 0, -0.08, head).rotation.y = Math.PI / 2;
+  // soft contact shadow under the feet (indoors there is no sun shadow)
+  const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
+  const gr = sg.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(0.55, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128);
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; blob.renderOrder = 1; avatar.add(blob);
+  avatar.userData = { hips, torso, neck, head, legs, arms, cords, blob, HIP, TH, SH };
   avatar.scale.setScalar(1.05);
   avatar.visible = false;
+}
+// ---- procedural locomotion: phase-locked walk / run cycles blended with a breathing idle, by real ground speed
+const anim = { phase: 0, move: 0, run: 0, face: 0, lastPos: new THREE.Vector3(), speed: 0, wave: 0, lean: 0 };
+function animateAvatar(dt, t, waving) {
+  const U = avatar.userData;
+  const v = Math.hypot(player.pos.x - anim.lastPos.x, player.pos.z - anim.lastPos.z) / Math.max(dt, 1e-4);
+  const dirx = player.pos.x - anim.lastPos.x, dirz = player.pos.z - anim.lastPos.z; anim.lastPos.copy(player.pos);
+  anim.speed += (Math.min(v, 40) - anim.speed) * Math.min(1, dt * 10);
+  const sc = avatar.scale.x, sp = anim.speed / sc;                     // speed in the rig's own units
+  const walkV = player.place === 'campus' ? 9 : 4.5, runV = walkV * 2;
+  anim.move += ((sp > 0.4 ? 1 : 0) - anim.move) * Math.min(1, dt * 8);
+  anim.run += ((sp > walkV * 1.45 ? 1 : 0) - anim.run) * Math.min(1, dt * 4);
+  // stride length grows with speed so the feet do not slide
+  const stride = 2.1 + 1.6 * anim.run + sp * 0.05;
+  anim.phase += (sp / stride) * Math.PI * dt * 1.0 + (anim.move < 0.05 ? 0 : 0);
+  const p = anim.phase, m = anim.move, r = anim.run, w = 1 - r;
+  // body faces the direction of travel (smooth turn); when standing it faces the camera direction
+  const target = v > 0.3 ? Math.atan2(dirx, dirz) : (player.third ? anim.face : player.yaw + Math.PI);
+  anim.face = angLerp(anim.face, target, dt * (v > 0.3 ? 9 : 2));
+  avatar.position.set(player.pos.x, 0, player.pos.z); avatar.rotation.y = anim.face;
+    // ---- hips: double-bob per cycle, side sway, slight twist
+  const bob = (w * 0.07 + r * 0.16) * m;
+  U.hips.position.y = U.HIP + bob * Math.cos(2 * p) - (0.05 * w + 0.14 * r) * m + (1 - m) * Math.sin(t * 2.1) * 0.006;
+  U.hips.position.x = (w * 0.05) * m * Math.sin(p) + (1 - m) * Math.sin(t * 0.7) * 0.03;
+  U.hips.rotation.y = (0.14 * w + 0.2 * r) * m * Math.sin(p);
+  U.hips.rotation.z = (0.05 * w) * m * Math.cos(p) + (1 - m) * Math.sin(t * 0.7) * 0.02;
+  // ---- torso: counter-twist, forward lean when running, breathing when idle
+  anim.lean += ((0.06 * w + 0.28 * r) * m - anim.lean) * Math.min(1, dt * 5);
+  U.torso.rotation.y = -U.hips.rotation.y * 1.4;
+  U.torso.rotation.x = anim.lean + (1 - m) * Math.sin(t * 2.1) * 0.015;
+  U.torso.scale.set(1, 1 + (1 - m) * Math.sin(t * 2.1) * 0.012, 1);
+  U.neck.rotation.y = -U.torso.rotation.y * 0.6 + (1 - m) * Math.sin(t * 0.45) * 0.25;
+  U.neck.rotation.x = -anim.lean * 0.7 + bob * Math.cos(2 * p) * 0.3;
+  U.head.rotation.z = (1 - m) * Math.sin(t * 0.9) * 0.04 + m * Math.sin(p) * 0.03;
+  // ---- legs
+  for (const L of U.legs) {
+    const q = p + (L.s > 0 ? Math.PI : 0);
+    const hipA = (0.5 * w + 0.85 * r) * m;                // thigh swing amplitude
+    const swing = Math.cos(q);                            // >0: leg is moving forward (swing phase)
+    const thigh = -hipA * Math.sin(q) - (0.15 * r) * m;
+    const kneeB = (0.95 * w + 1.75 * r) * m;
+    const knee = 0.06 * m + kneeB * Math.pow(Math.max(0, swing), 1.5) * (0.6 + 0.4 * Math.max(0, Math.sin(q + 0.6))) + 0.15 * r * m * Math.max(0, -swing);
+    L.thigh.rotation.x = thigh + (1 - m) * 0.0;
+    L.knee.rotation.x = knee + (1 - m) * (L.s > 0 ? 0.05 + Math.max(0, Math.sin(t * 0.7)) * 0.05 : 0.03);
+    // ankle keeps the sole flat in stance, heel strike in front, toe-off behind
+    const flat = -(thigh + knee);
+    const roll = -m * (0.3 * Math.sin(q) * (Math.sin(q) > 0 ? 1 : 0.7));
+    L.ankle.rotation.x = flat * (0.85 + 0.15 * w) + roll;
+    L.thigh.rotation.z = L.s * (0.03 + 0.03 * r * m);
+  }
+  // ---- arms swing opposite to the legs, elbows bend more when running
+  for (const A of U.arms) {
+    const q = p + (A.s > 0 ? 0 : Math.PI);
+    const amp = (0.45 * w + 0.9 * r) * m;
+    let sx = -amp * Math.sin(q) + (1 - m) * Math.sin(t * 2.1 + A.s) * 0.03;
+    let sz = A.s * (0.16 + 0.06 * r * m) + (1 - m) * A.s * 0.03;
+    let el = -(0.25 + 0.95 * r * m + 0.25 * m * Math.max(0, -Math.sin(q)));
+    if (waving && A.s < 0) { sx = -0.2; sz = -2.55 + Math.sin(t * 7) * 0.25; el = -0.5; }
+    A.shoulder.rotation.x += (sx - A.shoulder.rotation.x) * Math.min(1, dt * 14);
+    A.shoulder.rotation.z += (sz - A.shoulder.rotation.z) * Math.min(1, dt * 10);
+    A.elbow.rotation.x += (el - A.elbow.rotation.x) * Math.min(1, dt * 12);
+  }
+  for (const c of U.cords) c.rotation.x = -anim.lean * 0.8 + m * Math.sin(2 * p) * (0.12 + 0.2 * r);
+  U.blob.scale.setScalar(1 - 0.12 * Math.abs(Math.cos(2 * p)) * r * m);
 }
 // ------------------------------------------------------------------ collisions
 function collide(p) {
@@ -356,7 +538,12 @@ async function go(place, opts = {}) {
   scene.add(root); scene.add(avatar);
   const P = PLACES[place]; player.place = place;
   const s = opts.at || P.start; player.pos.copy(B(s.p[0], s.p[1])); player.yaw = s.yaw ?? 0; player.pitch = -0.05;
-  scene.background = place === 'campus' ? SKY : new THREE.Color(0xe9e4da);
+  anim.lastPos.copy(player.pos); anim.face = player.yaw + Math.PI; anim.speed = 0;
+  scene.background = place === 'campus' ? SKYPHOTO : new THREE.Color(0xe9e4da);
+  scene.backgroundIntensity = place === 'campus' ? 1.0 : 1; scene.backgroundRotation.set(0, 2.2, 0); scene.environmentRotation.set(0, 2.2, 0);
+  scene.environment = place === 'campus' && skyEnv ? skyEnv : envTex;
+  sun.castShadow = place === 'campus';
+  bloom.strength = place === 'campus' ? 0.28 : 0.14; bloom.threshold = place === 'campus' ? 0.92 : 1.15; bloom.radius = 0.5;
   scene.fog = P.fog ? new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]) : null;
   renderer.toneMappingExposure = P.exposure;
   hemi.intensity = place === 'campus' ? 1.0 : 0.45; sun.intensity = place === 'campus' ? 1.5 : 0.25;
@@ -514,8 +701,9 @@ function drawMap() {
 
 // ------------------------------------------------------------------ main loop
 const FRONTCAM = new URLSearchParams(location.search).has('front');
+if (new URLSearchParams(location.search).has('debug')) window.__dbg = { scene, camera, THREE };
 const clock = new THREE.Clock(); const fwd = new THREE.Vector3(), right = new THREE.Vector3(); let walkT = 0;
-const hint = $('#hint');
+const hint = $('#hint'); const perf = { n: 0, t: 0, low: false };
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (player.place) {
@@ -539,13 +727,7 @@ function frame() {
     // avatar + camera
     const eye = PLACES[player.place].eye; walkT += dt * (player.moving ? player.moving * 0.9 : 0);
     const bob = player.moving ? Math.sin(walkT) * 0.06 : 0;
-    avatar.position.set(player.pos.x, Math.abs(bob) * 1.5, player.pos.z); avatar.rotation.y = player.yaw + Math.PI;
-    const U = avatar.userData, sw = player.moving ? Math.sin(walkT) * 0.55 : 0, tnow = clock.elapsedTime;
-    U.legs[0].rotation.x = sw; U.legs[1].rotation.x = -sw; U.arms[0].rotation.x = -sw;
-    const waving = !player.moving && auto && auto.pause > 0;
-    U.arms[1].rotation.x = waving ? 0 : sw; U.arms[1].rotation.z = waving ? 2.6 + Math.sin(tnow * 7) * 0.35 : 0.18;
-    U.head.rotation.z = player.moving ? Math.sin(walkT * 0.5) * 0.05 : Math.sin(tnow * 1.5) * 0.04;
-    U.body.position.y = 1.78 + (player.moving ? 0 : Math.sin(tnow * 2) * 0.015);
+    animateAvatar(dt, clock.elapsedTime, !player.moving && auto && auto.pause > 0);
     avatar.visible = player.third; document.getElementById('cross').style.display = player.third ? 'none' : '';
     if (player.third) {
       const dist = player.place === 'campus' ? 13 : 8, h = player.place === 'campus' ? 7 : 5.5;
@@ -567,10 +749,16 @@ function frame() {
     }
     drawMap();
   }
-  renderer.render(scene, camera);
+  if (player.place === 'campus') {                 // keep the shadow map centred on the player
+    sun.target.position.set(player.pos.x, 0, player.pos.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 420);
+  }
+  composer.render(dt);
+  // adaptive quality: if the device cannot keep ~35 fps, drop the ambient occlusion and render resolution
+  perf.n++; perf.t += dt;
+  if (perf.n === 150) { if (perf.t / perf.n > 1 / 35 && !perf.low) { perf.low = true; if (gtao) gtao.enabled = false; renderer.setPixelRatio(1); composer.setPixelRatio(1); } perf.n = 0; perf.t = 0; }
   requestAnimationFrame(frame);
 }
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 
 // ------------------------------------------------------------------ boot
 (async () => {
