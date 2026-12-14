@@ -57,7 +57,7 @@ echo "==> 4/6 Admin login and port"
 ENV=$SITE/server/.env
 if ! grep -qs '^ADMIN_PASS_HASH=' "$ENV"; then (cd "$SITE" && "$NODE" server/setup-admin.js); fi
 grep -qs '^ADMIN_PASS_HASH=' "$ENV" || { echo "Admin login was not saved. Run this script again."; exit 1; }
-in_use() { ss -ltnH "( sport = :$1 )" | grep -q .; }
+in_use() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 PORT=$(sed -n 's/^PORT=//p' "$ENV" | tail -1)
 if [ -z "$PORT" ] || { in_use "$PORT" && ! systemctl is-active -q ilma-api; }; then
   PORT=3077; while in_use "$PORT"; do PORT=$((PORT + 1)); done
