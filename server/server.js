@@ -113,7 +113,7 @@ const server = http.createServer(async (req, res) => {
     const p = url.pathname.replace(/^.*?\/api\//, "/api/").replace(/\/+$/, "");
     const ip = ipOf(req);
 
-    if (req.method === "GET" && p === "/api/health") return send(res, 200, { ok: true });
+    if (req.method === "GET" && p === "/api/health") return send(res, 200, { ok: true, service: "ilma" });
     if (req.method === "GET" && p === "/api/public") return send(res, 200, publicView());
 
     // donor submits a gift after paying by UPI

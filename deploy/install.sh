@@ -32,6 +32,8 @@ if [ -n "$DOMAIN" ] && ! [[ "$DOMAIN" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]]; then echo 
 echo "==> 1/6 Code in $SITE"
 mkdir -p "$BASE"
 if [ -d "$SITE/.git" ]; then git -C "$SITE" pull -q --ff-only; else git clone -q "$REPO" "$SITE"; fi
+# continue with the freshly downloaded copy of this script
+if [ -z "${ILMA_FRESH:-}" ]; then ILMA_FRESH=1 exec bash "$SITE/deploy/install.sh" "$@"; fi
 
 echo "==> 2/6 Private Node.js $NODE_VER in $NODEDIR (system Node.js is not touched)"
 case "$(uname -m)" in
@@ -73,7 +75,7 @@ sed "s#__NODE__#$NODE#" "$SITE/deploy/ilma-api.service" > /etc/systemd/system/il
 systemctl daemon-reload
 systemctl enable -q ilma-api
 systemctl restart ilma-api
-ok=""; for _ in 1 2 3 4 5 6 7 8 9 10; do curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && { ok=1; break; }; sleep 1; done
+ok=""; for _ in 1 2 3 4 5 6 7 8 9 10; do curl -fsS "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep -q '"service":"ilma"' && { ok=1; break; }; sleep 1; done
 [ -n "$ok" ] || { echo "The API did not start. Last log lines:"; journalctl -u ilma-api -n 20 --no-pager; exit 1; }
 echo "    API is running"
 
