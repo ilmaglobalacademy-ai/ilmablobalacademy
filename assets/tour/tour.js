@@ -144,11 +144,11 @@ const PLACES = {
   campus: {
     url: 'assets/tour/campus.glb', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
     start: { p: [100, -276], yaw: 0 },
-    bounds: [-156, 356, -280, 90],
+    bounds: [-80, 308, -280, 90],
     boxes: [
       [-0.5, 200.5, -2, 58],                                   // main building
-      [-133.2, -53.8, -46.2, 9.2], [-139.2, -58.8, -129.2, -76.8], [-143.2, -62.8, -211.2, -158.8],   // library, science, medical
-      [253.8, 333.2, -46.2, 9.2], [256.8, 339.2, -249.2, -198.8],                                    // digital, dining
+      [-79.2, -48.8, -41.2, 9.2], [-79.2, -48.8, -126.2, -78.8], [-79.2, -48.8, -211.2, -163.8],   // library, science, medical
+      [250.8, 305.2, -41.2, 9.2], [250.8, 305.2, -253.2, -205.8],                                    // digital, dining
       [-8, 16, -192, -86], [184, 208, -192, -86],              // grandstands
       [8, 66, -54.4, -23.6], [134, 192, -54.4, -23.6],         // garden beds
       [16, 90, -73.2, -70.8], [110, 184, -73.2, -70.8],        // field hedge
@@ -156,9 +156,9 @@ const PLACES = {
       [3.2, 8.2, -5, -0.4], [19.8, 24.8, -5, -0.4], [175.2, 180.2, -5, -0.4], [191.8, 196.8, -5, -0.4],   // wing entrance planters
     ],
     circles: [[100, -20, 7.2]],
-    labels: [['Main Building', 100, 28], ['Wing B', 14, -12], ['Library', -93, -18], ['Science', -99, -103], ['Medical', -103, -185], ['Digital', 293, -18], ['Dining', 298, -224], ['Field', 100, -140]],
-    portals: [{ at: [100, -10], r: 9, to: 'mosque', text: 'Enter the main building (mosque under the dome)' },
-      { at: [14, -7], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B' }],
+    labels: [['Main Building', 100, 28], ['Wing B', 14, -12], ['Library', -64, -16], ['Science', -64, -102], ['Medical', -64, -187], ['Digital', 278, -16], ['Dining', 278, -229], ['Field', 100, -140]],
+    portals: [{ at: [100, -10], r: 9, to: 'mosque', text: 'Enter the main building (mosque under the dome)', door: { c: [100, 0.2], w: 12, h: 5.8, n: [0, -1], z0: 0.1, kind: 'swing' } },
+      { at: [14, -7], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [14, -0.05], w: 6.4, h: 4.45, n: [0, -1], z0: 0.62, kind: 'swing' } }],
   },
   classroom: {
     url: 'assets/tour/classroom.glb', eye: 5.2, fog: null, exposure: 0.9, envI: 0.6,
@@ -237,11 +237,11 @@ const PLACES = {
     labels: [["Founder", 6.5, 23], ['Teachers', 6.5, 37], ['B-101', 6.5, 51.75], ['B-102', 6.5, 67.25], ['B-103', 6.5, 82.75]],
     portals: [
       { at: [0, 1.6], r: 3.0, to: 'campus', text: 'Go back out to the campus', back: true },
-      { at: [8.4, 23], r: 3.0, to: 'owner', text: "Enter the Founder & Chairman's Office" },
-      { at: [8.4, 37], r: 3.0, to: 'teachers', text: "Enter the Teachers' Office" },
-      { at: [8.4, 51.75], r: 3.0, to: 'classroom', text: 'Enter Classroom B-101' },
-      { at: [8.4, 67.25], r: 3.0, to: 'classroom', text: 'Enter Classroom B-102' },
-      { at: [8.4, 82.75], r: 3.0, to: 'classroom', text: 'Enter Classroom B-103' },
+      { at: [8.4, 23], r: 3.0, to: 'owner', text: "Enter the Founder & Chairman's Office" , door: { c: [9.38, 23], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [8.4, 37], r: 3.0, to: 'teachers', text: "Enter the Teachers' Office" , door: { c: [9.38, 37], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [8.4, 51.75], r: 3.0, to: 'classroom', text: 'Enter Classroom B-101' , door: { c: [9.38, 51.75], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [8.4, 67.25], r: 3.0, to: 'classroom', text: 'Enter Classroom B-102' , door: { c: [9.38, 67.25], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [8.4, 82.75], r: 3.0, to: 'classroom', text: 'Enter Classroom B-103' , door: { c: [9.38, 82.75], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
     ],
   },
 };
@@ -270,9 +270,9 @@ const TOUR = {
     { p: [100, -250] },
     { p: [100, -226], look: [100, -140, 4], t: 'Sports Ground', d: 'A full football ground with shaded grandstands on both sides.' },
     { p: [-36, -226] },
-    { p: [-36, -185], look: [-103, -185, 12], t: 'Medical Centre', d: 'Health care and first aid for every student.' },
-    { p: [-36, -103], look: [-99, -103, 12], t: 'Science Laboratories', d: 'Physics, chemistry and biology labs for hands-on learning.' },
-    { p: [-36, -20], look: [-93, -18, 12], t: 'Library', d: 'A large library and reading halls.' },
+    { p: [-36, -185], look: [-64, -187, 12], t: 'Medical Centre', d: 'Health care and first aid for every student.' },
+    { p: [-36, -103], look: [-64, -102, 12], t: 'Science Laboratories', d: 'Physics, chemistry and biology labs for hands-on learning.' },
+    { p: [-36, -20], look: [-64, -16, 12], t: 'Library', d: 'A large library and reading halls.' },
     { p: [-20, -64] },
     { p: [100, -64], look: [100, 10, 30], t: 'Main Building', d: 'The main academic building with its central dome, the ILMA GLOBAL ACADEMY sign, and the "Knowledge · Faith · Excellence" and "Building a Better Generation" banners.' },
     { p: [100, -50] },
@@ -383,8 +383,8 @@ function faceTexture() {
   const black = M({ color: 0x1c1d22, roughness: 0.85 }), black2 = M({ color: 0x2a2c33, roughness: 0.8 }), pants = M({ color: 0x2b2f38, roughness: 0.8 });
   const skin = M({ color: 0xf7d6b8, roughness: 0.55 }), gold = M({ color: 0xe8c27a, roughness: 0.25, metalness: 0.9 });
   const white = M({ color: 0xf6f6f2, roughness: 0.45 }), sole = M({ color: 0xd9d4c8, roughness: 0.9 });
-  const logoTex = new THREE.TextureLoader().load('assets/emblem.png'); logoTex.colorSpace = THREE.SRGBColorSpace;
-  const logo = new THREE.MeshStandardMaterial({ map: logoTex, roughness: 0.5, transparent: true, emissive: 0x222222, emissiveMap: logoTex });
+  const logoTex = new THREE.TextureLoader().load('assets/tour/tex/chest_emblem.png'); logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.anisotropy = 8;
+  const logo = new THREE.MeshStandardMaterial({ map: logoTex, roughness: 0.45, metalness: 0.15, transparent: true, alphaTest: 0.35, emissive: 0xffffff, emissiveMap: logoTex, emissiveIntensity: 0.18, polygonOffset: true, polygonOffsetFactor: -2 });
   const G = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
   const add = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   const HIP = 1.27, TH = 0.5, SH = 0.5;
@@ -406,8 +406,9 @@ function faceTexture() {
   const body = add(new THREE.CapsuleGeometry(0.62, 0.7, 8, 22), black, 0, 0.6, 0, torso); body.scale.set(1.08, 1, 0.82);
   add(new THREE.CylinderGeometry(0.69, 0.69, 0.18, 26), black2, 0, 0.02, 0, torso).scale.set(1, 1, 0.82);
   const pocket = add(new THREE.BoxGeometry(0.72, 0.28, 0.06), black2, 0, 0.3, 0.5, torso); pocket.rotation.x = -0.12;
-  const badge = add(new THREE.CircleGeometry(0.26, 32), logo, 0, 0.8, 0.535, torso); badge.rotation.x = -0.08; badge.castShadow = false;
-  add(new THREE.TorusGeometry(0.27, 0.03, 8, 32), gold, 0, 0.8, 0.535, torso).rotation.x = -0.08;
+  // chest emblem: the real ILMA crest (dome + crescent + globe + open book) at its true 512x352 proportion, bent to follow the hoodie
+  const bg = new THREE.PlaneGeometry(0.78, 0.78 * 352 / 512, 16, 1); { const pa = bg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i); pa.setZ(i, -x * x * 0.6); } bg.computeVertexNormals(); }
+  const badge = add(bg, logo, 0, 0.78, 0.528, torso); badge.rotation.x = -0.1; badge.castShadow = false;
   const cords = [];
   for (const s of [-1, 1]) {
     const c = G(torso, s * 0.13, 1.42, 0.5); cords.push(c);
@@ -505,6 +506,7 @@ function animateAvatar(dt, t, waving) {
     let sz = A.s * (0.16 + 0.06 * r * m) + (1 - m) * A.s * 0.03;
     let el = -(0.25 + 0.95 * r * m + 0.25 * m * Math.max(0, -Math.sin(q)));
     if (waving && A.s < 0) { sx = -0.2; sz = -2.55 + Math.sin(t * 7) * 0.25; el = -0.5; }
+    if (reach > 0 && A.s > 0) { sx = sx * (1 - reach) - 1.35 * reach; sz = sz * (1 - reach) + 0.05 * reach; el = el * (1 - reach) - 0.25 * reach; }
     A.shoulder.rotation.x += (sx - A.shoulder.rotation.x) * Math.min(1, dt * 14);
     A.shoulder.rotation.z += (sz - A.shoulder.rotation.z) * Math.min(1, dt * 10);
     A.elbow.rotation.x += (el - A.elbow.rotation.x) * Math.min(1, dt * 12);
@@ -552,7 +554,7 @@ async function go(place, opts = {}) {
   renderer.toneMappingExposure = P.exposure;
   hemi.intensity = place === 'campus' ? 1.0 : 0.45; sun.intensity = place === 'campus' ? 1.5 : 0.25;
   $('#bPlace').value = place;
-  drawMapBase(); fade.style.opacity = 0;
+  buildDoors(place); drawMapBase(); fade.style.opacity = 0;
   if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
   if (place === 'campus') load('mosque').catch(() => {});
   for (const pt of P.portals) if (pt.to !== 'campus') load(pt.to).catch(() => {});
@@ -629,10 +631,104 @@ $('#bView').onclick = toggleView;
 $('#bAuto').onclick = () => (auto ? stopAuto() : startAuto());
 $('#bPlace').onchange = (e) => { stopAuto(); const to = e.target.value; if (to !== player.place) go(to, to === 'campus' && player.place !== 'campus' ? arriveAt('campus') : {}); e.target.blur(); };
 
-// ------------------------------------------------------------------ portals
+// ------------------------------------------------------------------ portals + animated doors
 let nearPortal = null; const act = $('#act');
 act.onclick = () => nearPortal && usePortal(nearPortal);
-function usePortal(pt) { stopAuto(); go(pt.to, arriveAt(pt.to, player.place)); }
+// Doors are built at runtime over each doorway: glass leaves in gold/bronze frames with long pull handles.
+// Walk up -> the character reaches for the handle -> the leaves swing (or slide) open -> warm light spills
+// out of the doorway -> the character walks through and the next place loads.
+const DOORMAT = {
+  glass: new THREE.MeshPhysicalMaterial({ color: 0xcfe3e6, roughness: 0.04, metalness: 0, transmission: 0.0, transparent: true, opacity: 0.32, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false }),
+  frame: new THREE.MeshStandardMaterial({ color: 0x2b2420, roughness: 0.35, metalness: 0.8 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xe0b45e, roughness: 0.22, metalness: 1.0 }),
+  frost: new THREE.MeshStandardMaterial({ color: 0xf3f1ea, roughness: 0.6, transparent: true, opacity: 0.85 }),
+  glow: new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0, depthWrite: false, fog: false }),
+};
+let doors = [];
+function buildDoors(place) {
+  for (const d of doors) scene.remove(d.root);
+  doors = [];
+  const P = PLACES[place];
+  for (const pt of P.portals) {
+    const sp = pt.door || (place !== 'campus' ? { c: [pt.at[0], P.bounds[2] - 0.08], w: 5.2, h: 7.6, n: [0, 1], kind: 'swing' } : null);
+    if (!sp) continue;
+    const root = new THREE.Group(); const z0 = sp.z0 ?? 0;
+    root.position.copy(B(sp.c[0], sp.c[1])); root.position.y = z0;
+    root.rotation.y = Math.atan2(sp.n[0], -sp.n[1]);          // local +z points out towards the player
+    const nl = sp.w >= 9 ? 4 : 2, lw = sp.w / nl, leaves = [];
+    for (let i = 0; i < nl; i++) {
+      const left = i < nl / 2, hingeX = -sp.w / 2 + (left ? i : i + 1) * lw;
+      const pivot = new THREE.Group(); pivot.position.set(hingeX, 0, 0.06); root.add(pivot);
+      const sgn = left ? 1 : -1;                               // leaf extends from the hinge towards the centre
+      const leaf = new THREE.Group(); pivot.add(leaf);
+      const fr = 0.16, mk = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); leaf.add(o); return o; };
+      const cx = sgn * lw / 2;
+      mk(new THREE.BoxGeometry(lw - 0.04, sp.h - 0.04, 0.05), DOORMAT.glass, cx, sp.h / 2, 0);
+      mk(new THREE.BoxGeometry(fr, sp.h, 0.14), DOORMAT.frame, sgn * fr / 2, sp.h / 2, 0);
+      mk(new THREE.BoxGeometry(fr, sp.h, 0.14), DOORMAT.frame, sgn * (lw - fr / 2), sp.h / 2, 0);
+      mk(new THREE.BoxGeometry(lw, fr, 0.14), DOORMAT.frame, cx, fr / 2, 0);
+      mk(new THREE.BoxGeometry(lw, fr, 0.14), DOORMAT.frame, cx, sp.h - fr / 2, 0);
+      mk(new THREE.BoxGeometry(lw - 0.3, sp.h * 0.07, 0.06), DOORMAT.frost, cx, sp.h * 0.47, 0.01);   // frosted privacy band
+      // long gold pull handle near the meeting edge (both faces)
+      const hx = sgn * (lw - 0.42);
+      for (const zz of [0.2, -0.2]) {
+        mk(new THREE.CylinderGeometry(0.05, 0.05, sp.h * 0.42, 10), DOORMAT.gold, hx, sp.h * 0.5, zz);
+        for (const yy of [sp.h * 0.31, sp.h * 0.69]) mk(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 8), DOORMAT.gold, hx, yy, zz / 2).rotation.x = Math.PI / 2;
+      }
+      leaves.push({ pivot, left, sgn, lw, base: hingeX });
+    }
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(sp.w, sp.h), DOORMAT.glow.clone()); glow.position.set(0, sp.h / 2, -0.12); root.add(glow);
+    const light = new THREE.PointLight(0xffd29a, 0, 14, 2); light.position.set(0, sp.h * 0.6, 1.2); root.add(light);
+    scene.add(root);
+    doors.push({ pt, sp, root, leaves, glow, light, open: 0, target: 0, pull: place === 'campus' });
+  }
+}
+function updateDoors(dt) {
+  for (const d of doors) {
+    const near = Math.hypot(player.pos.x - B(d.pt.at[0], d.pt.at[1]).x, player.pos.z - B(d.pt.at[0], d.pt.at[1]).z) < d.pt.r * 0.75;
+    if (!entering) d.target = 0; void near;
+    const k = d.target > d.open ? 2.4 : 3.2;                  // ease towards the target
+    d.open += (d.target - d.open) * Math.min(1, dt * k);
+    const e = d.open;
+    for (const L of d.leaves) {
+      if (d.sp.kind === 'slide') { L.pivot.position.x = L.base + (L.left ? -1 : 1) * L.lw * e * 0.95; L.pivot.position.z = 0.06 + 0.12 * Math.min(1, e * 4); }
+      else L.pivot.rotation.y = L.sgn * (d.pull ? -1 : 1) * e * 1.75;   // campus: pull towards you; interiors: push away
+    }
+    d.glow.material.opacity = d.sp.kind === 'slide' ? 0 : Math.min(1, e * 1.4) * 0.85;
+    d.light.intensity = e * 6;
+  }
+}
+let entering = null, reach = 0;
+async function usePortal(pt) {
+  if (entering) return;
+  stopAuto();
+  const d = doors.find((q) => q.pt === pt);
+  if (!d) { go(pt.to, arriveAt(pt.to, player.place)); return; }
+  entering = pt;
+  // face the door and reach for the handle
+  const tgt = B(d.sp.c[0], d.sp.c[1]);
+  const yaw = Math.atan2(-(tgt.x - player.pos.x), -(tgt.z - player.pos.z));
+  const t0 = performance.now();
+  await new Promise((res) => {
+    const step = () => {
+      const t = (performance.now() - t0) / 1000;
+      player.yaw = angLerp(player.yaw, yaw, 0.18);
+      reach = Math.min(1, t * 3) * (t < 1.0 ? 1 : Math.max(0, 1 - (t - 1.0) * 3));
+      if (t > 0.35) d.target = 1;
+      // walk through once the doors are open
+      if (t > 1.05) {
+        const dx = tgt.x - player.pos.x, dz = tgt.z - player.pos.z, dl = Math.hypot(dx, dz);
+        if (dl > 0.3) { player.pos.x += dx / dl * 0.12; player.pos.z += dz / dl * 0.12; player.moving = 4; }
+      }
+      if (t > 1.9) { res(); return; }
+      requestAnimationFrame(step);
+    };
+    step();
+  });
+  reach = 0;
+  await go(pt.to, arriveAt(pt.to, player.place));
+  entering = null;
+}
 
 // ------------------------------------------------------------------ guided tour
 function startAuto() {
@@ -712,6 +808,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (player.place) {
     if (auto) runAuto(dt);
+    else if (entering) { /* scripted walk through the door */ }
     else {
       let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
       let mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
@@ -727,6 +824,8 @@ function frame() {
     // portals
     nearPortal = null;
     for (const pt of PLACES[player.place].portals) if (Math.hypot(player.pos.x - pt.at[0], -player.pos.z - pt.at[1]) < pt.r) nearPortal = pt;
+    updateDoors(dt);
+    if (entering) { nearPortal = null; }
     if (nearPortal && !auto) { act.style.display = 'inline-flex'; act.textContent = (isTouch ? '' : 'E · ') + nearPortal.text; } else act.style.display = 'none';
     // avatar + camera
     const eye = PLACES[player.place].eye; walkT += dt * (player.moving ? player.moving * 0.9 : 0);
