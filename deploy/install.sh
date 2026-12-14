@@ -81,6 +81,15 @@ ok=""; for _ in 1 2 3 4 5 6 7 8 9 10; do is_ilma "$PORT" && { ok=1; break; }; sl
 echo "    API is running"
 
 echo "==> 6/6 nginx"
+if ! command -v nginx >/dev/null 2>&1 || [ ! -d /etc/nginx ]; then
+  echo "nginx is not installed here, so the web server was NOT changed."
+  echo "The ILMA API is running (127.0.0.1:$PORT). Your web server must forward to it."
+  echo "Programs serving the website ports 80/443:"
+  ss -ltnp 2>/dev/null | grep -E ':(80|443) ' || echo "  (none found)"
+  command -v docker >/dev/null 2>&1 && { echo "Docker containers:"; docker ps --format '  {{.Names}}  {{.Image}}  {{.Ports}}' 2>/dev/null || true; }
+  echo "Send this output to get the matching setup steps."
+  exit 0
+fi
 if [ -n "$DOMAIN" ]; then
   if [ -d /etc/nginx/sites-available ]; then CONF=/etc/nginx/sites-available/ilma-academy.conf; LINK=/etc/nginx/sites-enabled/ilma-academy.conf
   else CONF=/etc/nginx/conf.d/ilma-academy.conf; LINK=""; fi
