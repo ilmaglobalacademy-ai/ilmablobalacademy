@@ -47,7 +47,7 @@ principled('Letter_Cream', (0.98, 0.95, 0.86), 0.35, emit=(1.0, 0.95, 0.85), est
 principled('Letter_Gold', (1.0, 0.75, 0.32), 0.2, 1.0, emit=(1.0, 0.72, 0.3), estr=0.8)
 principled('Light_Strip', (1.0, 0.93, 0.8), 0.3, emit=(1.0, 0.84, 0.58), estr=9.0)
 principled('Mullion_Dark', (0.6, 0.42, 0.15), 0.3, 1.0)
-principled('Glass_Rail', (0.75, 0.88, 0.95), 0.05, alpha=0.18)
+principled('Glass_Rail', (0.10, 0.38, 0.24), 0.05, alpha=0.42)
 principled('Solar_Panel', (0.02, 0.04, 0.12), 0.12, 0.6)
 principled('Steel_Grey', (0.4, 0.42, 0.45), 0.4, 0.8)
 principled('Flood_Light', (1, 1, 1), 0.3, emit=(1.0, 0.97, 0.9), estr=60.0)
@@ -72,7 +72,7 @@ def image_mat(name, path, estr=1.2):
 
 TEX = os.path.join(HERE, 'tex')
 ZS = float(os.environ.get('ILMA_ZS', '0.62'))
-ROOMS = [] if os.environ.get('ILMA_ROOMS') == '0' else ['Room_class', 'Room_library', 'Room_office', 'Room_lounge']; ROOMC = [0]
+ROOMS = [] if os.environ.get('ILMA_ROOMS', '0') == '0' else ['Room_class', 'Room_library', 'Room_office', 'Room_lounge']; ROOMC = [0]
 ROOM_PICK = ['Room_class', 'Room_class', 'Room_library', 'Room_class', 'Room_office', 'Room_class', 'Room_lounge'] if ROOMS else []
 for _rk in ROOMS:
     image_mat(_rk, os.path.join(TEX, 'room_' + _rk[5:] + '.png'), 1.5 if _rk == 'Room_class' else 3.2); image_mat(_rk + '_Dim', os.path.join(TEX, 'room_' + _rk[5:] + '.png'), 1.0 if _rk == 'Room_class' else 2.0)
@@ -458,6 +458,15 @@ def wing(a, b, n):
                 z0 = f * 12 + (0.5 if f else 1.0); z1 = (f + 1) * 12 - 0.5; k += 1
                 window('WINDOW_MAIN', 'y', g1 if sgn < 0 else g0, sgn, x0 + 0.3, x1 - 0.3, z0 + 0.3, z1 - 0.2,
                        'Interior_Warm' if (k * 7) % 3 else 'Interior_Warm_Dim', nm=1, sill=False)
+                if f >= 1 and sgn < 0:
+                    with part('BALCONY_FURNITURE', 'BALCONY_SET'):
+                        mx = (x0 + x1) / 2; fz = f * 12 + 0.5; yb = (s0 + g0) / 2 + 1.0
+                        lathe('Mullion_Dark', [(0, 0.9), (0.12, 0.9), (0.12, 0.12), (2.3, 0.12), (2.3, 1.1), (2.45, 1.1)], (mx, yb, fz), 16)
+                        for dx in (-1.7, 1.7):
+                            box('Mullion_Dark', mx + dx - 0.5, mx + dx + 0.5, yb - 0.5, yb + 0.5, fz + 1.4, 0.2)
+                            box('Mullion_Dark', mx + dx - 0.5, mx + dx + 0.5, yb + 0.4, yb + 0.55, fz + 1.4, 1.6)
+                            for (lx, ly) in [(-0.4, -0.4), (0.4, -0.4), (-0.4, 0.4), (0.4, 0.4)]: box('Mullion_Dark', mx + dx + lx - 0.05, mx + dx + lx + 0.05, yb + ly - 0.05, yb + ly + 0.05, fz, 1.4)
+                        box('Shrub', x1 - 1.0, x1 - 0.3, s0 + 0.4, s0 + 1.1, fz, 0.9) if (int(x0) + f) % 2 else None
                 if f >= 1:
                     with part('RAILINGS_ALL', 'RAILING_MAIN'):
                         box('Glass_Rail', x0, x1, r0, r1, f * 12 + 0.5, 3.2)
@@ -589,7 +598,7 @@ def dome_set(cx, cy, z0, rd, drum_h, nwin, ribs, rail):
     lathe('Stone_White', [(0, rd + 1.0), (1.0, rd + 1.0), (1.0, rd), (drum_h, rd), (drum_h, rd + 1.0), (drum_h + 1.2, rd + 1.0)], (cx, cy, z0), 64)
     lathe('Gold_Trim', [(0, rd + 1.06), (0.35, rd + 1.06)], (cx, cy, z0 + drum_h + 0.5), 64)
     lathe('Light_Strip', [(0, rd + 1.04), (0.15, rd + 1.04)], (cx, cy, z0 + 1.05), 64)
-    ww = min(2 * rd * math.sin(math.radians(180.0 / nwin)) * 0.5, 3.2); hh = drum_h - 2.6
+    ww = min(2 * rd * math.sin(math.radians(180.0 / nwin)) * 0.74, 4.0); hh = drum_h - 2.2
     wpts = [(-ww / 2, 0), (ww / 2, 0)] + [((ww / 2) * math.cos(math.radians(a)), hh - ww / 2 + (ww / 2) * math.sin(math.radians(a))) for a in range(0, 181, 15)]
     for k in range(nwin):
       with part('WINDOWS_ALL', 'WINDOW_' + tag):
@@ -651,8 +660,8 @@ def dome_set(cx, cy, z0, rd, drum_h, nwin, ribs, rail):
     set_group(*prev)
 
 set_group('Main Building', 'Dome Central'); dome_set(100, 28, 63.4, 16.0, 9.0, 24, 36, False)
-set_group('Main Building', 'Dome West'); dome_set(14, 28, 67.9, 8.0, 4.0, 10, 24, True)
-set_group('Main Building', 'Dome East'); dome_set(186, 28, 67.9, 8.0, 4.0, 10, 24, True)
+set_group('Main Building', 'Dome West'); dome_set(14, 17, 67.9, 8.0, 4.0, 10, 24, True)
+set_group('Main Building', 'Dome East'); dome_set(186, 17, 67.9, 8.0, 4.0, 10, 24, True)
 
 # ---- roof equipment
 def solar(x0, x1, y0, y1, z):
@@ -672,12 +681,12 @@ def solar(x0, x1, y0, y1, z):
 set_group('Main Building', 'Roof Solar Arrays')
 for a, b in [(33.6, 46.6), (48.0, 60.6), (139.4, 152.0), (153.4, 166.4)]: solar(a, b, 13, 46, 61.6)
 solar(76, 83, 44.5, 53.5, 63.4); solar(117, 124, 44.5, 53.5, 63.4)
-solar(2, 26, 41, 55, 67.6); solar(174, 198, 41, 55, 67.6)
+solar(2, 26, 33, 55, 67.6); solar(174, 198, 33, 55, 67.6)
 set_group('Main Building', 'Roof Stair Kiosks')
 for x in ():
     box('Stone_White', x - 4, x + 4, 49, 54, 61.6, 6); box('Gold_Trim', x - 4.3, x + 4.3, 48.7, 54.3, 67.6, 0.5)
 set_group('Main Building', 'Roof Floodlights')
-FLOODS = [(3, 3), (25, 3), (175, 3), (197, 3), (3, 53), (197, 53)]
+FLOODS = [(3, 53), (25, 53), (175, 53), (197, 53)]
 for (x, y) in FLOODS:
     box('Steel_Grey', x - 0.2, x + 0.2, y - 0.2, y + 0.2, 67.6, 12)
     box('Flood_Light', x - 1.8, x + 1.8, y - 0.4, y + 0.4, 79.6, 2.2)
@@ -763,8 +772,8 @@ for x in [6, 22, 34, 44, 58, 64, 80, 92, 100, 108, 120, 136, 142, 156, 166, 178,
     light('SPOT', (x, -7, 0.6), 1600, (1.0, 0.70, 0.38), 0.5, (math.radians(-72), 0, 0), math.radians(70))
 # dome glow
 light('POINT', (100, 28, 68.0), 450, (1.0, 0.72, 0.4), 3)
-light('POINT', (14, 28, 71), 300, (1.0, 0.72, 0.4), 2)
-light('POINT', (186, 28, 71), 300, (1.0, 0.72, 0.4), 2)
+light('POINT', (14, 17, 71), 300, (1.0, 0.72, 0.4), 2)
+light('POINT', (186, 17, 71), 300, (1.0, 0.72, 0.4), 2)
 # rooftop floodlights
 for (x, y) in FLOODS:
     light('SPOT', (x, y - 1, 80.5), 6000, (1.0, 0.97, 0.9), 0.5, (math.radians(55), 0, 0), math.radians(60))

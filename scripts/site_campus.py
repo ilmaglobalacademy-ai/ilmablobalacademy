@@ -147,7 +147,6 @@ set_group('Boundary & Gate', 'Gate Plaza')
 box('Paving_Light', 82, 118, -282, -232, -0.05, 0.1)
 ring('Paving', 100, -255, 0.07, 0, 16)
 ring('Gold_Trim', 100, -255, 0.09, 15.4, 16)
-ground_image('Medallion', 90, 110, -265, -245, 0.11)
 set_group('Landscape', 'Walkway Lawns')
 for x0, x1 in [(-35, -20), (220, 235)]:
     for y0 in range(-225, -50, 35): box('Lawn', x0 + 2, x1 - 2, y0, y0 + 26, 0, 0.6)
@@ -534,7 +533,7 @@ def free(x, y):
     if -6 < x < 206 and -192 < y < -86 and not (16 < x < 184): return False
     return True
 n = 0
-while n < 250:
+while n < int(os.environ.get('ILMA_PEOPLE', '0')):
     zone = random.random()
     if zone < 0.55: x, y = random.uniform(2, 198), random.choice([random.uniform(-34, -15), random.uniform(-69, -57), random.uniform(-14, -2)])
     elif zone < 0.75: x, y = random.choice([random.uniform(-32, 12), random.uniform(188, 232), random.uniform(20, 180)]), random.uniform(-228, -48)
