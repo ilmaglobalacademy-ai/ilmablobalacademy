@@ -162,7 +162,16 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true }, { "Set-Cookie": `ilma_admin=; Max-Age=0; ${cookieFlags(req)}` });
       }
       if (req.method === "GET" && p === "/api/admin/me") return send(res, 200, { user: ADMIN_USER });
-      if (req.method === "GET" && p === "/api/admin/analytics") return send(res, 200, analytics.report(+url.searchParams.get("days") || 7));
+      if (req.method === "GET" && p.startsWith("/api/admin/analytics")) {
+        const q = Object.fromEntries(url.searchParams);
+        if (p === "/api/admin/analytics") return send(res, 200, analytics.report(q));
+        if (p === "/api/admin/analytics/live") return send(res, 200, analytics.live());
+        if (p === "/api/admin/analytics/visitor") { const v = analytics.visitor(String(q.v || "")); return v ? send(res, 200, v) : send(res, 404, { error: "Visitor not found." }); }
+        if (p === "/api/admin/analytics/export") {
+          res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="ilma-visits-${new Date().toISOString().slice(0, 10)}.csv"`, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+          return res.end(analytics.csv(q));
+        }
+      }
       if (req.method === "GET" && p === "/api/admin/donations") return send(res, 200, { rows, public: publicView(), base: { raised: BASE_RAISED, donors: BASE_DONORS } });
       if (req.method === "POST" && p === "/api/admin/donations") {
         const b = await readBody(req);

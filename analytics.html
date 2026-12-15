@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics · ILMA Global Academy</title>
+<meta name="claude:search" content="Private analytics dashboard for a school website. Live visitors, visitors by IP, time on each page, scroll depth, countries, traffic sources, devices, hourly heatmap, donation funnel, click events and per-visitor journeys. Royal navy and gold design.">
+<meta name="description" content="Private website analytics for ILMA Global Academy.">
+<meta property="og:title" content="Analytics · ILMA Global Academy">
+<meta property="og:description" content="Private website analytics for ILMA Global Academy.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:type" content="website">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#081738">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css?v=20261215b">
+</head>
+<body data-page="analytics">
+<div class="ambient"></div><canvas id="stars" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2z M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></symbol>
+  <symbol id="i-steth" viewBox="0 0 24 24"><path d="M5 3H4v6a5 5 0 0 0 10 0V3h-1 M9 14v1a6 6 0 0 0 12 0v-3"/><circle cx="21" cy="10" r="2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="7"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3A5.2 5.2 0 0 1 12 6.4a5.2 5.2 0 0 1 9.6 5.3C19.5 16.4 12 21 12 21z"/></symbol>
+  <symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 22V12M12 12C12 7 8.5 4 3 4c0 5.5 3.5 8 9 8zM12 14c0-4.5 3-7.5 9-7.5 0 4.5-3 7.5-9 7.5z"/></symbol>
+  <symbol id="i-brick" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.3h18M3 14.7h18M9 4v5.3M15 9.3v5.4M9 14.7V20"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5z M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5 M22 9v6"/></symbol>
+  <symbol id="i-build" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M12 2v3"/></symbol>
+  <symbol id="i-mosque" viewBox="0 0 24 24"><path d="M3 21h18M5 21v-7h14v7M7 14c0-4 5-5 5-8 0 3 5 4 5 8M12 3V1.5M10 21v-3a2 2 0 0 1 4 0v3M2 21V9M22 21V9M1.5 9h1M21.5 9h1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.5-4.5M8 11h6M11 8v6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M2 16l20-8-8 14-2-6z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M22 20a6 6 0 0 0-4-5.6"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.3 21.5h11.4a2 2 0 0 0 1.8-3L14 9V3M7 15h10"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+</svg>
+<div class="topbar"><div class="wrap">
+  <span>Building a Brighter Future Together</span>
+  <nav aria-label="Social" id="topSocial">
+    <a data-soc="youtube" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15V9l5.8 3z"/></svg></a>
+    <a data-soc="instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></a>
+    <a data-soc="facebook" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8.5V6.8c0-.8.5-1 .9-1H17V2.1L14 2c-3.3 0-4 2.5-4 4.1v2.4H8V12h2v10h4V12h2.7l.4-3.5z"/></svg></a>
+    <a data-soc="whatsapp" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2s-1 .3-3.4-.7a11.7 11.7 0 0 1-4.6-4.1 5.2 5.2 0 0 1-1.1-2.8 3 3 0 0 1 1-2.2 1 1 0 0 1 .7-.3h.5c.2 0 .4 0 .6.5l.9 2.1a.6.6 0 0 1 0 .5l-.3.5-.5.5c-.1.2-.3.3-.1.6a8 8 0 0 0 1.5 1.9 7.3 7.3 0 0 0 2.2 1.3c.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.4.2.5.3a2.1 2.1 0 0 1-.1 1.2z"/></svg></a>
+  </nav>
+</div></div>
+<header class="hdr" id="hdr">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="ILMA Global Academy home">
+      <img src="assets/emblem.png" alt="" width="62" height="44">
+      <span><b>ILMA</b><small>GLOBAL ACADEMY</small><em>Learn · Practice · Excel</em></span>
+    </a>
+    <nav aria-label="Main">
+      <ul class="menu" id="menu">
+        <li><a href="index.html" class="">Home</a></li>
+        <li class="has-dd"><a href="about.html" class="">About Us</a>
+          <ul class="dd">
+            <li><a href="about.html"><svg class="i"><use href="#i-star"/></svg>Our Story &amp; Vision</a></li>
+            <li><a href="about.html#roadmap"><svg class="i"><use href="#i-trophy"/></svg>Roadmap</a></li>
+            <li><a href="about.html#campus"><svg class="i"><use href="#i-build"/></svg>The Campus</a></li>
+          </ul></li>
+        <li class="has-dd"><a href="academics.html" class="">Academics</a>
+          <ul class="dd">
+            <li><a href="academics.html#pillars"><svg class="i"><use href="#i-book"/></svg>Six Pillars</a></li>
+            <li><a href="academics.html#structure"><svg class="i"><use href="#i-cap"/></svg>Class I – XII</a></li>
+            <li><a href="academics.html#day"><svg class="i"><use href="#i-sun"/></svg>A Day at ILMA</a></li>
+          </ul></li>
+        <li class="has-dd"><a href="journey.html" class="">Our Impact</a>
+          <ul class="dd">
+            <li><a href="journey.html"><svg class="i"><use href="#i-play"/></svg>365-Day Journey</a></li>
+            <li><a href="donors.html"><svg class="i"><use href="#i-trophy"/></svg>Donor Wall &amp; Leaderboard</a></li>
+          </ul></li>
+        <li><a href="donate.html" class="">Donate</a></li>
+        <li><a class="btn btn-gold btn-sm" href="donate.html">Join Our Mission <svg class="i"><use href="#i-arrow"/></svg></a></li>
+      </ul>
+    </nav>
+    <a class="hdr-don" href="donate.html">Donate Now <svg class="i hrt"><use href="#i-heart"/></svg></a>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+<main>
+<section class="an" id="an">
+  <div class="an-wrap">
+    <div class="an-locked glass" id="anLocked" hidden>
+      <span class="ico lk"><svg class="i"><use href="#i-lock"/></svg></span>
+      <h1>Analytics is private</h1>
+      <p>Please log in on the admin page first.</p>
+      <a class="btn btn-gold" href="admin.html">Go to admin login <svg class="i"><use href="#i-arrow"/></svg></a>
+    </div>
+
+    <div id="anApp" hidden>
+      <!-- toolbar -->
+      <div class="an-bar">
+        <div class="an-title">
+          <span class="kicker">Admin · Website analytics</span>
+          <h1>Visitors &amp; engagement</h1>
+          <p class="an-sub"><span id="anRangeLbl">Last 7 days</span> · India time · <span id="anUpdated">updating…</span></p>
+        </div>
+        <div class="an-actions">
+          <a class="an-live-pill" href="#anLive" title="Visitors active in the last 5 minutes"><i></i><b id="anOnlineTop">0</b> online now</a>
+          <div class="an-seg" id="anRange" role="group" aria-label="Date range">
+            <button type="button" data-r="today">Today</button><button type="button" data-r="yesterday">Yesterday</button><button type="button" data-r="7d" class="on">7D</button><button type="button" data-r="30d">30D</button><button type="button" data-r="90d">90D</button><button type="button" data-r="180d">180D</button>
+          </div>
+          <button class="an-btn" type="button" id="anAuto" aria-pressed="true" title="Refresh every minute"><span class="dot"></span>Auto</button>
+          <button class="an-btn" type="button" id="anExport">Export CSV</button>
+          <a class="an-btn" href="admin.html">Donations</a>
+        </div>
+      </div>
+      <div class="an-filters" id="anFilters" hidden></div>
+
+      <!-- KPIs -->
+      <div class="an-kpis" id="anKpis"></div>
+
+      <!-- chart + live -->
+      <div class="an-row an-r-main">
+        <div class="an-card">
+          <div class="an-h"><h3>Trend</h3>
+            <div class="an-tabs" id="anMetric"><button data-m="visitors" class="on">Visitors</button><button data-m="views">Page views</button><button data-m="sessions">Sessions</button><button data-m="time">Time spent</button></div></div>
+          <div class="an-chart" id="anChart"></div>
+        </div>
+        <div class="an-card an-live" id="anLive">
+          <div class="an-h"><h3><i class="pulse"></i>Live now</h3><small>refreshes every 10 s</small></div>
+          <div class="an-live-top"><b id="anOnline">0</b><span>visitors on the site<br><small>active in the last 5 minutes</small></span></div>
+          <div class="an-minis" id="anPerMin" title="Page views per minute, last 30 minutes"></div>
+          <div class="an-live-list" id="anLiveList"></div>
+          <div class="an-feed" id="anFeed"></div>
+        </div>
+      </div>
+
+      <!-- pages + countries -->
+      <div class="an-row an-r-2">
+        <div class="an-card">
+          <div class="an-h"><h3>Pages</h3>
+            <div class="an-tabs" id="anPageTab"><button data-t="all" class="on">Time spent</button><button data-t="entries">Entry pages</button><button data-t="exits">Exit pages</button></div></div>
+          <div class="an-scroll"><table class="an-tbl"><thead id="anPagesHead"></thead><tbody id="anPages"></tbody></table></div>
+        </div>
+        <div class="an-card">
+          <div class="an-h"><h3>Countries</h3><small id="anCountryN"></small></div>
+          <div class="an-list" id="anCountries"></div>
+        </div>
+      </div>
+
+      <!-- sources, tech, heatmap -->
+      <div class="an-row an-r-3">
+        <div class="an-card">
+          <div class="an-h"><h3>Traffic sources</h3>
+            <div class="an-tabs" id="anSrcTab"><button data-t="channels" class="on">Channels</button><button data-t="referrers">Sites</button><button data-t="campaigns">Campaigns</button></div></div>
+          <div class="an-list" id="anSources"></div>
+        </div>
+        <div class="an-card">
+          <div class="an-h"><h3>Technology</h3>
+            <div class="an-tabs" id="anTechTab"><button data-t="devices" class="on">Device</button><button data-t="os">OS</button><button data-t="browsers">Browser</button><button data-t="screens">Screen</button><button data-t="languages">Language</button></div></div>
+          <div class="an-tech"><div id="anDonut"></div><div class="an-list" id="anTech"></div></div>
+        </div>
+        <div class="an-card">
+          <div class="an-h"><h3>Busiest hours</h3><small>page views · India time</small></div>
+          <div class="an-heat" id="anHeat"></div>
+        </div>
+      </div>
+
+      <!-- funnel + events -->
+      <div class="an-row an-r-2">
+        <div class="an-card">
+          <div class="an-h"><h3>Donation funnel</h3><small>unique visitors at each step</small></div>
+          <div class="an-funnel" id="anFunnel"></div>
+        </div>
+        <div class="an-card">
+          <div class="an-h"><h3>Clicks &amp; actions</h3><small id="anEvN"></small></div>
+          <div class="an-scroll"><table class="an-tbl"><thead><tr><th>Action</th><th>Detail</th><th class="r">Clicks</th><th class="r">Visitors</th></tr></thead><tbody id="anEvents"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- visitors -->
+      <div class="an-card">
+        <div class="an-h"><h3>Visitors <small style="margin-left:8px">1 IP = 1 person · click a row to see the full journey</small></h3>
+          <input class="an-search" id="anQ" type="search" placeholder="Search IP, country, page, source…" aria-label="Search visitors"></div>
+        <div class="an-scroll"><table class="an-tbl an-vtbl"><thead><tr><th>Visitor</th><th>Country</th><th class="r">Visits</th><th class="r">Pages</th><th class="r">Time</th><th>Pages seen</th><th>Source</th><th>Device</th><th>Last seen</th></tr></thead><tbody id="anVisitors"></tbody></table></div>
+        <div class="an-more"><button class="an-btn" type="button" id="anMore" hidden>Show more</button></div>
+      </div>
+      <p class="an-note" id="anNote"></p>
+    </div>
+  </div>
+</section>
+
+<aside class="an-drawer" id="anDrawer" aria-hidden="true" aria-labelledby="anDTitle">
+  <div class="an-dpanel" role="dialog" aria-modal="true">
+    <button class="an-dclose" type="button" id="anDClose" aria-label="Close">✕</button>
+    <div id="anDBody"></div>
+  </div>
+</aside>
+</main>
+<footer class="ftr">
+  <div class="wrap cols">
+    <div>
+      <a class="brand" href="index.html"><img src="assets/emblem.png" alt="" width="62" height="44"><span><b>ILMA</b><small>GLOBAL ACADEMY</small></span></a>
+      <p>An Islamic international English-medium school, Class I to XII, being built in 365 days by people who believe every child deserves both Deen and Dunya.</p>
+    </div>
+    <div><h4>Explore</h4><ul>
+      <li><a href="index.html">Home</a></li><li><a href="about.html">About Us</a></li>
+      <li><a href="academics.html">Academics</a></li><li><a href="journey.html">365 Journey</a></li><li><a href="donors.html">Donor Wall</a></li></ul></div>
+    <div><h4>Support</h4><ul>
+      <li><a href="donate.html">Donate via UPI</a></li><li><a href="donate.html#tiers">Sponsor a Student</a></li>
+      <li><a href="donate.html#tiers">Founding Patron</a></li><li><a href="donate.html#faq">Donation FAQ</a></li></ul></div>
+    <div><h4>Connect</h4><ul id="ftrSocial"></ul></div>
+  </div>
+  <div class="wrap base"><span>© <span id="yr"></span> ILMA Global Academy</span><span>Faith · Knowledge · Innovation · Character</span></div>
+</footer>
+<nav class="tabbar" aria-label="Quick navigation">
+  <a href="index.html" class=""><svg class="i"><use href="#i-home"/></svg>Home</a>
+  <a href="about.html" class=""><svg class="i"><use href="#i-book"/></svg>About</a>
+  <a href="donate.html" class="mid "><span><svg class="i"><use href="#i-heart"/></svg></span>Donate</a>
+  <a href="donors.html" class=""><svg class="i"><use href="#i-trophy"/></svg>Leaderboard</a>
+  <button type="button" id="tabMore"><svg class="i"><use href="#i-menu"/></svg>More</button>
+</nav>
+<div class="toast" id="toast" role="status">Copied</div>
+<script src="assets/config.js?v=20261214b"></script>
+<script src="assets/site.js?v=20261214b"></script>
+<script src="assets/track.js?v=20261215b"></script>
+<script src="assets/analytics.js?v=20261215b"></script>
+</body>
+</html>

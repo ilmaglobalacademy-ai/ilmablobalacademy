@@ -1,0 +1,116 @@
+<!--meta
+title: Analytics · ILMA Global Academy
+desc: Private website analytics for ILMA Global Academy.
+search: Private analytics dashboard for a school website. Live visitors, visitors by IP, time on each page, scroll depth, countries, traffic sources, devices, hourly heatmap, donation funnel, click events and per-visitor journeys. Royal navy and gold design.
+robots: noindex
+scripts: assets/analytics.js?v=20261215b
+-->
+<section class="an" id="an">
+  <div class="an-wrap">
+    <div class="an-locked glass" id="anLocked" hidden>
+      <span class="ico lk"><svg class="i"><use href="#i-lock"/></svg></span>
+      <h1>Analytics is private</h1>
+      <p>Please log in on the admin page first.</p>
+      <a class="btn btn-gold" href="admin.html">Go to admin login <svg class="i"><use href="#i-arrow"/></svg></a>
+    </div>
+
+    <div id="anApp" hidden>
+      <!-- toolbar -->
+      <div class="an-bar">
+        <div class="an-title">
+          <span class="kicker">Admin · Website analytics</span>
+          <h1>Visitors &amp; engagement</h1>
+          <p class="an-sub"><span id="anRangeLbl">Last 7 days</span> · India time · <span id="anUpdated">updating…</span></p>
+        </div>
+        <div class="an-actions">
+          <a class="an-live-pill" href="#anLive" title="Visitors active in the last 5 minutes"><i></i><b id="anOnlineTop">0</b> online now</a>
+          <div class="an-seg" id="anRange" role="group" aria-label="Date range">
+            <button type="button" data-r="today">Today</button><button type="button" data-r="yesterday">Yesterday</button><button type="button" data-r="7d" class="on">7D</button><button type="button" data-r="30d">30D</button><button type="button" data-r="90d">90D</button><button type="button" data-r="180d">180D</button>
+          </div>
+          <button class="an-btn" type="button" id="anAuto" aria-pressed="true" title="Refresh every minute"><span class="dot"></span>Auto</button>
+          <button class="an-btn" type="button" id="anExport">Export CSV</button>
+          <a class="an-btn" href="admin.html">Donations</a>
+        </div>
+      </div>
+      <div class="an-filters" id="anFilters" hidden></div>
+
+      <!-- KPIs -->
+      <div class="an-kpis" id="anKpis"></div>
+
+      <!-- chart + live -->
+      <div class="an-row an-r-main">
+        <div class="an-card">
+          <div class="an-h"><h3>Trend</h3>
+            <div class="an-tabs" id="anMetric"><button data-m="visitors" class="on">Visitors</button><button data-m="views">Page views</button><button data-m="sessions">Sessions</button><button data-m="time">Time spent</button></div></div>
+          <div class="an-chart" id="anChart"></div>
+        </div>
+        <div class="an-card an-live" id="anLive">
+          <div class="an-h"><h3><i class="pulse"></i>Live now</h3><small>refreshes every 10 s</small></div>
+          <div class="an-live-top"><b id="anOnline">0</b><span>visitors on the site<br><small>active in the last 5 minutes</small></span></div>
+          <div class="an-minis" id="anPerMin" title="Page views per minute, last 30 minutes"></div>
+          <div class="an-live-list" id="anLiveList"></div>
+          <div class="an-feed" id="anFeed"></div>
+        </div>
+      </div>
+
+      <!-- pages + countries -->
+      <div class="an-row an-r-2">
+        <div class="an-card">
+          <div class="an-h"><h3>Pages</h3>
+            <div class="an-tabs" id="anPageTab"><button data-t="all" class="on">Time spent</button><button data-t="entries">Entry pages</button><button data-t="exits">Exit pages</button></div></div>
+          <div class="an-scroll"><table class="an-tbl"><thead id="anPagesHead"></thead><tbody id="anPages"></tbody></table></div>
+        </div>
+        <div class="an-card">
+          <div class="an-h"><h3>Countries</h3><small id="anCountryN"></small></div>
+          <div class="an-list" id="anCountries"></div>
+        </div>
+      </div>
+
+      <!-- sources, tech, heatmap -->
+      <div class="an-row an-r-3">
+        <div class="an-card">
+          <div class="an-h"><h3>Traffic sources</h3>
+            <div class="an-tabs" id="anSrcTab"><button data-t="channels" class="on">Channels</button><button data-t="referrers">Sites</button><button data-t="campaigns">Campaigns</button></div></div>
+          <div class="an-list" id="anSources"></div>
+        </div>
+        <div class="an-card">
+          <div class="an-h"><h3>Technology</h3>
+            <div class="an-tabs" id="anTechTab"><button data-t="devices" class="on">Device</button><button data-t="os">OS</button><button data-t="browsers">Browser</button><button data-t="screens">Screen</button><button data-t="languages">Language</button></div></div>
+          <div class="an-tech"><div id="anDonut"></div><div class="an-list" id="anTech"></div></div>
+        </div>
+        <div class="an-card">
+          <div class="an-h"><h3>Busiest hours</h3><small>page views · India time</small></div>
+          <div class="an-heat" id="anHeat"></div>
+        </div>
+      </div>
+
+      <!-- funnel + events -->
+      <div class="an-row an-r-2">
+        <div class="an-card">
+          <div class="an-h"><h3>Donation funnel</h3><small>unique visitors at each step</small></div>
+          <div class="an-funnel" id="anFunnel"></div>
+        </div>
+        <div class="an-card">
+          <div class="an-h"><h3>Clicks &amp; actions</h3><small id="anEvN"></small></div>
+          <div class="an-scroll"><table class="an-tbl"><thead><tr><th>Action</th><th>Detail</th><th class="r">Clicks</th><th class="r">Visitors</th></tr></thead><tbody id="anEvents"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- visitors -->
+      <div class="an-card">
+        <div class="an-h"><h3>Visitors <small style="margin-left:8px">1 IP = 1 person · click a row to see the full journey</small></h3>
+          <input class="an-search" id="anQ" type="search" placeholder="Search IP, country, page, source…" aria-label="Search visitors"></div>
+        <div class="an-scroll"><table class="an-tbl an-vtbl"><thead><tr><th>Visitor</th><th>Country</th><th class="r">Visits</th><th class="r">Pages</th><th class="r">Time</th><th>Pages seen</th><th>Source</th><th>Device</th><th>Last seen</th></tr></thead><tbody id="anVisitors"></tbody></table></div>
+        <div class="an-more"><button class="an-btn" type="button" id="anMore" hidden>Show more</button></div>
+      </div>
+      <p class="an-note" id="anNote"></p>
+    </div>
+  </div>
+</section>
+
+<aside class="an-drawer" id="anDrawer" aria-hidden="true" aria-labelledby="anDTitle">
+  <div class="an-dpanel" role="dialog" aria-modal="true">
+    <button class="an-dclose" type="button" id="anDClose" aria-label="Close">✕</button>
+    <div id="anDBody"></div>
+  </div>
+</aside>
