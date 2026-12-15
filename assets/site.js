@@ -130,6 +130,19 @@
   const bell = $(".hdr-ic.bell");
   if (bell) { const last = Math.max(0, ...(C.journey || []).map((e) => e.day || 0)); if (!last || localStorage.getItem("ilmaSeenDay") >= last) bell.classList.add("seen"); bell.addEventListener("click", () => localStorage.setItem("ilmaSeenDay", last)); }
 
+  /* ---------- program carousel dots (phones) ---------- */
+  const cards = $(".hx-cards"), dots = $(".hx-dots");
+  if (cards && dots) {
+    const sync = () => {
+      const n = cards.children.length, w = cards.children[0] ? cards.children[0].getBoundingClientRect().width : 1, pages = Math.max(1, n - Math.floor(cards.clientWidth / w) + 1);
+      if (dots.children.length !== pages) dots.innerHTML = Array.from({ length: pages }, () => "<i></i>").join("");
+      const max = cards.scrollWidth - cards.clientWidth, at = max > 0 ? Math.round((cards.scrollLeft / max) * (pages - 1)) : 0;
+      [...dots.children].forEach((d, i) => d.classList.toggle("on", i === at));
+      dots.hidden = pages < 2;
+    };
+    cards.addEventListener("scroll", sync, { passive: true }); addEventListener("resize", sync); sync();
+  }
+
   const more = $("#tabMore");
   if (more) more.addEventListener("click", () => { scrollTo({ top: 0, behavior: "smooth" }); burger.click(); });
 
