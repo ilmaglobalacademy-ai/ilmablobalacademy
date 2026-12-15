@@ -1787,3 +1787,7 @@ svg.lb-lr{position:absolute;left:50%;transform:translateX(-50%);top:calc(-92*var
   .ftr .cols > div:last-child{grid-column:1/-1}
   .ftr .base{flex-direction:column;align-items:flex-start;gap:10px;font-size:.72rem;letter-spacing:.03em}
 }
+/* v15: program carousel moves only left/right, never up/down */
+.hx-cards{overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+@media (hover:none){.hx-cards a:hover,.hx-cards a:active{transform:none}}
+.hx-cards .rv,.hx-cards .rv.in{opacity:1 !important;transform:none !important;transition:border-color .25s,box-shadow .25s !important;animation:none !important}
