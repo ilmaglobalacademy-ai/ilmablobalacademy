@@ -116,20 +116,35 @@
   const onScroll = () => { const s = scrollY > 24; hdr.classList.toggle("scrolled", s); document.body.classList.toggle("scrolled", s); };
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
   const burger = $("#burger"), menu = $("#menu");
-  burger.addEventListener("click", () => {
+  const mnav = $("#mnav"), small = matchMedia("(max-width:1100px)");
+  const setNav = (on) => {
+    if (!mnav) return;
+    if (on) { mnav.hidden = false; requestAnimationFrame(() => mnav.classList.add("on")); } else { mnav.classList.remove("on"); setTimeout(() => { if (!mnav.classList.contains("on")) mnav.hidden = true; }, 300); }
+    document.documentElement.classList.toggle("mnav-open", on); burger.setAttribute("aria-expanded", on);
+    const m = $("#tabMore"); if (m) m.classList.toggle("on", on);
+  };
+  if (mnav) {
+    $$(".mnav-list a[data-p]", mnav).forEach((a) => a.classList.toggle("cur", a.dataset.p === page));
+    $("#mnavX").addEventListener("click", () => setNav(false));
+    mnav.addEventListener("click", (e) => { if (e.target.closest("a")) setNav(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !mnav.hidden) setNav(false); });
+    small.addEventListener("change", () => { if (!small.matches) setNav(false); });
+  }
+  burger.addEventListener("click", (e) => {
+    if (mnav && small.matches) { e.stopImmediatePropagation(); setNav(mnav.hidden); return; }
     const open = menu.classList.toggle("open");
     burger.setAttribute("aria-expanded", open);
     hdr.classList.add("scrolled");
   });
 
   /* ---------- socials ---------- */
-  const socUrl = { youtube: C.youtube, instagram: C.instagram, facebook: C.facebook, whatsapp: C.whatsapp ? "https://wa.me/" + C.whatsapp.replace(/\D/g, "") : "" };
-  $$("[data-soc]").forEach((a) => { const u = socUrl[a.dataset.soc]; if (u) { a.href = u; a.target = "_blank"; a.rel = "noopener"; } else a.setAttribute("aria-disabled", "true"); });
+  const socUrl = { youtube: C.youtube, instagram: C.instagram, facebook: C.facebook, whatsapp: C.whatsapp ? "https://wa.me/" + C.whatsapp.replace(/\D/g, "") : "", email: C.email ? "mailto:" + C.email : "" };
+  $$("[data-soc]").forEach((a) => { const u = socUrl[a.dataset.soc]; if (u) { a.href = u; if (!u.startsWith("mailto:")) { a.target = "_blank"; a.rel = "noopener"; } } else { a.setAttribute("aria-disabled", "true"); const sm = a.querySelector("small"); if (sm) sm.textContent = "Coming soon"; } });
   $("#yr").textContent = new Date().getFullYear();
   const socials = [["#ff3b3b", "YouTube", socUrl.youtube], ["#e1306c", "Instagram", socUrl.instagram], ["#3b82f6", "Facebook", socUrl.facebook], ["#25d366", "WhatsApp", socUrl.whatsapp]];
   const links = socials.filter(([, , u]) => u).map(([, l, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${l}</a></li>`);
   if (C.email) links.push(`<li><a href="mailto:${esc(C.email)}">${esc(C.email)}</a></li>`);
-  $("#ftrSocial").innerHTML = links.join("") || '<li class="soon">Channels launching soon</li>';
+  if ($("#ftrSocial")) $("#ftrSocial").innerHTML = links.join("") || '<li class="soon">Channels launching soon</li>';
   const soc = $("#socials");
   if (soc) soc.innerHTML = socials.map(([c, l, u]) => u
     ? `<a href="${esc(u)}" target="_blank" rel="noopener"><i style="background:${c}"></i>${l}</a>`
@@ -184,7 +199,7 @@
   }
 
   const more = $("#tabMore");
-  if (more) more.addEventListener("click", () => { scrollTo({ top: 0, behavior: "smooth" }); burger.click(); });
+  if (more) more.addEventListener("click", () => { if (mnav) setNav(mnav.hidden); else { scrollTo({ top: 0, behavior: "smooth" }); burger.click(); } });
 
   /* ---------- journey page ---------- */
   const daysEl = $("#days");
