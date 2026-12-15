@@ -287,4 +287,17 @@
     addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth !== W || Math.abs(innerHeight - H) > 140) { size(); paint(); } }, 150); });
     size(); paint(); if (!still) raf = requestAnimationFrame(draw);
   }
+
+  /* academics: tabbar shows Academics, learning journey steps */
+  if (page === "academics") {
+    const t = $('.tabbar a[href="about.html"]');
+    if (t) { t.href = "academics.html"; t.classList.add("on"); t.lastChild.textContent = "Academics"; }
+    const lvl = $("#acLvl");
+    $$("#acSteps button").forEach((b) => b.addEventListener("click", () => {
+      $$("#acSteps button").forEach((x) => x.classList.toggle("on", x === b));
+      if (lvl) lvl.textContent = b.dataset.t;
+    }));
+    const open = () => { const d = location.hash && $(location.hash); if (d && d.tagName === "DETAILS") d.open = true; };
+    addEventListener("hashchange", open); open();
+  }
 }
