@@ -48,6 +48,7 @@
     setTimeout(() => {
       $$("[data-bar=day]").forEach((el) => (el.style.width = Math.max((day / total) * 100, 1.2) + "%"));
       $$("[data-bar=money]").forEach((el) => (el.style.width = Math.max(pct, 1.2) + "%"));
+      $$("[data-ring=money]").forEach((el) => el.style.setProperty("--p", Math.max(pct, 1.5)));
     }, 250);
   };
   fill(C.raised || 0, C.donors || 0, C.lastUpdated || "—");
@@ -106,6 +107,29 @@
   if (soc) soc.innerHTML = socials.map(([c, l, u]) => u
     ? `<a href="${esc(u)}" target="_blank" rel="noopener"><i style="background:${c}"></i>${l}</a>`
     : `<a aria-disabled="true" title="Launching soon"><i style="background:${c}"></i>${l}</a>`).join("");
+  /* ---------- quick search ---------- */
+  const sBtn = $("#searchBtn");
+  if (sBtn) {
+    const items = [["Home", "index.html", "start welcome campus"], ["About us · our story & vision", "about.html", "mission founder vision story"], ["Roadmap", "about.html#roadmap", "plan timeline phases"], ["The campus", "about.html#campus", "building mosque classrooms"],
+      ["Academics · six pillars", "academics.html#pillars", "quran hifz islamic stem ai robotics coding sports leadership"], ["Classes I – XII", "academics.html#structure", "class grade english medium curriculum"], ["A day at ILMA", "academics.html#day", "routine timetable salah"],
+      ["365-day journey", "journey.html", "reels videos daily updates challenge"], ["Donor wall & leaderboard", "donors.html", "supporters donors top"], ["Donate via UPI", "donate.html", "pay upi gpay phonepe paytm zakat sadaqah give"],
+      ["Sponsor a student", "donate.html#tiers", "sponsor child scholarship patron"], ["Donation FAQ", "donate.html#faq", "questions receipt tax refund"], ["3D campus tour", "tour.html", "virtual walk 3d model video"]];
+    const box = document.createElement("div");
+    box.className = "srch"; box.hidden = true;
+    box.innerHTML = '<div class="srch-in" role="dialog" aria-modal="true" aria-label="Search the site"><input type="search" placeholder="Search ILMA… e.g. donate, Hifz, tour" aria-label="Search"><ul></ul></div>';
+    document.body.appendChild(box);
+    const inp = box.querySelector("input"), ul = box.querySelector("ul");
+    const draw = () => { const q = inp.value.trim().toLowerCase(); const hit = items.filter(([t, , k]) => !q || (t + " " + k).toLowerCase().includes(q)); ul.innerHTML = hit.length ? hit.map(([t, u]) => `<li><a href="${u}">${esc(t)}</a></li>`).join("") : "<li class=\"none\">Nothing found</li>"; };
+    const close = () => { box.hidden = true; sBtn.focus(); };
+    sBtn.addEventListener("click", () => { box.hidden = false; inp.value = ""; draw(); inp.focus(); });
+    inp.addEventListener("input", draw);
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { const a = ul.querySelector("a"); if (a) location.href = a.href; } });
+    box.addEventListener("click", (e) => { if (e.target === box) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) close(); });
+  }
+  const bell = $(".hdr-ic.bell");
+  if (bell) { const last = Math.max(0, ...(C.journey || []).map((e) => e.day || 0)); if (!last || localStorage.getItem("ilmaSeenDay") >= last) bell.classList.add("seen"); bell.addEventListener("click", () => localStorage.setItem("ilmaSeenDay", last)); }
+
   const more = $("#tabMore");
   if (more) more.addEventListener("click", () => { scrollTo({ top: 0, behavior: "smooth" }); burger.click(); });
 
