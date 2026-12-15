@@ -92,11 +92,14 @@ const publicView = () => {
   const groups = new Map();
   for (const r of v) {
     const key = r.public ? r.name.toLowerCase() + "|" + r.country.toLowerCase() : "anon|" + r.id;
-    const g = groups.get(key) || { name: publicName(r), country: r.country, total: 0, gifts: 0, last: r.createdAt };
-    g.total += r.amount; g.gifts += 1; if (r.createdAt > g.last) g.last = r.createdAt;
+    const g = groups.get(key) || { name: publicName(r), country: r.country, total: 0, gifts: 0, last: r.createdAt, photo: "", by: {} };
+    g.total += r.amount; g.gifts += 1; if (r.createdAt >= g.last) { g.last = r.createdAt; if (r.public && r.photo) g.photo = r.photo; }
+    if (r.public && r.photo && !g.photo) g.photo = r.photo;
+    g.by[r.purpose] = (g.by[r.purpose] || 0) + r.amount;
     groups.set(key, g);
   }
-  const leaderboard = [...groups.values()].sort((a, b) => b.total - a.total || a.last.localeCompare(b.last)).slice(0, 25);
+  const leaderboard = [...groups.values()].sort((a, b) => b.total - a.total || a.last.localeCompare(b.last)).slice(0, 100)
+    .map((g) => ({ ...g, purpose: Object.entries(g.by).sort((a, b) => b[1] - a[1])[0][0] }));
   const recent = [...v].sort((a, b) => (b.verifiedAt || b.createdAt).localeCompare(a.verifiedAt || a.createdAt)).slice(0, 30)
     .map((r) => ({ name: publicName(r), country: r.country, city: r.public ? r.city : "", amount: r.amount, purpose: r.purpose, date: r.createdAt }));
   const byCountry = {};
@@ -197,6 +200,7 @@ const server = http.createServer(async (req, res) => {
           if ("name" in b) r.name = clean(b.name, 60) || r.name;
           if ("amount" in b && Number(b.amount) >= 1) r.amount = Math.round(Number(b.amount));
           if ("note" in b) r.note = clean(b.note, 200);
+          if ("photo" in b) { const u = clean(b.photo, 300); if (u && !/^(https:\/\/[^\s"'()]+|assets\/[\w./-]+)$/i.test(u)) return send(res, 400, { error: "Photo must be an https:// image link." }); r.photo = u; }
           persist();
           return send(res, 200, { ok: true, row: r });
         }

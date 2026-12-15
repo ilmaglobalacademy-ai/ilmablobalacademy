@@ -66,24 +66,49 @@
   }).catch(() => { if (page === "donors") renderWall(null); });
 
   function renderWall(P) {
-    const board = $("#board"), wall = $("#wall"), ctry = $("#ctry");
-    if (!P) {
-      const msg = '<div class="glass offline">The Donor Wall goes live with the website server. Verified gifts will appear here.</div>';
-      board.innerHTML = msg; wall.innerHTML = ""; ctry.innerHTML = '<p style="color:var(--muted)">No data yet.</p>'; return;
-    }
-    $("#giftCount").textContent = P.gifts.toLocaleString("en-IN");
+    const board = $("#board"); if (!board) return;
+    const full = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+    const hue = (t) => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+    const av = (name, photo, cls = "") => {
+      const ini = esc(initials(name === "Anonymous supporter" ? "?" : name));
+      const st = `style="--h:${hue(name)}"`;
+      return photo ? `<span class="lb-av ${cls}" ${st}><img src="${esc(photo)}" alt="" loading="lazy" onerror="this.hidden=true"><i>${ini}</i></span>` : `<span class="lb-av ${cls}" ${st}><i>${ini}</i></span>`;
+    };
+    const tag = (g) => {
+      const p = (g.purpose || "").toLowerCase();
+      if (p.includes("brick")) { const n = Math.max(1, Math.floor(((g.by && g.by["Sponsor a brick"]) || g.total) / 500)); return [`${n} Brick${n > 1 ? "s" : ""}`, "i-brick"]; }
+      if (p.includes("student")) return ["Sponsor a Student", "i-cap"];
+      if (p.includes("patron")) return ["Founding Patron", "i-star"];
+      return ["General Donation", "i-heart"];
+    };
+    if (!P) { board.innerHTML = '<div class="lb-empty">The leaderboard goes live with the website server. Verified gifts will appear here.</div>'; return; }
     $("#ctryCount").textContent = P.countries.length;
-    const L = P.leaderboard;
-    if (!L.length) { board.innerHTML = '<div class="glass offline">Be the first name on the wall. <a href="donate.html" style="color:var(--gold-l)">Donate now →</a></div>'; }
-    else {
-      const pod = [L[1], L[0], L[2]].map((g, i) => g ? `<div class="pod glass p${[2, 1, 3][i]} rv in"><div class="medal">${[2, 1, 3][i]}</div><b>${esc(g.name)}</b><span>${esc(g.country)}</span><em>${inr(g.total)}</em></div>` : "<div></div>").join("");
-      board.innerHTML = `<div class="podium">${pod}</div><div class="lb">${L.slice(3, 25).map((g, i) => lbRow(g, i + 3)).join("")}</div>`;
-    }
-    wall.innerHTML = P.recent.length ? P.recent.map((r) => `<div class="donor glass"><span class="av">${esc(initials(r.name))}</span><span><b>${esc(r.name)}</b><small>${esc([r.city, r.country].filter(Boolean).join(", "))} · ${new Date(r.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span><span class="a">${inr(r.amount)}</span></div>`).join("")
-      : '<div class="glass offline" style="grid-column:1/-1">Recent gifts will appear here.</div>';
-    const max = Math.max(1, ...P.countries.map((c) => c.total));
-    ctry.innerHTML = P.countries.length ? P.countries.slice(0, 12).map((c) => `<div class="cbar"><span>${esc(c.country)}</span><span class="t"><i style="width:${(c.total / max) * 100}%"></i></span><b>${inr(c.total)}</b></div>`).join("")
-      : '<p style="color:var(--muted)">No data yet.</p>';
+    const only = (k) => P.leaderboard.filter((g) => g.by && g.by[k]).map((g) => ({ ...g, total: g.by[k], purpose: k })).sort((a, b) => b.total - a.total);
+    const lists = { top: P.leaderboard, brick: only("Sponsor a brick"), student: only("Sponsor a student") };
+    const podium = (L) => {
+      const slot = (g, r) => {
+        if (!g) return `<div class="lb-pc r${r} open"><span class="lb-crown"><svg class="i"><use href="#i-crown"/></svg></span><span class="lb-ring"><span class="lb-av"><i>?</i></span><em>${r}</em></span><b>Your name here</b><strong>—</strong><a class="pill" href="donate.html">Take this spot</a></div>`;
+        return `<div class="lb-pc r${r}">${r === 1 ? '<svg class="i lb-lr"><use href="#i-laurel"/></svg>' : ""}<span class="lb-crown"><svg class="i"><use href="#i-crown"/></svg></span><span class="lb-ring">${av(g.name, g.photo)}<em>${r}</em></span><b>${esc(g.name)}</b><strong>${full(g.total)}</strong><span class="pill">${esc(tag(g)[0])}</span></div>`;
+      };
+      return `<div class="lb-podium">${slot(L[1], 2)}${slot(L[0], 1)}${slot(L[2], 3)}<div class="lb-stage"></div></div>`;
+    };
+    const table = (rows, head) => `<div class="lb-table"><div class="lb-th"><span>#</span><span>${head}</span><span>Contribution</span></div>${rows}</div>`;
+    const row = (g, i) => { const [t, ic] = tag(g); return `<div class="lb-tr"><span class="rk">${i + 1}</span>${av(g.name, g.photo)}<span class="nm"><b>${esc(g.name)}</b><small><svg class="i"><use href="#${ic}"/></svg>${esc(t)}</small></span><span class="am">${full(g.total)}</span></div>`; };
+    const empty = { top: "Be the first name on the wall.", brick: "No brick donors yet. Sponsor a brick for ₹500.", student: "No student sponsors yet. Sponsor a student for ₹2,000 a month." };
+    const show = (t) => {
+      if (t === "country") {
+        const C = P.countries;
+        board.innerHTML = C.length ? table(C.map((c, i) => `<div class="lb-tr"><span class="rk">${i + 1}</span>${av(c.country, "", "c")}<span class="nm"><b>${esc(c.country)}</b><small><svg class="i"><use href="#i-globe"/></svg>Supporters from ${esc(c.country)}</small></span><span class="am">${full(c.total)}</span></div>`).join(""), "Country")
+          : '<div class="lb-empty">Countries will appear after the first verified gifts.</div>';
+        return;
+      }
+      const L = lists[t];
+      const rest = L.slice(3, 50).map((g, i) => row(g, i + 3)).join("");
+      board.innerHTML = podium(L) + (rest ? table(rest, "Supporter") : `<div class="lb-empty">${L.length > 3 ? "" : L.length ? "More supporters will appear here as gifts are verified." : empty[t]} <a href="donate.html">Donate now →</a></div>`);
+    };
+    const tabs = $("#lbTabs");
+    tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $$("button", tabs).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); }); show(b.dataset.t); });
+    show("top");
   }
 
   /* ---------- header ---------- */

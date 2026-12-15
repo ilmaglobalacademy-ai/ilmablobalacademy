@@ -60,7 +60,7 @@
       <td class="amt">${inr(r.amount)}<small>${esc(r.purpose)}</small></td>
       <td>${r.utr ? `<code>${esc(r.utr)}</code>` : '<small>—</small>'}</td>
       <td><span class="st ${r.status}">${r.status}</span></td>
-      <td><div class="acts">${r.status !== "verified" ? '<button class="ab yes" data-a="verified">✓ Yes</button>' : ""}${r.status !== "rejected" ? '<button class="ab no" data-a="rejected">✕ No</button>' : ""}${r.status !== "pending" ? '<button class="ab" data-a="pending">Undo</button>' : ""}<button class="ab" data-a="pub">${r.public ? "Hide name" : "Show name"}</button><button class="ab no" data-a="del" aria-label="Delete">Delete</button></div></td></tr>`).join("")
+      <td><div class="acts">${r.status !== "verified" ? '<button class="ab yes" data-a="verified">✓ Yes</button>' : ""}${r.status !== "rejected" ? '<button class="ab no" data-a="rejected">✕ No</button>' : ""}${r.status !== "pending" ? '<button class="ab" data-a="pending">Undo</button>' : ""}<button class="ab" data-a="pub">${r.public ? "Hide name" : "Show name"}</button><button class="ab" data-a="photo">${r.photo ? "Change photo" : "Add photo"}</button><button class="ab no" data-a="del" aria-label="Delete">Delete</button></div></td></tr>`).join("")
       : `<tr><td colspan="6" class="empty-row">${tab === "pending" ? "No gifts waiting for verification." : "Nothing here yet."}</td></tr>`;
     $("#admLb").innerHTML = pub.leaderboard.length ? pub.leaderboard.slice(0, 10).map((g, i) => `<div class="lb-row glass" style="padding:12px 16px;grid-template-columns:44px 1fr auto"><span class="rk">${i + 1}</span><span><b>${esc(g.name)}</b><small>${esc(g.country)} · ${g.gifts} gift${g.gifts > 1 ? "s" : ""}</small></span><span class="amt" style="font-size:1.1rem">${inr(g.total)}</span></div>`).join("")
       : '<p style="color:var(--muted)">Verified donors will rank here.</p>';
@@ -75,6 +75,10 @@
       if (a === "del") {
         if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Confirm?"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete"; }, 3000); return; }
         await call("admin/donations/" + id, { method: "DELETE", body: "{}" }); X.toast("Deleted");
+      } else if (a === "photo") {
+        const u = prompt("Donor photo link (https://…). Leave empty to remove and show initials instead.", r.photo || "");
+        if (u === null) return;
+        await call("admin/donations/" + id, { method: "PATCH", body: JSON.stringify({ photo: u.trim() }) }); X.toast(u.trim() ? "Photo saved" : "Photo removed");
       } else if (a === "pub") {
         await call("admin/donations/" + id, { method: "PATCH", body: JSON.stringify({ public: !r.public }) });
       } else {
