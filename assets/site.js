@@ -120,7 +120,11 @@
   const setNav = (on) => {
     if (!mnav) return;
     if (on) { mnav.hidden = false; requestAnimationFrame(() => mnav.classList.add("on")); } else { mnav.classList.remove("on"); setTimeout(() => { if (!mnav.classList.contains("on")) mnav.hidden = true; }, 300); }
-    document.documentElement.classList.toggle("mnav-open", on); burger.setAttribute("aria-expanded", on);
+    const H = document.documentElement, B = document.body;
+    if (on && !H.classList.contains("mnav-open")) { B.dataset.sy = scrollY; B.style.top = -scrollY + "px"; }
+    const wasOpen = H.classList.contains("mnav-open");
+    H.classList.toggle("mnav-open", on);
+    if (!on && wasOpen) { const y = +B.dataset.sy || 0; B.style.top = ""; scrollTo({ top: y, behavior: "instant" }); } burger.setAttribute("aria-expanded", on);
     const m = $("#tabMore"); if (m) m.classList.toggle("on", on);
   };
   if (mnav) {
