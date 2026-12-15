@@ -93,7 +93,7 @@
       return `<div class="lb-podium">${slot(L[1], 2)}${slot(L[0], 1)}${slot(L[2], 3)}<div class="lb-stage"></div></div>`;
     };
     const table = (rows, head) => `<div class="lb-table"><div class="lb-th"><span>#</span><span>${head}</span><span>Contribution</span></div>${rows}</div>`;
-    const row = (g, i) => { const [t, ic] = tag(g); return `<div class="lb-tr"><span class="rk">${i + 1}</span>${av(g.name, g.photo)}<span class="nm"><b>${esc(g.name)}</b><small><svg class="i"><use href="#${ic}"/></svg>${esc(t)}</small></span><span class="am">${full(g.total)}</span></div>`; };
+    const row = (g, i) => { const [t, ic] = tag(g); return `<div class="lb-tr"><span class="rk">${i + 1}</span>${av(g.name, g.photo)}<span class="nm"><b>${esc(g.name)}</b><small><svg class="i"><use href="#${ic}"/></svg>${esc(t)}${g.via ? `<span class="lb-via">via ${esc(g.via)}</span>` : ""}</small></span><span class="am">${full(g.total)}</span></div>`; };
     const empty = { top: "Be the first name on the wall.", brick: "No brick donors yet. Sponsor a brick for ₹500.", student: "No student sponsors yet. Sponsor a student for ₹2,000 a month." };
     const show = (t) => {
       if (t === "country") {

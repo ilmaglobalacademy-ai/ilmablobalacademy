@@ -3,7 +3,7 @@ title: Admin · ILMA Global Academy
 desc: Private admin dashboard for ILMA Global Academy donations.
 search: Private admin dashboard for a school fundraising site. Password login, donation KPIs, a filterable table of submitted gifts with verify, reject and delete actions, a form to add offline gifts, CSV export and a live leaderboard. Royal navy and gold design.
 robots: noindex
-scripts: assets/admin.js?v=20261216a
+scripts: assets/admin.js?v=20261216b
 -->
 <section class="adm">
   <div class="wrap">
@@ -22,6 +22,7 @@ scripts: assets/admin.js?v=20261216a
         <div><span class="kicker">Admin · Dashboard</span><h1>Donations</h1></div>
         <div class="ctas">
           <button class="btn btn-gold btn-sm" type="button" id="addBtn">+ Add offline gift</button>
+          <button class="btn btn-sm rl-btn" type="button" id="reelBtn"><svg class="i"><use href="#i-video"/></svg> Donation from a reel</button>
           <button class="btn btn-ghost btn-sm" type="button" id="csvBtn">Export CSV</button>
           <button class="btn btn-ghost btn-sm" type="button" id="refBtn">Refresh</button>
           <button class="btn btn-ghost btn-sm" type="button" id="outBtn">Log out</button>
@@ -32,6 +33,7 @@ scripts: assets/admin.js?v=20261216a
         <div class="glass"><span>Verified raised</span><b class="g" id="kRaised">₹0</b><small id="kBase" style="color:var(--muted)"></small></div>
         <div class="glass"><span>Supporters</span><b id="kDonors">0</b></div>
         <div class="glass"><span>New today</span><b id="kToday">0</b></div>
+        <div class="glass rl-kpi"><span>From reels &amp; videos</span><b id="kReel">₹0</b><small id="kReelN" style="color:var(--muted)"></small></div>
       </div>
       <div class="adm-grid">
         <div class="glass" style="overflow:hidden">
@@ -42,6 +44,7 @@ scripts: assets/admin.js?v=20261216a
           <div class="tscroll"><table class="tbl"><thead><tr><th>Date</th><th>Donor</th><th>Amount</th><th>UPI ref</th><th>Status</th><th style="text-align:right">Action</th></tr></thead><tbody id="rows"></tbody></table></div>
         </div>
         <div style="display:grid;gap:22px">
+          <div class="glass rl-panel"><span class="kicker">Reels &amp; videos</span><h3>Which reels bring donations</h3><div id="reelStats"></div><button class="btn btn-ghost btn-sm" type="button" id="reelBtn2" style="margin-top:14px">+ Add a reel donation</button></div>
           <div class="glass" style="padding:26px"><span class="kicker">Live</span><h3 style="margin-bottom:16px">Leaderboard</h3><div class="lb" id="admLb"></div></div>
           <div class="glass" style="padding:26px"><h3 style="margin-bottom:10px">How verification works</h3>
             <ol style="color:var(--muted);font-size:.92rem;padding-left:18px;display:grid;gap:8px">
@@ -85,6 +88,39 @@ scripts: assets/admin.js?v=20261216a
     </div>
   </div>
 </section>
+
+<div class="modal" id="reelModal" role="dialog" aria-modal="true" aria-labelledby="reelTitle">
+  <form class="glass rl-form" id="reelForm">
+    <div class="rl-head"><span class="rl-ic"><svg class="i"><use href="#i-video"/></svg></span><div><h3 id="reelTitle">Donation from a reel</h3><p>Someone donated after watching a reel or video. Saved as verified.</p></div></div>
+    <fieldset class="rl-plat"><legend>Where did they watch?</legend>
+      <label class="yt"><input type="radio" name="rP" value="YouTube" checked><span>YouTube</span></label>
+      <label class="ig"><input type="radio" name="rP" value="Instagram"><span>Instagram</span></label>
+      <label class="fb"><input type="radio" name="rP" value="Facebook"><span>Facebook</span></label>
+      <label class="wa"><input type="radio" name="rP" value="WhatsApp"><span>WhatsApp</span></label>
+      <label class="tt"><input type="radio" name="rP" value="TikTok"><span>TikTok</span></label>
+      <label class="ot"><input type="radio" name="rP" value="Other"><span>Other</span></label>
+    </fieldset>
+    <div class="two">
+      <div class="field"><label for="rD">Reel day (1–365)</label><input class="input" id="rD" type="number" min="1" max="365" placeholder="e.g. 12" list="rDays"><datalist id="rDays"></datalist></div>
+      <div class="field"><label for="rH">Their @handle <small>(optional)</small></label><input class="input" id="rH" maxlength="40" placeholder="@username"></div>
+    </div>
+    <div class="field"><label for="rV">Video link <small>(optional)</small></label><input class="input" id="rV" type="url" placeholder="https://youtube.com/shorts/…" maxlength="300"></div>
+    <div class="rl-sep"><span>Donor</span></div>
+    <div class="field"><label for="rN">Name</label><input class="input" id="rN" required maxlength="60"></div>
+    <div class="two">
+      <div class="field"><label for="rA">Amount (₹)</label><input class="input" id="rA" type="number" min="1" required></div>
+      <div class="field"><label for="rC">Country</label><input class="input" id="rC" value="India" maxlength="40"></div>
+    </div>
+    <div class="rl-quick" id="rQuick"><button type="button" data-v="10">₹10</button><button type="button" data-v="100">₹100</button><button type="button" data-v="500">₹500</button><button type="button" data-v="1000">₹1,000</button><button type="button" data-v="2000">₹2,000</button></div>
+    <div class="two">
+      <div class="field"><label for="rPu">Purpose</label><select class="input" id="rPu"><option>General donation</option><option>Sponsor a brick</option><option>Sponsor a student</option><option>Founding patron</option></select></div>
+      <div class="field"><label for="rU">UPI ref <small>(optional)</small></label><input class="input" id="rU" maxlength="22" placeholder="12-digit UTR"></div>
+    </div>
+    <div class="field"><label for="rNo">Note <small>(optional, admin only)</small></label><input class="input" id="rNo" maxlength="200" placeholder="e.g. Commented under the reel"></div>
+    <label class="check"><input type="checkbox" id="rPub" checked> Show name on the Donor Wall</label>
+    <div class="nav-row"><button class="btn btn-ghost" type="button" id="reelCancel">Cancel</button><button class="btn btn-gold" type="submit">Save reel donation</button></div>
+  </form>
+</div>
 
 <div class="modal" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
   <form class="glass" id="addForm">

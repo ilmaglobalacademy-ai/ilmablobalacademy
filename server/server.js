@@ -27,6 +27,13 @@ const ADMIN_USER = process.env.ADMIN_USER || "";
 const ADMIN_PASS_HASH = process.env.ADMIN_PASS_HASH || "";
 const BASE_RAISED = +process.env.BASE_RAISED || 0;   // e.g. founder's own contribution
 const BASE_DONORS = +process.env.BASE_DONORS || 0;
+const PLATFORMS = ["YouTube", "Instagram", "Facebook", "WhatsApp", "TikTok", "Other"];
+const reelOf = (b) => {
+  const platform = PLATFORMS.includes(b.platform) ? b.platform : "Other";
+  const day = Math.round(Number(b.day));
+  const video = clean(b.video, 300);
+  return { platform, day: day >= 1 && day <= 3650 ? day : null, video: /^https:\/\/\S+$/i.test(video) ? video : "", handle: clean(b.handle, 40) };
+};
 const PURPOSES = ["General donation", "Sponsor a brick", "Sponsor a student", "Founding patron"];
 if (!ADMIN_USER || !ADMIN_PASS_HASH) console.warn("[ilma] Admin login disabled: run `node server/setup-admin.js` first.");
 
@@ -92,7 +99,8 @@ const publicView = () => {
   const groups = new Map();
   for (const r of v) {
     const key = r.public ? r.name.toLowerCase() + "|" + r.country.toLowerCase() : "anon|" + r.id;
-    const g = groups.get(key) || { name: publicName(r), country: r.country, total: 0, gifts: 0, last: r.createdAt, photo: "", by: {} };
+    const g = groups.get(key) || { name: publicName(r), country: r.country, total: 0, gifts: 0, last: r.createdAt, photo: "", by: {}, via: "" };
+    if (r.reel) g.via = r.reel.platform + (r.reel.day ? " · Day " + r.reel.day : "");
     g.total += r.amount; g.gifts += 1; if (r.createdAt >= g.last) { g.last = r.createdAt; if (r.public && r.photo) g.photo = r.photo; }
     if (r.public && r.photo && !g.photo) g.photo = r.photo;
     g.by[r.purpose] = (g.by[r.purpose] || 0) + r.amount;
@@ -101,7 +109,7 @@ const publicView = () => {
   const leaderboard = [...groups.values()].sort((a, b) => b.total - a.total || a.last.localeCompare(b.last)).slice(0, 100)
     .map((g) => ({ ...g, purpose: Object.entries(g.by).sort((a, b) => b[1] - a[1])[0][0] }));
   const recent = [...v].sort((a, b) => (b.verifiedAt || b.createdAt).localeCompare(a.verifiedAt || a.createdAt)).slice(0, 30)
-    .map((r) => ({ name: publicName(r), country: r.country, city: r.public ? r.city : "", amount: r.amount, purpose: r.purpose, date: r.createdAt }));
+    .map((r) => ({ name: publicName(r), country: r.country, city: r.public ? r.city : "", amount: r.amount, purpose: r.purpose, date: r.createdAt, via: r.reel ? r.reel.platform + (r.reel.day ? " · Day " + r.reel.day : "") : "" }));
   const byCountry = {};
   for (const r of v) byCountry[r.country] = (byCountry[r.country] || 0) + r.amount;
   return {
@@ -182,8 +190,9 @@ const server = http.createServer(async (req, res) => {
         const r = {
           id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: "verified", verifiedAt: new Date().toISOString(),
           name: clean(b.name, 60), country: clean(b.country, 40) || "India", city: clean(b.city, 40), contact: clean(b.contact, 60),
-          purpose: PURPOSES.includes(b.purpose) ? b.purpose : "General donation", amount, utr: clean(b.utr, 22), public: b.public !== false, source: "admin"
+          purpose: PURPOSES.includes(b.purpose) ? b.purpose : "General donation", amount, utr: clean(b.utr, 22), public: b.public !== false, source: b.channel === "reel" ? "reel" : "admin", note: clean(b.note, 200)
         };
+        if (r.source === "reel") r.reel = reelOf(b);
         if (!r.name || !(amount >= 1)) return send(res, 400, { error: "Name and amount are required." });
         rows.push(r); persist();
         return send(res, 201, { ok: true, row: r });
