@@ -143,6 +143,19 @@
       dots.hidden = pages < 2;
     };
     cards.addEventListener("scroll", sync, { passive: true }); addEventListener("resize", sync); sync();
+    /* auto-slide: one card right every 3s, back left at the end; pauses while touched */
+    let dir = 1, hold = 0;
+    const pause = () => { hold = Date.now() + 6000; };
+    ["pointerdown", "touchstart", "wheel", "mouseenter"].forEach((ev) => cards.addEventListener(ev, pause, { passive: true }));
+    dots.addEventListener("click", (e) => { const i = [...dots.children].indexOf(e.target); if (i < 0) return; pause(); const max = cards.scrollWidth - cards.clientWidth, pages = dots.children.length; cards.scrollTo({ left: pages > 1 ? (max * i) / (pages - 1) : 0, behavior: "smooth" }); });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => {
+      const max = cards.scrollWidth - cards.clientWidth;
+      if (max < 4 || Date.now() < hold || document.hidden) return;
+      const r = cards.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+      const step = cards.children[0].getBoundingClientRect().width + parseFloat(getComputedStyle(cards).columnGap || 0);
+      if (dir > 0 && cards.scrollLeft >= max - 4) dir = -1; else if (dir < 0 && cards.scrollLeft <= 4) dir = 1;
+      cards.scrollBy({ left: dir * step, behavior: "smooth" });
+    }, 3000);
   }
 
   const more = $("#tabMore");
