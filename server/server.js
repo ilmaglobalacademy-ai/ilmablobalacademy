@@ -10,6 +10,10 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const analytics = require("./analytics");
+const geo = require("./geo");
+let regionNames = null; try { regionNames = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) {}
+const ccOf = (req, ip) => { const h = String(req.headers["cf-ipcountry"] || ""); return /^[A-Z]{2}$/.test(h) && h !== "XX" ? h : geo.country(ip); };
+const ccName = (cc) => { try { return (cc && regionNames && regionNames.of(cc)) || ""; } catch (e) { return ""; } };
 
 /* ---------- config ---------- */
 const envFile = path.join(__dirname, ".env");
@@ -128,6 +132,8 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") return send(res, 200, { ok: true, service: "ilma" });
     if (req.method === "GET" && p === "/api/public") return send(res, 200, publicView());
+    // country of the visitor, from the offline IP database, so the donate form does not have to ask
+    if (req.method === "GET" && p === "/api/geo") { const cc = ccOf(req, ip); return send(res, 200, { cc, country: ccName(cc) }); }
 
     // page views and time on page (sent by assets/track.js); the admin's own visits are not counted
     if (req.method === "POST" && p === "/api/track") {
@@ -148,7 +154,9 @@ const server = http.createServer(async (req, res) => {
         purpose: PURPOSES.includes(b.purpose) ? b.purpose : "General donation", amount,
         utr: clean(b.utr, 22).replace(/[^A-Za-z0-9]/g, ""), public: b.public !== false, source: "website", ip: crypto.createHash("sha256").update(ip).digest("hex").slice(0, 12)
       };
-      if (!r.name || !r.country || !(amount >= 1 && amount <= 1e8)) return send(res, 400, { error: "Name, country and a valid amount are required." });
+      if (!r.country) r.country = ccName(ccOf(req, ip)) || "Not shared";
+      r.countryAuto = !clean(b.country, 40);
+      if (!r.name || !(amount >= 1 && amount <= 1e8)) return send(res, 400, { error: "Your name and a valid amount are required." });
       rows.push(r); persist();
       return send(res, 201, { ok: true, id: r.id });
     }

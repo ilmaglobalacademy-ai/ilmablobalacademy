@@ -75,14 +75,29 @@
   ct.innerHTML = `<option value="">Select your country</option><optgroup label="Popular">${popular.map((c) => `<option value="${c}">${nameOf(c)}</option>`).join("")}</optgroup>`
     + `<optgroup label="All countries">${sorted.map(([c, n]) => `<option value="${c}">${n}</option>`).join("")}</optgroup>`
     + `<option value="__other">Other · type it manually</option>`;
-  const found = detect();
-  if (found) { ct.value = found; $("#det").hidden = false; }
+  const country = () => ct.value === "__other" ? $("#ctManual").value.trim() : (ct.value ? nameOf(ct.value) : "");
+  const geoTxt = $("#geoTxt"), more = $("#moreBox");
+  let auto = "", userSet = false;
   const syncCountry = () => {
     $("#ctManualWrap").hidden = ct.value !== "__other";
-    $("#det").hidden = !found || ct.value !== found;
+    const c = country();
+    if (!c) geoTxt.innerHTML = "Country not detected · <b>add it below</b> (optional)";
+    else geoTxt.innerHTML = "<b>" + X.esc(c) + "</b>" + ($("#city").value.trim() ? " · " + X.esc($("#city").value.trim()) : "") + (ct.value === auto && !userSet ? " <span class=\"geo-auto\">Country detected automatically</span>" : "");
   };
-  ct.addEventListener("change", syncCountry); syncCountry();
-  const country = () => ct.value === "__other" ? $("#ctManual").value.trim() : (ct.value ? nameOf(ct.value) : "");
+  const setAuto = (cc) => { if (!cc || userSet || !codes.includes(cc)) return; auto = cc; ct.value = cc; syncCountry(); };
+  setAuto(detect());
+  if (!ct.value) syncCountry();
+  // the server reads the country from the visitor's IP (offline database, nothing is sent to third parties)
+  try {
+    const ac = new AbortController(); setTimeout(() => ac.abort(), 2500);
+    fetch("api/geo", { signal: ac.signal }).then((r) => r.ok ? r.json() : null).then((g) => { if (g && g.cc) setAuto(g.cc); }).catch(() => {});
+  } catch (e) {}
+  ct.addEventListener("change", () => { userSet = true; syncCountry(); });
+  $("#ctManual").addEventListener("input", () => { userSet = true; syncCountry(); });
+  $("#city").addEventListener("input", syncCountry);
+  $("#geoEdit").addEventListener("click", () => { more.open = true; ct.focus(); });
+  more.addEventListener("toggle", () => $("#geoEdit").setAttribute("aria-expanded", more.open));
+  $("#nm").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $('[data-next="3"]').click(); } });
 
   /* ---------- steps ---------- */
   const panes = $$(".pane"), stepLis = $$("#steps li");
@@ -99,10 +114,7 @@
     if (n >= 3) {
       const nm = $("#nm").value.trim();
       $("#errNm").classList.toggle("on", !nm);
-      const c = country();
-      $("#errCt").classList.toggle("on", ct.value === "__other" && !c);
       if (!nm) { $("#nm").focus(); return false; }
-      if (!c) { (ct.value === "__other" ? $("#ctManual") : ct).focus(); return false; }
     }
     return true;
   };
@@ -111,7 +123,7 @@
 
   /* ---------- pay ---------- */
   let receipt = null;
-  const rows = (r) => [["Purpose", r.purpose], ["Name", r.name], ["Country", r.country + (r.city ? " · " + r.city : "")], ["Amount", X.inr(r.amount), "tot"]]
+  const rows = (r) => [["Purpose", r.purpose], ["Name", r.name], ["From", (r.country || "Detected on submit") + (r.city ? " · " + r.city : "")], ["Amount", X.inr(r.amount), "tot"]]
     .map(([k, v, c]) => `<div${c ? ` class="${c}"` : ""}><span>${k}</span><b>${X.esc(v)}</b></div>`).join("");
   function buildPay() {
     const name = $("#nm").value.trim(), c = country(), city = $("#city").value.trim();

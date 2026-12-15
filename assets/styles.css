@@ -2068,3 +2068,20 @@ body[data-page=academics] .hdr.scrolled,body[data-page=academics] .dd{background
 @media (max-width:560px){.ac-cta{flex-direction:column;align-items:flex-start}}
 @media (min-width:1101px){.ac{padding-top:0}.ac-hero{margin-top:0}.ac-copy{padding-top:150px}.ac-art{top:120px}.ac-hero{min-height:560px}}
 @media (prefers-reduced-motion:reduce){.ac-card ul{animation:none}}
+/* v20: donate step 2, name only; country detected automatically */
+.geo-chip{display:flex;align-items:center;gap:10px;margin:2px 0 14px;padding:11px 14px;border-radius:14px;background:rgba(3,30,18,.55);border:1px solid rgba(80,190,130,.3);font-size:.92rem;color:#d3e2d9}
+.geo-chip svg.i{width:20px;height:20px;flex:none;color:#f0c15c;fill:none;stroke:currentColor;stroke-width:1.8}
+.geo-chip span{flex:1;min-width:0}
+.geo-chip b{color:#fff;font-weight:600}
+.geo-auto{display:inline-flex;align-items:center;gap:6px;margin-left:6px;font-size:.78rem;color:#7ef0b0;white-space:nowrap}
+.geo-auto::before{content:"";width:6px;height:6px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.geo-chip button{flex:none;padding:6px 14px;border-radius:999px;border:1px solid rgba(243,198,94,.6);background:transparent;color:#f6d27e;font:600 .82rem var(--sans);cursor:pointer}
+.geo-chip button:hover,.geo-chip button:focus-visible{background:rgba(243,198,94,.12)}
+.more-box{margin:0 0 16px;border-radius:14px;border:1px dashed rgba(255,255,255,.18)}
+.more-box summary{display:flex;align-items:center;gap:8px;padding:12px 14px;list-style:none;cursor:pointer;font-size:.92rem;color:#d3e2d9}
+.more-box summary::-webkit-details-marker{display:none}
+.more-box summary svg.i{width:16px;height:16px;margin-left:auto;fill:none;stroke:currentColor;stroke-width:2.2;transform:rotate(90deg);transition:transform .2s}
+.more-box[open] summary svg.i{transform:rotate(-90deg)}
+.more-in{padding:0 14px 4px}
+.hint-s{display:block;margin-top:6px;font-size:.8rem}
+#ctManualWrap[hidden],.more-box .field[hidden]{display:none !important}

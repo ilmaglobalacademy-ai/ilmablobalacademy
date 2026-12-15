@@ -2,7 +2,7 @@
 title: Donate · ILMA Global Academy
 desc: Donate to build ILMA Global Academy. Choose a way to give and an amount, add your name and country, and pay instantly by UPI with any app: Google Pay, PhonePe, Paytm or BHIM.
 search: Donation page of a school fundraising site in emerald green and gold. Campus concept image, live progress ring in rupees with donor count and days left, four ways to give (general, brick, student, founding patron), quick amount chips, a custom amount field and a Donate Now button that leads to name, country and a UPI QR code. Trust notes and an FAQ.
-scripts: assets/vendor/qrcode.js assets/donate.js?v=20261215e
+scripts: assets/vendor/qrcode.js assets/donate.js?v=20261216b
 -->
 <div class="dn">
   <section class="dn-hero">
@@ -72,14 +72,24 @@ scripts: assets/vendor/qrcode.js assets/donate.js?v=20261215e
     <!-- STEP 2 -->
     <div class="pane dn-card" data-step="2">
       <h3>Tell us who you are</h3>
-      <p class="sub">So we can thank you by name, in sha Allah.</p>
-      <div class="field"><label for="nm">Full name</label><input class="input" id="nm" autocomplete="name" placeholder="e.g. Abdullah Rahman" maxlength="60"><span class="err" id="errNm">Please enter your name.</span></div>
-      <div class="two">
-        <div class="field"><label for="ct">Country</label><select class="input" id="ct" autocomplete="country"></select><span class="detected" id="det" hidden>Detected automatically · change if needed</span></div>
-        <div class="field"><label for="city">City / State <span class="opt-l">(optional)</span></label><input class="input" id="city" autocomplete="address-level2" placeholder="e.g. Kolkata" maxlength="40"></div>
+      <p class="sub">Just your name. We fill in the rest automatically, in sha Allah.</p>
+      <div class="field"><label for="nm">Your name</label><input class="input" id="nm" autocomplete="name" placeholder="e.g. Abdullah Rahman" maxlength="60" enterkeyhint="next"><span class="err" id="errNm">Please enter your name.</span></div>
+      <div class="geo-chip" id="geoChip">
+        <svg class="i"><use href="#i-pin"/></svg>
+        <span id="geoTxt">Finding your country…</span>
+        <button type="button" id="geoEdit" aria-expanded="false" aria-controls="moreBox">Change</button>
       </div>
-      <div class="field" id="ctManualWrap" hidden><label for="ctManual">Type your country</label><input class="input" id="ctManual" placeholder="Your country" maxlength="40"><span class="err" id="errCt">Please type your country.</span></div>
-      <div class="field"><label for="ph">WhatsApp or email <span class="opt-l">(optional, for your thank-you message)</span></label><input class="input" id="ph" autocomplete="email" placeholder="+91 … or you@email.com" maxlength="60"></div>
+      <details class="more-box" id="moreBox">
+        <summary>Add more details <span class="opt-l">(optional)</span><svg class="i"><use href="#i-chev"/></svg></summary>
+        <div class="more-in">
+          <div class="two">
+            <div class="field"><label for="ct">Country</label><select class="input" id="ct" autocomplete="country"></select></div>
+            <div class="field"><label for="city">City / State</label><input class="input" id="city" autocomplete="address-level2" placeholder="e.g. Kolkata" maxlength="40"></div>
+          </div>
+          <div class="field" id="ctManualWrap" hidden><label for="ctManual">Type your country</label><input class="input" id="ctManual" placeholder="Your country" maxlength="40"></div>
+          <div class="field"><label for="ph">WhatsApp or email</label><input class="input" id="ph" autocomplete="email" placeholder="+91 … or you@email.com" maxlength="60"><span class="opt-l hint-s">Only used to send your thank-you message.</span></div>
+        </div>
+      </details>
       <label class="check"><input type="checkbox" id="pub" checked> Show my name on the public Donor Wall</label>
       <div class="nav-row"><button class="btn btn-ghost" type="button" data-next="1"><svg class="i"><use href="#i-back"/></svg> Back</button><button class="btn btn-gold" type="button" data-next="3">Continue to pay <svg class="i"><use href="#i-arrow"/></svg></button></div>
     </div>
