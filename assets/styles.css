@@ -747,3 +747,35 @@ html,body{overflow-x:clip;max-width:100%}
   .jstats b{font-size:1.65rem;white-space:nowrap}
   .jstats span{font-size:.6rem;letter-spacing:.1em}
 }
+
+/* admin · website visitors */
+.vis .tabs{display:flex;gap:6px;flex-wrap:wrap}
+.vis .hint{font-style:normal;text-transform:none;letter-spacing:0;opacity:.7;margin-left:6px;font-family:var(--sans,inherit)}
+.vchart{padding:22px 24px;margin-bottom:22px}
+.vc-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding:18px 20px 6px}
+.vchart .vc-h{padding:0 0 14px}
+.vc-h h3{font-size:1.15rem}
+.vc-h .lg{font-size:.8rem;color:var(--muted);display:flex;gap:10px;align-items:center}
+.vc-h .lg i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.lg .a,.bars .a{background:linear-gradient(180deg,#f8dd98,#c99a3e)}
+.lg .b,.bars .b{background:rgba(126,240,176,.45)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:180px;overflow-x:auto}
+.bars .d{flex:1 0 14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;position:relative}
+.bars .d .pair{display:flex;align-items:flex-end;gap:2px;width:100%;height:calc(100% - 20px)}
+.bars .d .pair i{flex:1;border-radius:4px 4px 0 0;min-height:2px}
+.bars .d small{font:500 .62rem var(--mono);color:var(--muted);white-space:nowrap}
+.vgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px}
+.vgrid.three{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:22px}
+.vgrid .tbl td,.vis .tbl td{padding:11px 14px}
+.vis .tbl .pth{font-family:var(--mono);font-size:.82rem;color:#fff}
+.vis .barcell{position:relative}
+.vis .barcell i{position:absolute;left:0;top:6px;bottom:6px;border-radius:6px;background:rgba(229,182,90,.14);z-index:0}
+.vis .barcell span{position:relative;z-index:1}
+.mini{display:grid;gap:8px}
+.mini div{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:.9rem;position:relative;padding:6px 10px;border-radius:8px;overflow:hidden}
+.mini div i{position:absolute;inset:0 auto 0 0;background:rgba(126,240,176,.12);z-index:0}
+.mini div span,.mini div b{position:relative;z-index:1}
+.vis .paths{font-family:var(--mono);font-size:.74rem;color:var(--muted);max-width:280px;white-space:normal}
+.vnote{color:var(--muted);font-size:.8rem;margin-top:16px}
+.vnote a{color:var(--gold-l)}
+@media (max-width:900px){.vgrid,.vgrid.three{grid-template-columns:minmax(0,1fr)}}

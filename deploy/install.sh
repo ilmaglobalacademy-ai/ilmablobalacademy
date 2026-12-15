@@ -53,7 +53,20 @@ NODE=$NODEDIR/bin/node
 
 echo "==> 3/6 Own user 'ilma' and data folder"
 id -u ilma >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin ilma
-mkdir -p "$DATA"; chown -R ilma:ilma "$DATA"; chmod 700 "$DATA"
+mkdir -p "$DATA"
+# visitor countries: free DB-IP "IP to Country Lite" file (CC BY 4.0), refreshed when older than 25 days
+GEO=$DATA/dbip-country-lite.csv.gz
+if [ ! -s "$GEO" ] || [ -n "$(find "$GEO" -mtime +25 2>/dev/null)" ]; then
+  for M in "$(date +%Y-%m)" "$(date -d '-1 month' +%Y-%m 2>/dev/null || true)"; do
+    [ -n "$M" ] || continue
+    if curl -fsSL --max-time 180 -o "$GEO.tmp" "https://download.db-ip.com/free/dbip-country-lite-$M.csv.gz" && gzip -t "$GEO.tmp" 2>/dev/null; then
+      mv "$GEO.tmp" "$GEO"; echo "    Country database $M downloaded"; break
+    fi
+  done
+  rm -f "$GEO.tmp"
+  [ -s "$GEO" ] || echo "    Country database could not be downloaded now; visitors will show as Unknown country until the next run."
+fi
+chown -R ilma:ilma "$DATA"; chmod 700 "$DATA"
 
 echo "==> 4/6 Admin login and port"
 ENV=$SITE/server/.env

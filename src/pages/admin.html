@@ -3,7 +3,7 @@ title: Admin · ILMA Global Academy
 desc: Private admin dashboard for ILMA Global Academy donations.
 search: Private admin dashboard for a school fundraising site. Password login, donation KPIs, a filterable table of submitted gifts with verify, reject and delete actions, a form to add offline gifts, CSV export and a live leaderboard. Royal navy and gold design.
 robots: noindex
-scripts: assets/admin.js
+scripts: assets/admin.js?v=20261215
 -->
 <section class="adm">
   <div class="wrap">
@@ -52,6 +52,36 @@ scripts: assets/admin.js
             </ol></div>
         </div>
       </div>
+
+      <section class="vis" id="visitors" aria-labelledby="visTitle">
+        <div class="adm-top" style="margin-top:46px">
+          <div><span class="kicker">Website · Analytics</span><h2 id="visTitle">Visitors</h2></div>
+          <div class="tabs" id="visRange" role="group" aria-label="Date range">
+            <button type="button" class="tab" data-d="1">Today</button><button type="button" class="tab on" data-d="7">7 days</button><button type="button" class="tab" data-d="30">30 days</button><button type="button" class="tab" data-d="90">90 days</button>
+          </div>
+        </div>
+        <div class="kpi">
+          <div class="glass"><span>Visitors <em class="hint">1 IP = 1 person</em></span><b id="vVis">0</b><small id="vRet" style="color:var(--muted)"></small></div>
+          <div class="glass"><span>Page views</span><b id="vViews">0</b><small id="vBounce" style="color:var(--muted)"></small></div>
+          <div class="glass"><span>Avg. time per visitor</span><b class="g" id="vAvg">0s</b><small id="vAvgV" style="color:var(--muted)"></small></div>
+          <div class="glass pend"><span>Online now</span><b id="vOnline">0</b><small style="color:var(--muted)">last 5 minutes</small></div>
+        </div>
+        <div class="glass vchart"><div class="vc-h"><h3>Daily visitors</h3><span class="lg"><i class="a"></i>Visitors <i class="b"></i>Page views</span></div><div id="vChart" class="bars"></div></div>
+        <div class="vgrid">
+          <div class="glass" style="overflow:hidden"><div class="vc-h"><h3>Pages · where people stay longest</h3></div>
+            <div class="tscroll"><table class="tbl"><thead><tr><th>Page</th><th>Views</th><th>Visitors</th><th>Avg. time</th><th>Total time</th></tr></thead><tbody id="vPages"></tbody></table></div></div>
+          <div class="glass" style="overflow:hidden"><div class="vc-h"><h3>Countries</h3></div>
+            <div class="tscroll"><table class="tbl"><thead><tr><th>Country</th><th>Visitors</th><th>Views</th></tr></thead><tbody id="vCountries"></tbody></table></div></div>
+        </div>
+        <div class="glass" style="overflow:hidden;margin-top:22px"><div class="vc-h"><h3>Recent visitors</h3><small style="color:var(--muted)">IP addresses are masked; the full address is never stored</small></div>
+          <div class="tscroll"><table class="tbl"><thead><tr><th>Last seen</th><th>Visitor</th><th>Country</th><th>Pages</th><th>Time</th><th>Device</th><th>Came from</th></tr></thead><tbody id="vRecent"></tbody></table></div></div>
+        <div class="vgrid three">
+          <div class="glass" style="padding:24px"><h3 style="margin-bottom:12px">Came from</h3><div id="vRefs" class="mini"></div></div>
+          <div class="glass" style="padding:24px"><h3 style="margin-bottom:12px">Devices</h3><div id="vDevs" class="mini"></div></div>
+          <div class="glass" style="padding:24px"><h3 style="margin-bottom:12px">Browsers</h3><div id="vBrs" class="mini"></div></div>
+        </div>
+        <p class="vnote" id="vGeo"></p>
+      </section>
     </div>
   </div>
 </section>

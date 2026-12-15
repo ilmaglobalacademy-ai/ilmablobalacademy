@@ -9,6 +9,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const analytics = require("./analytics");
 
 /* ---------- config ---------- */
 const envFile = path.join(__dirname, ".env");
@@ -31,6 +32,7 @@ if (!ADMIN_USER || !ADMIN_PASS_HASH) console.warn("[ilma] Admin login disabled: 
 
 /* ---------- storage ---------- */
 fs.mkdirSync(DATA_DIR, { recursive: true });
+analytics.init(DATA_DIR);
 let rows = [];
 try { rows = JSON.parse(fs.readFileSync(DB, "utf8")); } catch (e) { rows = []; }
 let saving = Promise.resolve();
@@ -116,6 +118,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && p === "/api/health") return send(res, 200, { ok: true, service: "ilma" });
     if (req.method === "GET" && p === "/api/public") return send(res, 200, publicView());
 
+    // page views and time on page (sent by assets/track.js); the admin's own visits are not counted
+    if (req.method === "POST" && p === "/api/track") {
+      if (limited("trk:" + ip, 900, 3600e3)) return send(res, 204);
+      const b = await readBody(req);
+      if (authed(req)) return send(res, 200, { ok: true, admin: true });
+      return send(res, 200, analytics.track(req, b, ip));
+    }
+
     // donor submits a gift after paying by UPI
     if (req.method === "POST" && p === "/api/donations") {
       if (limited("don:" + ip, 8, 3600e3)) return send(res, 429, { error: "Too many submissions. Please try again later." });
@@ -152,6 +162,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true }, { "Set-Cookie": `ilma_admin=; Max-Age=0; ${cookieFlags(req)}` });
       }
       if (req.method === "GET" && p === "/api/admin/me") return send(res, 200, { user: ADMIN_USER });
+      if (req.method === "GET" && p === "/api/admin/analytics") return send(res, 200, analytics.report(+url.searchParams.get("days") || 7));
       if (req.method === "GET" && p === "/api/admin/donations") return send(res, 200, { rows, public: publicView(), base: { raised: BASE_RAISED, donors: BASE_DONORS } });
       if (req.method === "POST" && p === "/api/admin/donations") {
         const b = await readBody(req);

@@ -31,6 +31,7 @@
 
   /* ---------- data ---------- */
   async function load() {
+    loadVisits();
     try { data = await call("admin/donations"); render(); }
     catch (e) { if (e.status === 401) showDash(false); else X.toast(e.message); }
   }
@@ -106,6 +107,53 @@
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = "ilma-donations-" + new Date().toISOString().slice(0, 10) + ".csv";
     a.click();
+  });
+
+  /* ---------- website visitors ---------- */
+  let vDays = 7;
+  const PAGE_NAMES = { "/": "Home", "/about": "About", "/academics": "Academics", "/journey": "365-Day Journey", "/donors": "Donor Wall", "/donate": "Donate", "/tour": "3D Campus Tour" };
+  const pageName = (p) => PAGE_NAMES[p] || p;
+  let regionNames = null; try { regionNames = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) {}
+  const flag = (cc) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : "🌐");
+  const cname = (cc) => (/^[A-Z]{2}$/.test(cc) ? (regionNames ? regionNames.of(cc) : cc) : "Unknown");
+  const dur = (s) => { s = Math.round(s || 0); if (s < 60) return s + "s"; const m = Math.floor(s / 60); if (m < 60) return m + "m " + (s % 60) + "s"; return Math.floor(m / 60) + "h " + (m % 60) + "m"; };
+  const ago = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : s < 86400 ? Math.floor(s / 3600) + " h ago" : new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); };
+  const mini = (list) => { const max = Math.max(1, ...list.map((x) => x.c)); return list.length ? list.map((x) => `<div><i style="width:${(100 * x.c / max).toFixed(1)}%"></i><span>${esc(x.k)}</span><b>${x.c}</b></div>`).join("") : '<p style="color:var(--muted)">No data yet.</p>'; };
+
+  async function loadVisits() {
+    let a;
+    try { a = await call("admin/analytics?days=" + vDays); } catch (e) { return; }
+    const t = a.totals;
+    $("#vVis").textContent = t.visitors.toLocaleString("en-IN");
+    $("#vRet").textContent = t.returning ? t.returning + " came back on another day" : "";
+    $("#vViews").textContent = t.views.toLocaleString("en-IN");
+    $("#vBounce").textContent = t.visitors ? t.bounce + "% left after one page" : "";
+    $("#vAvg").textContent = dur(t.avgVisit);
+    $("#vAvgV").textContent = "Per page: " + dur(t.avgView);
+    $("#vOnline").textContent = a.online;
+
+    const maxD = Math.max(1, ...a.daily.map((d) => d.views));
+    const step = Math.ceil(a.daily.length / 15);
+    $("#vChart").innerHTML = a.daily.map((d, i) => `<div class="d" title="${d.day}: ${d.visitors} visitors, ${d.views} page views"><div class="pair"><i class="a" style="height:${(100 * d.visitors / maxD).toFixed(1)}%"></i><i class="b" style="height:${(100 * d.views / maxD).toFixed(1)}%"></i></div><small>${i % step ? "&nbsp;" : new Date(d.day + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</small></div>`).join("");
+
+    const maxT = Math.max(1, ...a.pages.map((p) => p.time));
+    $("#vPages").innerHTML = a.pages.length ? a.pages.map((p) => `<tr><td class="barcell"><i style="width:${(100 * p.time / maxT).toFixed(1)}%"></i><span><b>${esc(pageName(p.p))}</b><small class="pth">${esc(p.p)}</small></span></td><td>${p.views}</td><td>${p.visitors}</td><td><b>${dur(p.avg)}</b></td><td>${dur(p.time)}</td></tr>`).join("")
+      : '<tr><td colspan="5" class="empty-row">No visits in this period yet.</td></tr>';
+    $("#vCountries").innerHTML = a.countries.length ? a.countries.map((c) => `<tr><td>${flag(c.cc)} <b>${esc(cname(c.cc))}</b></td><td>${c.visitors}</td><td>${c.views}</td></tr>`).join("")
+      : '<tr><td colspan="3" class="empty-row">No visits yet.</td></tr>';
+    $("#vRecent").innerHTML = a.recent.length ? a.recent.map((v) => `<tr><td>${ago(v.last)}<small>first ${ago(v.first)}</small></td><td><code>${esc(v.ipm)}</code></td><td>${flag(v.cc)} ${esc(cname(v.cc))}</td><td>${v.views}<small class="paths">${v.paths.map((p) => esc(pageName(p))).join(" → ")}</small></td><td><b>${dur(v.time)}</b></td><td>${esc(v.d)}<small>${esc(v.b)} · ${esc(v.o)}</small></td><td>${v.src ? esc(v.src) : v.ref ? esc(v.ref) : '<small>Direct</small>'}</td></tr>`).join("")
+      : '<tr><td colspan="7" class="empty-row">No visitors yet.</td></tr>';
+    $("#vRefs").innerHTML = mini(a.referrers);
+    $("#vDevs").innerHTML = mini(a.devices);
+    $("#vBrs").innerHTML = mini(a.browsers);
+    $("#vGeo").innerHTML = (a.geo ? "" : "Country database not installed yet, so countries show as Unknown. Run the install script again to download it. ")
+      + 'Time counts only while the page is open on screen. Your own visits are not counted while you are logged in here. IP to country data: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>.';
+  }
+  $("#visRange").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-d]"); if (!b) return;
+    vDays = +b.dataset.d;
+    document.querySelectorAll("#visRange .tab").forEach((x) => x.classList.toggle("on", x === b));
+    loadVisits();
   });
 
   /* ---------- resume session ---------- */
