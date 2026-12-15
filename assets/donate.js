@@ -27,7 +27,7 @@
   if (C.international) $("#intlTxt").innerHTML = `Give by card or international transfer: <a href="${X.esc(C.international)}" target="_blank" rel="noopener" style="color:var(--gold-l)">donate online →</a>`;
 
   /* ---------- amounts ---------- */
-  const presets = [10, 50, 100, 500, 1000, 2000, 5000, 10000, 25000, 100000];
+  const presets = [10, 50, 100, 500, 1000];
   const label = (n) => n >= 1e5 ? "₹" + n / 1e5 + " L" : "₹" + n.toLocaleString("en-IN");
   const amtWrap = $("#amounts"), amtIn = $("#amt");
   amtWrap.innerHTML = presets.map((n) => `<button type="button" class="amt-btn" data-v="${n}">${label(n)}</button>`).join("");
@@ -35,7 +35,7 @@
   const setAmount = (n, fromInput) => {
     amount = n > 0 ? Math.round(n) : 0;
     $$(".amt-btn", amtWrap).forEach((b) => b.classList.toggle("on", +b.dataset.v === amount && !fromInput));
-    if (!fromInput) amtIn.value = "";
+    if (!fromInput) amtIn.value = presets.includes(amount) ? "" : amount || "";
     $("#errAmt").classList.remove("on");
   };
   setAmount(100);

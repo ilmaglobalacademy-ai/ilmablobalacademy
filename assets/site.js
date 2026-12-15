@@ -38,13 +38,15 @@
   };
   const fill = (raised, donors, updated) => {
     const pct = Math.min(100, (raised / goal) * 100);
-    const vals = { total, goal: inr(goal), donors: donors.toLocaleString("en-IN"), pct: (pct < 1 ? pct.toFixed(1) : Math.round(pct)) + "%", left: total - day, updated };
+    const inrLong = (n) => { const t = (v) => (Math.round(v * 100) / 100).toLocaleString("en-IN"); return n >= 1e7 ? "₹" + t(n / 1e7) + " Crore" : n >= 1e5 ? "₹" + t(n / 1e5) + " Lakh" : "₹" + Math.round(n).toLocaleString("en-IN"); };
+    const vals = { total, goal: inr(goal), goalLong: inrLong(goal), raisedLong: inrLong(raised), donors: donors.toLocaleString("en-IN"), pct: (pct < 1 ? pct.toFixed(1) : Math.round(pct)) + "%", left: total - day, updated };
     $$("[data-k]").forEach((el) => {
       const k = el.dataset.k;
       if (k === "day") animate(el, day, Math.round);
       else if (k === "raised") animate(el, raised, inr);
       else if (k in vals) el.textContent = vals[k];
     });
+    $$("[data-pl]").forEach((el) => { el.textContent = (el.dataset.pl === "donors" ? donors : 0) === 1 ? el.dataset.one : el.dataset.many; });
     setTimeout(() => {
       $$("[data-bar=day]").forEach((el) => (el.style.width = Math.max((day / total) * 100, 1.2) + "%"));
       $$("[data-bar=money]").forEach((el) => (el.style.width = Math.max(pct, 1.2) + "%"));
