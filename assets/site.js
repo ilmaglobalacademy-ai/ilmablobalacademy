@@ -210,17 +210,37 @@
     let html = "";
     for (let i = 1; i <= total; i++) {
       const e = byDay[i];
-      const cls = ["dcell", i < day || (i === day && e) ? "past" : "", e && e.url ? "video" : "", i === day ? "today" : ""].join(" ");
+      const cls = ["dcell", i < day ? "past" : "", e && e.url ? "video" : "", i === day ? "today" : "", i > 30 ? "more" : ""].join(" ").replace(/\s+/g, " ").trim();
       const title = `Day ${i} · ${fmtDate(i)}${e ? " · " + e.title : ""}`;
       html += e && e.url
         ? `<a class="${cls}" href="${esc(e.url)}" target="_blank" rel="noopener" title="${esc(title)}">${i}</a>`
         : `<span class="${cls}" title="${esc(title)}">${i}</span>`;
     }
     daysEl.innerHTML = html;
-    $("#vidCount").textContent = eps.filter((e) => e.url).length;
-    $("#eps").innerHTML = eps.length
-      ? `<div class="eps">${eps.slice(0, 6).map((e) => `<a class="ep glass hover-lift" href="${esc(e.url || "#days")}" ${e.url ? 'target="_blank" rel="noopener"' : ""}><span class="d">DAY ${e.day} · ${fmtDate(e.day).toUpperCase()}</span><b>${esc(e.title || "Episode " + e.day)}</b><span>${e.url ? "Watch episode →" : "Coming soon"}</span></a>`).join("")}</div>`
-      : `<div class="glass empty"><img src="assets/mascot.svg" alt="" width="110" height="176"><b style="font-family:var(--serif);font-size:1.5rem">Day 1 premieres on ${start.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</b><span style="color:var(--muted)">Follow us so you don't miss the first episode.</span></div>`;
+    const vids = eps.filter((e) => e.url);
+    $("#vidCount").textContent = vids.length;
+    const moreBtn = $("#jpMore");
+    if (moreBtn) moreBtn.addEventListener("click", () => {
+      const open = daysEl.classList.toggle("all");
+      moreBtn.setAttribute("aria-expanded", open);
+      moreBtn.firstChild.textContent = open ? "Show Less" : "View Full Calendar";
+      if (!open) $("#calendar").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    if (day > 30 && moreBtn) moreBtn.click();
+    /* roadmap, progress ring */
+    $$("#jpSteps li").forEach((li) => li.classList.toggle("done", day >= +li.dataset.d));
+    const done = Math.max(0, Math.min(total, day));
+    const pc = (done / total) * 100;
+    if ($("#jpRing")) { $("#jpRing").style.setProperty("--p", pc.toFixed(2)); $("#jpPct").textContent = (pc > 0 && pc < 1 ? pc.toFixed(1) : Math.round(pc)) + "%"; $("#jpDone").textContent = done; }
+    if ($("#jpMsg")) $("#jpMsg").textContent = !done ? `Day 1 begins on ${start.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}. We are at the beginning of a life-changing journey.` : done >= total ? "All 365 days complete. Alhamdulillah." : `${total - done} days to go. Every day brings the school closer.`;
+    /* latest episode */
+    const ep = $("#jpEp"), last = vids[0];
+    if (ep && last) {
+      ep.outerHTML = `<a class="jp-ep-l live" id="jpEp" href="${esc(last.url)}" target="_blank" rel="noopener"><span class="jp-clap play"><svg class="i"><use href="#i-play"/></svg></span><b>Day ${last.day}</b><span class="jp-tag">${esc(last.title || "Watch the latest episode")}</span></a>`;
+      const w = $("#jpWatchBtn"); if (w) { w.href = last.url; w.target = "_blank"; w.rel = "noopener"; }
+    } else if (ep) {
+      const t = ep.querySelector(".jp-tag"); if (t && !done) t.textContent = "Day 1 · " + start.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    }
   }
 
   /* ---------- reveal ---------- */
