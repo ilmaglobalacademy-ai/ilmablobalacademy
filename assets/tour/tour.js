@@ -160,7 +160,7 @@ const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> thr
 // AABBs in Blender plan coordinates [x0, x1, y0, y1]; circles [x, y, r].
 const PLACES = {
   campus: {
-    url: 'assets/tour/campus.glb?v=20261217b', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
+    url: 'assets/tour/campus.glb?v=20261217c', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
     start: { p: [100, -276], yaw: 0 },
     bounds: [-106, 334, -280, 90],
     boxes: [
