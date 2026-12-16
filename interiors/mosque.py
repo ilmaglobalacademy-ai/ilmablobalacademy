@@ -254,7 +254,7 @@ w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.9, 0.8, 0.65,
 
 # ------------------------------------------------------------- grand scale: the hall, arches, windows and dome grow by S;
 # furniture and fittings (minbar, Qur'an shelves, plants, lanterns) keep human size and only move with the room
-S = float(os.environ.get('ILMA_MOSQUE_S', '1.6'))
+S = float(os.environ.get('ILMA_MOSQUE_S', '2.4'))
 from mathutils import Matrix
 HUMAN = ('MINBAR', 'QURAN', 'QIBLA_PLANT', 'WALL_SCONCE', 'WALL_LANTERN', 'PIER_LANTERN')
 _anch = [(MX, D - 5.0)] + [(sx * 21.0, D) for sx in (-1, 1)] + [(sx * px, D - 1.6) for sx in (-1, 1) for px in (13.2, 26.0)] + \

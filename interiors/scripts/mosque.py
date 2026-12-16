@@ -252,12 +252,44 @@ for sx in (-1, 1): light('AREA', (sx * (W + 3), CY, 10), 5000, (1.0, 0.9, 0.78),
 w = bpy.data.worlds.new('World'); scene.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.9, 0.8, 0.65, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.4
 
+# ------------------------------------------------------------- grand scale: the hall, arches, windows and dome grow by S;
+# furniture and fittings (minbar, Qur'an shelves, plants, lanterns) keep human size and only move with the room
+S = float(os.environ.get('ILMA_MOSQUE_S', '2.4'))
+from mathutils import Matrix
+HUMAN = ('MINBAR', 'QURAN', 'QIBLA_PLANT', 'WALL_SCONCE', 'WALL_LANTERN', 'PIER_LANTERN')
+_anch = [(MX, D - 5.0)] + [(sx * 21.0, D) for sx in (-1, 1)] + [(sx * px, D - 1.6) for sx in (-1, 1) for px in (13.2, 26.0)] + \
+        [(sx * lx, D - 0.45) for sx in (-1, 1) for lx in (14.6, 27.0)] + [(sx * (W - 0.6), y) for sx in (-1, 1) for y in (9.0, 31.0)] + [(sx * PX, PY0 - 1.7) for sx in (-1, 1)]
+Ms = Matrix.Diagonal((S, S, S, 1.0))
+for ob in list(bpy.data.objects):
+    if ob.type in ('MESH', 'CURVE'):
+        if ob.data.users > 1: ob.data = ob.data.copy()
+        ob.data.transform(ob.matrix_basis); ob.matrix_basis = Matrix.Identity(4)
+        if ob.name.startswith(HUMAN):
+            vs = [v.co for v in ob.data.vertices] if ob.type == 'MESH' else [p.co.xyz for sp in ob.data.splines for p in (list(sp.points) + list(sp.bezier_points))]
+            cx_ = sum(v.x for v in vs) / max(1, len(vs)); cy_ = sum(v.y for v in vs) / max(1, len(vs))
+            ax_, ay_ = min(_anch, key=lambda a: (a[0] - cx_) ** 2 + (a[1] - cy_) ** 2)
+            ob.data.transform(Matrix.Translation(((S - 1) * ax_, (S - 1) * ay_, 0)))
+        else:
+            ob.data.transform(Ms)
+            if ob.type == 'MESH' and ob.name.startswith(('FLOOR_MARBLE', 'PRAYER_CARPET')):
+                for uvl in ob.data.uv_layers:
+                    for d_ in uvl.data: d_.uv = (d_.uv[0] * S, d_.uv[1] * S)
+            if ob.type == 'CURVE':
+                ob.data.bevel_depth *= 1.25                 # trims a little bolder on the grander arches
+        if ob.type == 'MESH': ob.data.update()
+    elif ob.type == 'LIGHT':
+        ob.location = ob.location * S
+        if ob.data.type == 'AREA': ob.data.size *= S; ob.data.energy *= S * S
+        else: ob.data.energy *= S * S; ob.data.shadow_soft_size *= S
+W, D, H, CX, CY, R, ZD = W * S, D * S, H * S, CX * S, CY * S, R * S, ZD * S
+
 CUR[0] = '11_CAMERAS'
 camdefs = {'front': ((0, 1.2, 5.6), (0, 40, 22.0), 92), 'dome': ((0, 7, 4.0), (0, 23, 40), 96),
            'side': ((-21, 5, 6.5), (8, 33, 12.0), 84), 'mihrab': ((0, 18, 6.0), (0, 40, 9.5), 78)}
+camdefs = {k: ((e[0] * S, e[1] * S, e[2] if k != 'dome' else e[2]), (t[0] * S, t[1] * S, t[2] * S), f) for k, (e, t, f) in camdefs.items()}
 camobs = {}
 for nm, (e, t, f) in camdefs.items():
-    cd = bpy.data.cameras.new(nm); cd.sensor_fit = 'HORIZONTAL'; cd.angle = math.radians(f); cd.clip_end = 400
+    cd = bpy.data.cameras.new(nm); cd.sensor_fit = 'HORIZONTAL'; cd.angle = math.radians(f); cd.clip_end = 800
     ob = bpy.data.objects.new('CAMERA_MOSQUE_' + nm.upper(), cd); ob.location = e
     ob.rotation_euler = (Vector(t) - Vector(e)).to_track_quat('-Z', 'Y').to_euler(); link(ob); camobs[nm] = ob
 scene.camera = camobs['front' if CAM == 'all' else CAM]
