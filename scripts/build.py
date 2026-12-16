@@ -76,7 +76,7 @@ ROOMS = [] if os.environ.get('ILMA_ROOMS', '0') == '0' else ['Room_class', 'Room
 ROOM_PICK = ['Room_class', 'Room_class', 'Room_library', 'Room_class', 'Room_office', 'Room_class', 'Room_lounge'] if ROOMS else []
 for _rk in ROOMS:
     image_mat(_rk, os.path.join(TEX, 'room_' + _rk[5:] + '.png'), 1.5 if _rk == 'Room_class' else 3.2); image_mat(_rk + '_Dim', os.path.join(TEX, 'room_' + _rk[5:] + '.png'), 1.0 if _rk == 'Room_class' else 2.0)
-image_mat('Sign_ILMA', os.path.join(TEX, 'sign_z.png' if ZS < 1 else 'sign_blank.png'), 1.4)
+image_mat('Sign_ILMA', os.path.join(TEX, 'sign_z.png' if ZS < 1 else 'sign_blank_wide.png'), 1.4)
 image_mat('Banner_W', os.path.join(TEX, 'banner_z_w.png' if ZS < 1 else 'banner_wide_w.png'), 1.3)
 image_mat('Lattice', os.path.join(TEX, 'lattice.png'), 1.1)
 image_mat('Wing_Lobby_View', os.path.join(TEX, 'wing_lobby_view.png'), 1.6); image_mat('Wing_Sign_W', os.path.join(TEX, 'wingsign_w.png'), 1.0); image_mat('Wing_Sign_E', os.path.join(TEX, 'wingsign_e.png'), 1.0)
@@ -481,7 +481,7 @@ def wing(a, b, n):
     box('Stone_Cream', a, b, 5.5, 54.5, WH, 1.6)
     box('Gold_Trim', a, b, 5.4, 5.5, WH + 0.6, 0.3)
 
-wing(14, 50, 3); wing(150, 186, 3)
+wing(14, 41, 3); wing(159, 186, 3)
 
 # ---- green lattice piers
 def poly_image(mat, pts3, uvs, nm):
@@ -564,14 +564,16 @@ def pier(a, b, H, fy, by, kiosk):
         lathe('Light_Strip', [(0, 0.0), (0.01, 0.22), (0.22, 0.3), (0.45, 0)], (xc + 1.625, ky1 - 1.875, kz + kh + 7.7), 8, smooth=True)   # beacon (no crossbar)
 
 pier(4, 14, 62, 6.0, 54.0, False); pier(186, 196, 62, 6.0, 54.0, False)
-pier(50, 59, 64, 4.0, 56.0, False); pier(141, 150, 64, 4.0, 56.0, False)
-pier(59, 75, 72, 2.5, 57.5, True); pier(125, 141, 72, 2.5, 57.5, True)
+pier(41, 50, 64, 4.0, 56.0, False); pier(150, 159, 64, 4.0, 56.0, False)
+pier(50, 62, 72, 2.5, 57.5, True); pier(138, 150, 72, 2.5, 57.5, True)
 
 # ---- central block: pointed-arch grand entrance (two-centred arch), flanking lattice panels, glazing, sign band
 set_group('Main Building', 'Central Block')
-box('Stone_White', 75, 125, 2, 54, 0, 62)
-box('Stone_Cream', 74.8, 125.2, 1.8, 54.2, 62, 1.4)
-AA, AH, AZ = 16.5, 18.0, 21.0                      # half-span, rise, springing height
+CX0, CX1 = 62.0, 138.0                             # part 4: centre block 76 ft wide (reference proportion)
+CHW = (CX1 - CX0) / 2
+box('Stone_White', CX0, CX1, 2, 54, 0, 62)
+box('Stone_Cream', CX0 - 0.2, CX1 + 0.2, 1.8, 54.2, 62, 1.4)
+AA, AH, AZ = 22.0, 23.0, 16.0                      # half-span, rise, springing height
 AC = (AH * AH - AA * AA) / (2 * AA); ARAD = AA + AC
 def parc(off, n=18):
     th = math.degrees(math.atan2(AH, -AC)); Rr = ARAD + off
@@ -580,7 +582,7 @@ def parc(off, n=18):
     return left + right[1:]
 def zarch(x):
     x = abs(x); return AZ + math.sqrt(max(ARAD * ARAD - (x + AC) ** 2, 0))
-frame_pts = [(-25, 0), (-AA, 0)] + parc(0) + [(AA, 0), (25, 0), (25, 60), (-25, 60)]
+frame_pts = [(-CHW, 0), (-AA, 0)] + parc(0) + [(AA, 0), (CHW, 0), (CHW, 60), (-CHW, 60)]
 glass_pts = [(-AA, 0), (AA, 0)] + list(reversed(parc(0)))[1:-1]
 def portal(sgn):
     face = 2.0 if sgn < 0 else 54.0
@@ -588,7 +590,7 @@ def portal(sgn):
     fo = face + sgn * 3.5
     set_group('ARCHES_ALL', 'ARCH_MAIN_ENTRANCE_' + tag)
     elev('Stone_White', frame_pts, 100, face, sgn, 3.5)
-    box('Stone_Cream', 74.8, 125.2, face - 3.7 if sgn < 0 else face, face if sgn < 0 else face + 3.7, 60, 2.0)
+    box('Stone_Cream', CX0 - 0.2, CX1 + 0.2, face - 3.7 if sgn < 0 else face, face if sgn < 0 else face + 3.7, 60, 2.0)
     band = [(-AA - 2.6, 0)] + parc(2.6) + [(AA + 2.6, 0), (AA, 0)] + list(reversed(parc(0))) + [(-AA, 0)]
     elev('Stone_Cream', band, 100, fo, sgn, 1.1)
     ux = 1 if sgn < 0 else -1; yg = fo + sgn * 1.15
@@ -608,24 +610,24 @@ def portal(sgn):
         half = AA if z <= AZ else (math.sqrt(max(ARAD * ARAD - (z - AZ) ** 2, 0)) - AC)
         if half > 0.6: box('Mullion_Dark', 100 - half + 0.1, 100 + half - 0.1, m0, m1, z, 0.22 if z > 11 else 0.4)
         z += 4.2
-    for d in range(4):
-        x0 = 88 + d * 6.0; door('DOOR_MAIN', 'y', my, sgn, x0 + 0.5, x0 + 5.5, 0.15, 9.5)
+    for d in range(6):
+        x0 = 82 + d * 6.0; door('DOOR_MAIN', 'y', my, sgn, x0 + 0.5, x0 + 5.5, 0.15, 9.5)
     # flanking lattice panels and upper glazing
     for sx in (-1, 1):
         with part('FACADE_PANELS', 'FACADE_PANEL_LATTICE'):
-            ogee_panel(100 + sx * 22.2, 4.2, 2.5, 36.0, fo, sgn)
-    for (xa, xb) in [(75.8, 87.0), (88.0, 99.5), (100.5, 112.0), (113.0, 124.2)]:
-        window('WINDOW_MAIN', 'y', fo, sgn, xa, xb, 41.6 if xa in (75.8, 113.0) else 42.2, 48.6, 'Interior_Warm', nm=2, sill=False)
+            ogee_panel(100 + sx * 31.0, 7.0, 2.5, 38.5, fo, sgn)
+    for (xa, xb) in [(CX0 + 1.0, 75.5), (76.5, 87.5), (88.5, 99.5), (100.5, 111.5), (112.5, 123.5), (124.5, CX1 - 1.0)]:
+        window('WINDOW_MAIN', 'y', fo, sgn, xa, xb, 41.4 if (xa < 76 or xb > 124) else 42.2, 48.6, 'Interior_Warm', nm=2, sill=False)
     # sign band across the whole block
     set_group('SIGNAGE_ALL', 'SIGN_MAIN_ILMA_GLOBAL_ACADEMY_' + tag)
     b0, b1 = (fo - 0.25, fo) if sgn < 0 else (fo, fo + 0.25)
-    box('Islamic_Green', 74.6, 125.4, b0, b1, 50.2, 9.6)
-    image_plane('Sign_ILMA', 75.0, 125.0, 50.4, 59.6, b0 - 0.02 if sgn < 0 else b1 + 0.02, sgn)
+    box('Islamic_Green', CX0 - 0.4, CX1 + 0.4, b0, b1, 50.2, 9.6)
+    image_plane('Sign_ILMA', CX0, CX1, 50.4, 59.6, b0 - 0.02 if sgn < 0 else b1 + 0.02, sgn)
     f0, f1 = (b0 - 0.2, b1) if sgn < 0 else (b0, b1 + 0.2)
-    for zz in (49.8, 59.8): box('Gold_Trim', 74.4, 125.6, f0, f1, zz, 0.4)
-    box('Light_Strip', 74.5, 125.5, f0 - 0.05 if sgn < 0 else f1, f0 if sgn < 0 else f1 + 0.05, 49.5, 0.3)
-    TEXTS.append(('ILMA GLOBAL ACADEMY', 103.0 if sgn < 0 else 97.0, (b0 - 0.03) if sgn < 0 else (b1 + 0.03), 55.0, 38.5, 4.8, 'Letter_Cream', sgn, 'SIGN_3D_TEXT_ILMA_GLOBAL_ACADEMY_' + tag))
-    dx = 122.6 if sgn < 0 else 77.4
+    for zz in (49.8, 59.8): box('Gold_Trim', CX0 - 0.6, CX1 + 0.6, f0, f1, zz, 0.4)
+    box('Light_Strip', CX0 - 0.5, CX1 + 0.5, f0 - 0.05 if sgn < 0 else f1, f0 if sgn < 0 else f1 + 0.05, 49.5, 0.3)
+    TEXTS.append(('ILMA GLOBAL ACADEMY', 104.5 if sgn < 0 else 95.5, (b0 - 0.03) if sgn < 0 else (b1 + 0.03), 55.0, 56.0, 6.2, 'Letter_Cream', sgn, 'SIGN_3D_TEXT_ILMA_GLOBAL_ACADEMY_' + tag))
+    dx = 135.0 if sgn < 0 else 65.0
     elev('Letter_Gold', [(0, -0.9), (0.6, 0), (0, 0.9), (-0.6, 0)], dx, b0 - 0.02 if sgn < 0 else b1 + 0.02, sgn, 0.15, 55.0)
     set_group('STAIRS_ALL', 'STAIR_MAIN_ENTRANCE_' + tag)
     for s_ in range(3):
@@ -705,7 +707,7 @@ def dome_set(cx, cy, z0, rd, drum_h, nwin, ribs, rail):
         box('Stone_Cream', cx - rr - 0.4, cx + rr + 0.4, cy - rr - 0.4, cy + rr + 0.4, z0 - 0.3, 0.3)
     set_group(*prev)
 
-set_group('Main Building', 'Dome Central'); dome_set(100, 28, 63.4, 16.0, 9.0, 24, 36, False)
+set_group('Main Building', 'Dome Central'); dome_set(100, 28, 63.4, 21.0, 10.0, 28, 44, False)
 set_group('Main Building', 'Dome West'); dome_set(-20, 21, 67.9, 11.0, 5.0, 12, 28, True)
 set_group('Main Building', 'Dome East'); dome_set(220, 21, 67.9, 11.0, 5.0, 12, 28, True)
 
@@ -725,8 +727,8 @@ def solar(x0, x1, y0, y1, z):
             for q in range(1, 6): add_prism('Steel_Grey', [(0.12 + 5.36 * q / 6 - 0.02, 0.12), (0.12 + 5.36 * q / 6 + 0.02, 0.12), (0.12 + 5.36 * q / 6 + 0.02, 3.48), (0.12 + 5.36 * q / 6 - 0.02, 3.48)], o + N * 0.2, U, V, N, 0.01)
             for q in range(1, 4): add_prism('Steel_Grey', [(0.12, 0.12 + 3.36 * q / 4 - 0.02), (5.48, 0.12 + 3.36 * q / 4 - 0.02), (5.48, 0.12 + 3.36 * q / 4 + 0.02), (0.12, 0.12 + 3.36 * q / 4 + 0.02)], o + N * 0.2, U, V, N, 0.01)
 set_group('Main Building', 'Roof Solar Arrays')
-for a, b in [(14.6, 31.4), (32.6, 49.4), (150.6, 167.4), (168.6, 185.4)]: solar(a, b, 13, 46, 61.6)
-solar(76, 83, 44.5, 53.5, 63.4); solar(117, 124, 44.5, 53.5, 63.4)
+for a, b in [(14.6, 40.4), (159.6, 185.4)]: solar(a, b, 13, 46, 61.6)
+solar(63, 75.2, 36, 53.5, 63.4); solar(124.8, 137, 36, 53.5, 63.4)
 solar(-42, 2, 38, 55, 67.6); solar(198, 242, 38, 55, 67.6)
 solar(-42, -32, 6, 34, 67.6); solar(-8, 2, 6, 34, 67.6); solar(198, 208, 6, 34, 67.6); solar(232, 242, 6, 34, 67.6)
 set_group('Main Building', 'Roof Stair Kiosks')
@@ -738,9 +740,9 @@ for (x, y) in FLOODS:
     box('Steel_Grey', x - 0.2, x + 0.2, y - 0.2, y + 0.2, 67.6, 12)
     box('Flood_Light', x - 1.8, x + 1.8, y - 0.4, y + 0.4, 79.6, 2.2)
 set_group('Main Building', 'Roof Decks, Parapets & HVAC')
-for (x0, x1, y0, y1, z) in [(14.8, 49.2, 6.3, 53.7, 61.6), (150.8, 185.2, 6.3, 53.7, 61.6), (75.5, 124.5, 2.5, 53.5, 63.4), (-43.2, 3.2, 0.8, 55.2, 67.6), (196.8, 243.2, 0.8, 55.2, 67.6)]:
+for (x0, x1, y0, y1, z) in [(14.8, 40.2, 6.3, 53.7, 61.6), (159.8, 185.2, 6.3, 53.7, 61.6), (CX0 + 0.5, CX1 - 0.5, 2.5, 53.5, 63.4), (-43.2, 3.2, 0.8, 55.2, 67.6), (196.8, 243.2, 0.8, 55.2, 67.6)]:
     box('Roof_Grey', x0, x1, y0, y1, z, 0.08)
-for (x0, x1) in [(14, 50), (150, 186)]:
+for (x0, x1) in [(14, 41), (159, 186)]:
     for (y0, y1) in [(5.5, 6.3), (53.7, 54.5)]:
         box('Stone_White', x0, x1, y0, y1, 61.6, 2.4); box('Gold_Trim', x0, x1, y0 - 0.05, y1 + 0.05, 63.9, 0.15)
         for xx in [x0 + 0.5 + k * (x1 - x0 - 1) / 7 for k in range(8)]: box('Stone_Cream', xx - 0.45, xx + 0.45, y0 - 0.1, y1 + 0.1, 61.6, 3.2)
@@ -749,10 +751,10 @@ for (x0, x1, y0, y1) in [(-44, 4, 0, 1.0), (-44, 4, 55, 56), (196, 244, 0, 1.0),
     for xx in [x0 + 1 + k * (x1 - x0 - 2) / 5 for k in range(6)]: box('Stone_Cream', xx - 0.5, xx + 0.5, y0 - 0.1, y1 + 0.1, 67.6, 3.0)
 def hvac(x, y, z):
     box('Steel_Grey', x - 1.6, x + 1.6, y - 1.1, y + 1.1, z, 1.8); lathe('Mullion_Dark', [(0, 0.8), (0.12, 0.8)], (x, y, z + 1.8), 14)
-for (x, y) in [(79, 5), (83.5, 5), (116.5, 5), (121, 5), (88, 50.5), (112, 50.5)]: hvac(x, y, 63.5)
-for (x, y) in [(17, 45.5), (47, 45.5), (153, 45.5), (183, 45.5), (32, 9), (168, 9)]: hvac(x, y, 61.7)
+for (x, y) in [(66, 5), (70.5, 5), (129.5, 5), (134, 5), (68, 30), (132, 30)]: hvac(x, y, 63.5)
+for (x, y) in [(17, 45.5), (38, 45.5), (162, 45.5), (183, 45.5), (27.5, 9), (172.5, 9)]: hvac(x, y, 61.7)
 set_group('Main Building', 'Roof Rear Penthouse')
-for (x0, x1) in [(4.5, 58.5), (141.5, 195.5)]:
+for (x0, x1) in [(4.5, 49.5), (150.5, 195.5)]:
     box('Stone_White', x0, x1, 49.0, 54.5, 61.6, 5.6)
     box('Interior_Warm', x0 + 1.0, x1 - 1.0, 48.9, 49.0, 63.0, 2.4)
     for k in range(int((x1 - x0 - 2) / 3.0) + 1): box('Mullion_Dark', x0 + 1.0 + k * 3.0 - 0.1, x0 + 1.0 + k * 3.0 + 0.1, 48.85, 48.95, 63.0, 2.4)
