@@ -418,7 +418,7 @@ for x in range(-70, 300, 40):
     if not (60 < x < 140): lamp(x, -262)
 for x in range(0, 210, 40): lamp(x, -228); lamp(x, -50)
 PALMS = [(4.3, -24), (23.7, -24), (195.7, -24), (176.3, -24), (41, -9), (53, -9), (65, -9), (76, -9), (124, -9), (135, -9), (147, -9), (159, -9),
-         (39, -45.5), (50, -40), (60, -50), (71, -45.5), (129, -45.5), (140, -50), (150, -40), (161, -45.5), (-8, 10), (208, 10), (-8, 35), (208, 35), (-8, 58), (208, 58)]
+         (39, -45.5), (50, -40), (60, -50), (71, -45.5), (129, -45.5), (140, -50), (150, -40), (161, -45.5), (-28, 10), (228, 10), (-28, 35), (228, 35), (-28, 58), (228, 58)]
 for y in range(-222, -55, 22): PALMS += [(-24, y), (224, y)]
 for y in range(-262, 10, 24): PALMS += [(-36, y + 12), (236, y + 12)]
 for x in range(-150, 350, 24):
@@ -463,7 +463,7 @@ set_group('Landscape', 'Campus Trees Behind Building')
 _tr = random.Random(17)
 for _k in range(150):                                                  # dense lush grove behind and beside the main building
     x = _tr.uniform(-80, 308); y = _tr.uniform(64, 91)
-    if _tr.random() < 0.3: x = _tr.choice([_tr.uniform(-28, -12), _tr.uniform(212, 228)]); y = _tr.uniform(-5, 64)
+    if _tr.random() < 0.3: x = _tr.choice([_tr.uniform(-42, -30), _tr.uniform(230, 242)]); y = _tr.uniform(-5, 64)
     tree(x, y, _tr.uniform(6, 10))
 
 # ================================================================= PHASE 3 additions

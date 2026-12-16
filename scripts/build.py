@@ -77,11 +77,11 @@ ROOM_PICK = ['Room_class', 'Room_class', 'Room_library', 'Room_class', 'Room_off
 for _rk in ROOMS:
     image_mat(_rk, os.path.join(TEX, 'room_' + _rk[5:] + '.png'), 1.5 if _rk == 'Room_class' else 3.2); image_mat(_rk + '_Dim', os.path.join(TEX, 'room_' + _rk[5:] + '.png'), 1.0 if _rk == 'Room_class' else 2.0)
 image_mat('Sign_ILMA', os.path.join(TEX, 'sign_z.png' if ZS < 1 else 'sign_blank.png'), 1.4)
-image_mat('Banner_W', os.path.join(TEX, 'banner_z_w.png' if ZS < 1 else 'banner_blank_w.png'), 1.3)
+image_mat('Banner_W', os.path.join(TEX, 'banner_z_w.png' if ZS < 1 else 'banner_wide_w.png'), 1.3)
 image_mat('Lattice', os.path.join(TEX, 'lattice.png'), 1.1)
 image_mat('Wing_Lobby_View', os.path.join(TEX, 'wing_lobby_view.png'), 1.6); image_mat('Wing_Sign_W', os.path.join(TEX, 'wingsign_w.png'), 1.0); image_mat('Wing_Sign_E', os.path.join(TEX, 'wingsign_e.png'), 1.0)
 principled('Flower_Pink', (0.85, 0.30, 0.50), 0.6); principled('Flower_White', (0.92, 0.90, 0.86), 0.6)
-image_mat('Banner_E', os.path.join(TEX, 'banner_z_e.png' if ZS < 1 else 'banner_blank_e.png'), 1.3)
+image_mat('Banner_E', os.path.join(TEX, 'banner_z_e.png' if ZS < 1 else 'banner_wide_e.png'), 1.3)
 
 # ---------------------------------------------------------------- geometry batching (one mesh per material)
 SMOOTH = set()
@@ -376,7 +376,7 @@ def wing_entrance(xc, x0, x1, outer):
 
 def corner_block(x0, x1, outer, banner):
     set_group('Main Building', 'Corner Block West' if outer < 0 else 'Corner Block East')
-    r, D, H = 6.0, 56.0, 66.0
+    r, D, H = 7.0, 56.0, 66.0
     plan('Stone_White', corner_fp(x0, x1, r, 0, D), 0, H)
     plan('Stone_Cream', corner_fp(x0, x1, r, 0.4, D), H, 1.6)
     plan('Gold_Trim', corner_fp(x0, x1, r, 0.5, D - 0.5), H + 0.4, 0.3)
@@ -399,7 +399,7 @@ def corner_block(x0, x1, outer, banner):
     _bh = (59.5 - 13.2) * ZS; _hp = round(900 * _bh / (x1 - x0 - 2 * r - 0.6)); _zt = 59.5 * ZS
     _ze = _zt - 595 / _hp * _bh; _zb = 13.2 * ZS + 5.0
     _bt_cz = (_ze + _zb) / 2 / ZS; _bt_mh = (_ze - _zb) * 0.82
-    TEXTS.append(('Knowledge\nFaith\nExcellence' if outer < 0 else 'Building\na Better\nGeneration', (x0 + x1) / 2, -0.74, (_bt_cz if ZS < 1 else 35.5), (x1 - x0 - 2 * r) - 3.2, (_bt_mh if ZS < 1 else 14.0), 'Letter_Cream', -1,
+    TEXTS.append(('Knowledge\nFaith\nExcellence' if outer < 0 else 'Building\na Better\nGeneration', (x0 + x1) / 2, -0.74, (_bt_cz if ZS < 1 else 33.0), (x1 - x0 - 2 * r) - 6.0, (_bt_mh if ZS < 1 else 17.0), 'Letter_Cream', -1,
                   'SIGN_3D_TEXT_' + ('KNOWLEDGE_FAITH_EXCELLENCE' if outer < 0 else 'BUILDING_A_BETTER_GENERATION')))
     for (cx, s) in [(x0 + r, -1), (x1 - r, 1)]:
         px = cx + s * (r + 0.05) * math.cos(math.radians(45)); py = r - (r + 0.05) * math.sin(math.radians(45))
@@ -421,11 +421,13 @@ def corner_block(x0, x1, outer, banner):
             if j == 0: continue
             y0 = 9 + j * 11.5; m = 'Interior_Warm' if (f + j) % 3 else 'Interior_Warm_Dim'
             window(WP, 'x', xs, outer, y0, y0 + 8, f * 12 + 2, f * 12 + 10, m, nm=1)
-        for j in range(2):
-            xa = x0 + 3 + j * 12; window(WP, 'y', D, 1, xa, xa + 10, f * 12 + 2, f * 12 + 10, 'Interior_Warm', nm=2)
+        nb_ = max(2, int((x1 - x0 - 4) / 12)); st_ = (x1 - x0 - 4) / nb_
+        for j in range(nb_):
+            xa = x0 + 3 + j * st_; window(WP, 'y', D, 1, xa, xa + st_ - 2, f * 12 + 2, f * 12 + 10, 'Interior_Warm', nm=2)
 
-corner_block(0, 28, -1, 'Banner_W')
-corner_block(172, 200, 1, 'Banner_E')
+CEXT = 20.0          # corner blocks reach this far beyond the old 0..200 footprint (wider, like the reference)
+corner_block(-CEXT, 28, -1, 'Banner_W')
+corner_block(172, 200 + CEXT, 1, 'Banner_E')
 
 # ---- loggia wings
 def wing(a, b, n):
@@ -660,8 +662,8 @@ def dome_set(cx, cy, z0, rd, drum_h, nwin, ribs, rail):
     set_group(*prev)
 
 set_group('Main Building', 'Dome Central'); dome_set(100, 28, 63.4, 16.0, 9.0, 24, 36, False)
-set_group('Main Building', 'Dome West'); dome_set(14, 17, 67.9, 8.0, 4.0, 10, 24, True)
-set_group('Main Building', 'Dome East'); dome_set(186, 17, 67.9, 8.0, 4.0, 10, 24, True)
+set_group('Main Building', 'Dome West'); dome_set(4, 21, 67.9, 11.0, 5.0, 12, 28, True)
+set_group('Main Building', 'Dome East'); dome_set(196, 21, 67.9, 11.0, 5.0, 12, 28, True)
 
 # ---- roof equipment
 def solar(x0, x1, y0, y1, z):
@@ -681,23 +683,24 @@ def solar(x0, x1, y0, y1, z):
 set_group('Main Building', 'Roof Solar Arrays')
 for a, b in [(33.6, 46.6), (48.0, 60.6), (139.4, 152.0), (153.4, 166.4)]: solar(a, b, 13, 46, 61.6)
 solar(76, 83, 44.5, 53.5, 63.4); solar(117, 124, 44.5, 53.5, 63.4)
-solar(2, 26, 33, 55, 67.6); solar(174, 198, 33, 55, 67.6)
+solar(-18, 26, 38, 55, 67.6); solar(174, 218, 38, 55, 67.6)
+solar(-18, -8, 6, 34, 67.6); solar(16, 26, 6, 34, 67.6); solar(174, 184, 6, 34, 67.6); solar(208, 218, 6, 34, 67.6)
 set_group('Main Building', 'Roof Stair Kiosks')
 for x in ():
     box('Stone_White', x - 4, x + 4, 49, 54, 61.6, 6); box('Gold_Trim', x - 4.3, x + 4.3, 48.7, 54.3, 67.6, 0.5)
 set_group('Main Building', 'Roof Floodlights')
-FLOODS = [(3, 53), (25, 53), (175, 53), (197, 53)]
+FLOODS = [(-17, 53), (25, 53), (175, 53), (217, 53)]
 for (x, y) in FLOODS:
     box('Steel_Grey', x - 0.2, x + 0.2, y - 0.2, y + 0.2, 67.6, 12)
     box('Flood_Light', x - 1.8, x + 1.8, y - 0.4, y + 0.4, 79.6, 2.2)
 set_group('Main Building', 'Roof Decks, Parapets & HVAC')
-for (x0, x1, y0, y1, z) in [(33.8, 60.2, 6.3, 53.7, 61.6), (139.8, 166.2, 6.3, 53.7, 61.6), (75.5, 124.5, 2.5, 53.5, 63.4), (0.8, 27.2, 0.8, 55.2, 67.6), (172.8, 199.2, 0.8, 55.2, 67.6)]:
+for (x0, x1, y0, y1, z) in [(33.8, 60.2, 6.3, 53.7, 61.6), (139.8, 166.2, 6.3, 53.7, 61.6), (75.5, 124.5, 2.5, 53.5, 63.4), (-19.2, 27.2, 0.8, 55.2, 67.6), (172.8, 219.2, 0.8, 55.2, 67.6)]:
     box('Roof_Grey', x0, x1, y0, y1, z, 0.08)
 for (x0, x1) in [(33, 61), (139, 167)]:
     for (y0, y1) in [(5.5, 6.3), (53.7, 54.5)]:
         box('Stone_White', x0, x1, y0, y1, 61.6, 2.4); box('Gold_Trim', x0, x1, y0 - 0.05, y1 + 0.05, 63.9, 0.15)
         for xx in [x0 + 0.5 + k * (x1 - x0 - 1) / 7 for k in range(8)]: box('Stone_Cream', xx - 0.45, xx + 0.45, y0 - 0.1, y1 + 0.1, 61.6, 3.2)
-for (x0, x1, y0, y1) in [(0, 28, 0, 1.0), (0, 28, 55, 56), (172, 200, 0, 1.0), (172, 200, 55, 56)]:
+for (x0, x1, y0, y1) in [(-20, 28, 0, 1.0), (-20, 28, 55, 56), (172, 220, 0, 1.0), (172, 220, 55, 56)]:
     box('Stone_White', x0, x1, y0, y1, 67.6, 2.2)
     for xx in [x0 + 1 + k * (x1 - x0 - 2) / 5 for k in range(6)]: box('Stone_Cream', xx - 0.5, xx + 0.5, y0 - 0.1, y1 + 0.1, 67.6, 3.0)
 def hvac(x, y, z):
@@ -760,7 +763,7 @@ for (b_, cx_, y_, cz_, mw_, mh_, mat_, fc_, nm_) in TEXTS:
 # The front of each corner block curves outward like the reference: the ends meet the wings at y = 0,
 # the middle comes forward by BOW feet. Everything on the block bends with it; domes, trees, people and
 # planters move as a whole, so nothing floats or cuts into the curved wall.
-BOW = float(os.environ.get('ILMA_BOW', '8.0'))
+BOW = float(os.environ.get('ILMA_BOW', '6.0'))
 def bow_block(x0, x1, s, D=56.0):
     import bmesh
     xm, hw = (x0 + x1) / 2, (x1 - x0) / 2; R = (hw * hw + s * s) / (2 * s)
@@ -793,7 +796,7 @@ def bow_block(x0, x1, s, D=56.0):
         for v in bm.verts: v.co.y += dy(v.co.x, v.co.y)
         bm.transform(M.inverted()); bm.to_mesh(o.data); bm.free(); o.data.update()
 if BOW > 0:
-    bow_block(0, 28, BOW); bow_block(172, 200, BOW)
+    bow_block(-CEXT, 28, BOW); bow_block(172, 200 + CEXT, BOW)
 
 # ---------------------------------------------------------------- lights
 def light(kind, loc, energy, color, size=1.0, rot=None, spot=None):
@@ -811,8 +814,8 @@ for x in [6, 22, 34, 44, 58, 64, 80, 92, 100, 108, 120, 136, 142, 156, 166, 178,
     light('SPOT', (x, -7, 0.6), 1600, (1.0, 0.70, 0.38), 0.5, (math.radians(-72), 0, 0), math.radians(70))
 # dome glow
 light('POINT', (100, 28, 68.0), 450, (1.0, 0.72, 0.4), 3)
-light('POINT', (14, 17, 71), 300, (1.0, 0.72, 0.4), 2)
-light('POINT', (186, 17, 71), 300, (1.0, 0.72, 0.4), 2)
+light('POINT', (4, 21, 72), 380, (1.0, 0.72, 0.4), 2.5)
+light('POINT', (196, 21, 72), 380, (1.0, 0.72, 0.4), 2.5)
 # rooftop floodlights
 for (x, y) in FLOODS:
     light('SPOT', (x, y - 1, 80.5), 6000, (1.0, 0.97, 0.9), 0.5, (math.radians(55), 0, 0), math.radians(60))
