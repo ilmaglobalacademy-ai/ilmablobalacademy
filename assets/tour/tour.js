@@ -160,11 +160,11 @@ const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> thr
 // AABBs in Blender plan coordinates [x0, x1, y0, y1]; circles [x, y, r].
 const PLACES = {
   campus: {
-    url: 'assets/tour/campus.glb?v=20261216c', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
+    url: 'assets/tour/campus.glb?v=20261217a', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
     start: { p: [100, -276], yaw: 0 },
     bounds: [-80, 308, -280, 90],
     boxes: [
-      [-0.5, 200.5, -2, 58],                                   // main building
+      [-20.5, 220.5, -2, 58],                                  // main building (wide corner blocks)
       [-79.2, -48.8, -41.2, 9.2], [-79.2, -48.8, -126.2, -78.8], [-79.2, -48.8, -211.2, -163.8],   // library, science, medical
       [250.8, 305.2, -41.2, 9.2], [250.8, 305.2, -253.2, -205.8],                                    // digital, dining
       [-8, 16, -192, -86], [184, 208, -192, -86],              // grandstands
@@ -172,13 +172,13 @@ const PLACES = {
       [191, 201, -33, -15], [171, 181.5, -33, -15], [120, 164, -13.5, -4.5], [124, 166, -55, -36],   // plaza lawn beds (east)
       [16, 90, -73.2, -70.8], [110, 184, -73.2, -70.8],        // field hedge
       [72, 85, -288, -279], [115, 128, -288, -279],            // gate towers
-      [3.2, 8.2, -10.7, -6.1], [19.8, 24.8, -10.7, -6.1], [175.2, 180.2, -10.7, -6.1], [191.8, 196.8, -10.7, -6.1],   // wing entrance planters
-      ...[0, 172].flatMap((o) => [[o + 1, o + 27, -1.5, 0], [o + 5, o + 23, -5.3, 0], [o + 9, o + 19, -7.2, 0], [o + 13, o + 15, -8, 0]]),   // round (bow) fronts of the corner blocks
+      [-16.8, -1.8, -9.6, -4.4], [9.8, 24.8, -9.6, -4.4], [175.2, 190.2, -9.6, -4.4], [201.8, 216.8, -9.6, -4.4],   // wing entrance planters
+      ...[-20, 172].flatMap((o) => [[o + 2, o + 46, -1, 0], [o + 8, o + 40, -3.4, 0], [o + 14, o + 34, -5, 0], [o + 20, o + 28, -6, 0]]),   // round (bow) fronts of the corner blocks
     ],
     circles: [[100, -30, 7.0]],
-    labels: [['Main Building', 100, 28], ['Wing B', 14, -12], ['Library', -64, -16], ['Science', -64, -102], ['Medical', -64, -187], ['Digital', 278, -16], ['Dining', 278, -229], ['Field', 100, -140]],
+    labels: [['Main Building', 100, 28], ['Wing B', 4, -12], ['Library', -64, -16], ['Science', -64, -102], ['Medical', -64, -187], ['Digital', 278, -16], ['Dining', 278, -229], ['Field', 100, -140]],
     portals: [{ at: [100, -10], r: 9, to: 'mosque', text: 'Enter the main building (mosque under the dome)', door: { c: [100, 0.2], w: 12, h: 9.35, n: [0, -1], z0: 0.16, kind: 'swing' } },
-      { at: [14, -15], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [14, -8.05], w: 6.4, h: 7.18, n: [0, -1], z0: 1.0, kind: 'swing' } }],
+      { at: [4, -13], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [4, -6.05], w: 6.4, h: 7.18, n: [0, -1], z0: 1.0, kind: 'swing' } }],
   },
   classroom: {
     url: 'assets/tour/classroom.glb?v=20261214b', eye: 5.2, fog: null, exposure: 0.9, envI: 0.6,
@@ -269,7 +269,7 @@ const PLACES = {
 };
 // where you arrive when you come back to a place through a door
 const ARRIVE = {
-  campus: { lobby: { p: [14, -18], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI } },
+  campus: { lobby: { p: [4, -17], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI } },
   mosque: { lobby: { p: [-16, 4.5], yaw: 0 }, classroom: { p: [16, 4.5], yaw: 0 } },
   lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 23.5], yaw: Math.PI / 2 }, mosque: { p: [0, 3], yaw: 0 } },
   teachers: { owner: { p: [0, 3.5], yaw: 0 } },
