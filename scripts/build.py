@@ -788,7 +788,7 @@ for (x0, x1) in [(-44, -43), (3, 4), (196, 197), (243, 244)]:                   
 # 3) the site is remapped with CMX/CMY (field zone scaled FSX x FSY, everything outside shifted) after the old XM warp
 DXW = float(os.environ.get('ILMA_WIDEN', '37'))
 DK = float(os.environ.get('ILMA_DEEP', '1.5'))
-FSX, FSY = 1 + DXW / 84.0, 1.35
+FSX, FSY = 1 + DXW / 84.0, float(os.environ.get('ILMA_FSY', '1.35'))
 BD = 56.0 * DK
 def CMY(y):
     if y < -205: return y - 130 * (FSY - 1)
