@@ -209,20 +209,20 @@ const PLACES = {
     portals: [{ at: [0, 1.6], r: 3.2, to: 'lobby', text: 'Back to the Wing B corridor', back: true }],
   },
   mosque: {
-    url: 'assets/tour/mosque.glb?v=20261214b', eye: 5.4, fog: null, exposure: 0.85, envI: 0.5,
-    start: { p: [0, 3], yaw: 0 },
-    bounds: [-47.4, 47.4, 0.8, 61.8],
+    url: 'assets/tour/mosque.glb?v=20261216m', eye: 5.4, fog: null, exposure: 0.7, envI: 0.5,
+    start: { p: [0, 4], yaw: 0 },
+    bounds: [-71.2, 71.2, 0.8, 93.6],
     boxes: [
-      ...[-26.4, 26.4].flatMap((x) => [6.4, 57.6].map((y) => [x - 2.4, x + 2.4, y - 2.4, y + 2.4])),   // piers
-      [-36.8, -30.4, 62.6, 64.5], [30.4, 36.8, 62.6, 64.5],                                         // Qur'an shelves
-      [12.8, 15.4, 51.6, 59.6],                                                                      // minbar
+      ...[-39.6, 39.6].flatMap((x) => [9.6, 86.4].map((y) => [x - 3.6, x + 3.6, y - 3.6, y + 3.6])),   // piers
+      [-53.8, -47, 94.4, 96.5], [47, 53.8, 94.4, 96.5],                                             // Qur'an shelves
+      [19.7, 22.6, 79.6, 87.8],                                                                      // minbar
     ],
-    circles: [[-21.1, 61.4, 0.8], [21.1, 61.4, 0.8], [-41.6, 61.4, 0.8], [41.6, 61.4, 0.8]],
+    circles: [[-31.7, 92.2, 0.8], [31.7, 92.2, 0.8], [-62.4, 92.2, 0.8], [62.4, 92.2, 0.8]],
     labels: [],
     portals: [
-      { at: [0, 1.6], r: 3.4, to: 'campus', text: 'Go back out to the campus', back: true, door: { c: [0, 0.0], w: 8, h: 11.5, n: [0, 1], kind: 'swing' } },
-      { at: [-16, 1.6], r: 3.4, to: 'lobby', text: 'Go to Academic Wing – B', door: { c: [-16, 0.0], w: 8, h: 11.5, n: [0, 1], kind: 'swing' } },
-      { at: [16, 1.6], r: 3.4, to: 'classroom', text: 'Go to a smart classroom', door: { c: [16, 0.0], w: 8, h: 11.5, n: [0, 1], kind: 'swing' } },
+      { at: [0, 2], r: 4.6, to: 'campus', text: 'Go back out to the campus', back: true, door: { c: [0, 0.0], w: 12, h: 17.2, n: [0, 1], kind: 'swing' } },
+      { at: [-24, 2], r: 4.6, to: 'lobby', text: 'Go to Academic Wing – B', door: { c: [-24, 0.0], w: 12, h: 17.2, n: [0, 1], kind: 'swing' } },
+      { at: [24, 2], r: 4.6, to: 'classroom', text: 'Go to a smart classroom', door: { c: [24, 0.0], w: 12, h: 17.2, n: [0, 1], kind: 'swing' } },
     ],
   },
   teachers: {
@@ -284,7 +284,7 @@ const PLACES = {
 // where you arrive when you come back to a place through a door
 const ARRIVE = {
   campus: { lobby: { p: [-20, -17], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI } },
-  mosque: { lobby: { p: [-16, 4.5], yaw: 0 }, classroom: { p: [16, 4.5], yaw: 0 } },
+  mosque: { lobby: { p: [-24, 5.5], yaw: 0 }, classroom: { p: [24, 5.5], yaw: 0 } },
   lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 23.5], yaw: Math.PI / 2 }, mosque: { p: [0, 3], yaw: 0 } },
   teachers: { owner: { p: [0, 3.5], yaw: 0 } },
   owner: { teachers: { p: [0, 3.5], yaw: 0 } },
@@ -326,13 +326,13 @@ const TOUR = {
     { p: [0, 6], look: [0, 32, 6], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned campus. Help us build it.', end: true },
   ],
   mosque: [
-    { p: [0, 4], look: [0, 64, 22], t: 'Campus Mosque', d: 'The prayer hall sits right under the main building\'s green dome. Students pray here together every day.' },
-    { p: [0, 18] },
-    { p: [0, 30], look: [0, 32, 64], t: 'The Dome', d: 'Look up: a green and gold dome with the name of Allah at its crown, stained-glass windows around the drum, and a five-ring gold chandelier.' },
-    { p: [0, 45], look: [0, 64, 14], t: 'Mihrab and Minbar', d: 'The mihrab shows the direction of the Qibla. The wooden minbar is used for the Friday khutbah.' },
-    { p: [-22, 50], look: [-33.6, 64, 14], t: 'ILMA Global Academy Mosque', d: 'Qur\'an shelves line the Qibla wall, with prayer rows across the whole hall.' },
-    { p: [-16, 18] },
-    { p: [-16, 4.5], look: [-16, 0, 6], t: 'Next: Academic Wing – B', d: 'Through this door is the Wing B corridor with the offices and classrooms.', go: 'lobby' },
+    { p: [0, 6], look: [0, 96, 33], t: 'Campus Mosque', d: 'The prayer hall sits right under the main building\'s green dome. Students pray here together every day.' },
+    { p: [0, 27] },
+    { p: [0, 45], look: [0, 48, 96], t: 'The Dome', d: 'Look up: a green and gold dome with the name of Allah at its crown, stained-glass windows around the drum, and a giant five-ring gold chandelier.' },
+    { p: [0, 67.5], look: [0, 96, 21], t: 'Mihrab and Minbar', d: 'The mihrab shows the direction of the Qibla. The wooden minbar is used for the Friday khutbah.' },
+    { p: [-33, 75], look: [-50.4, 96, 21], t: 'ILMA Global Academy Mosque', d: 'Qur\'an shelves line the Qibla wall, with prayer rows across the whole hall.' },
+    { p: [-24, 27] },
+    { p: [-24, 6.8], look: [-24, 0, 9], t: 'Next: Academic Wing – B', d: 'Through this door is the Wing B corridor with the offices and classrooms.', go: 'lobby' },
   ],
   lobby: [
     { p: [0, 4], look: [0, 60, 6], t: 'Academic Wing – B', d: 'The entrance lobby: a lit staircase with green glass to the 1st floor (classrooms, library, labs, admin wing) on the left, the lift on the right, and a lounge for parents and visitors.' },
@@ -818,7 +818,7 @@ function runAuto(dt) {
     }
     player.moving = 0; return;
   }
-  const speed = player.place === 'campus' ? 16 : player.place === 'mosque' ? 10 : player.place === 'lobby' ? 7 : 5;
+  const speed = player.place === 'campus' ? 16 : player.place === 'mosque' ? 14 : player.place === 'lobby' ? 7 : 5;
   if (d < 0.6) {
     if (s.t) { say(s.t, s.d); auto.pause = player.place === 'campus' ? 4.2 : 4.5; }
     else { auto.i++; if (auto.i >= auto.steps.length) stopAuto(); }
@@ -952,7 +952,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 const ROOMENV = {};
 function roomEnv(place, root) {
   if (ROOMENV[place]) return;
-  const P = PLACES[place], b = P.bounds, c = B((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, place === 'mosque' ? 14 : 6);
+  const P = PLACES[place], b = P.bounds, c = B((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, place === 'mosque' ? 21 : 6);
   const tmp = new THREE.Scene(); tmp.background = new THREE.Color(0xd8d2c6);
   tmp.add(new THREE.HemisphereLight(0xfff3e4, 0x8d8476, 1.4));
   const old = root.position.clone(); root.position.sub(c); tmp.add(root);    // fromScene captures from the origin
@@ -997,7 +997,7 @@ function dressRoom(place, root) {
     root.add(g);
   }
   if (place === 'mosque') {                         // 18: warm glow from the existing gold-ring chandelier under the dome
-    const L1 = new THREE.PointLight(0xffd29a, 2600, 120, 1.6); L1.position.set(0, 33, -32); root.add(L1);
+    const L1 = new THREE.PointLight(0xffd29a, 5200, 180, 1.6); L1.position.set(0, 50, -48); root.add(L1);
   }
 }
 
