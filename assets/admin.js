@@ -217,7 +217,26 @@
   const cname = (cc) => (/^[A-Z]{2}$/.test(cc) ? (regionNames ? regionNames.of(cc) : cc) : "Unknown");
   const dur = (s) => { s = Math.round(s || 0); if (s < 60) return s + "s"; const m = Math.floor(s / 60); if (m < 60) return m + "m " + (s % 60) + "s"; return Math.floor(m / 60) + "h " + (m % 60) + "m"; };
   const ago = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : s < 86400 ? Math.floor(s / 3600) + " h ago" : new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); };
-  const mini = (list) => { list = list.slice(0, 8); const max = Math.max(1, ...list.map((x) => x.visitors)); return list.length ? list.map((x) => `<div><i style="width:${(100 * x.visitors / max).toFixed(1)}%"></i><span>${esc(x.k)}</span><b>${x.visitors}</b></div>`).join("") : '<p style="color:var(--muted)">No data yet.</p>'; };
+  const mini = (list, tot) => { list = (list || []).slice(0, 6); const max = Math.max(1, ...list.map((x) => x.visitors)); return list.length ? list.map((x, i) => `<div class="vz-mr"><span><b>${esc(x.k || "Direct")}</b><em>${x.visitors.toLocaleString("en-IN")}<small>${tot ? Math.round((100 * x.visitors) / tot) + "%" : ""}</small></em></span><i class="vzb c${i % 4}"><i style="width:${(100 * x.visitors / max).toFixed(1)}%"></i></i></div>`).join("") : '<p class="vz-empty">No data yet.</p>'; };
+  const V_IMG = { "/": "h-hero.jpg", "/about": "l-hero.jpg", "/academics": "ac-hero.jpg", "/journey": "j-hero.jpg", "/donors": "m-hero.jpg", "/donate": "d-hero.jpg", "/tour": "hero-campus.jpg" };
+  const V_DOC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4M9 12h6M9 16h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  const DEV_I = (d) => /mobile|phone/i.test(d) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 18.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+    : /tablet/i.test(d) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 18.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  let vList = [], vShown = 5;
+  function renderRecent() {
+    const L = vList.slice(0, vShown);
+    $("#vRecent").innerHTML = L.length ? L.map((v) => `<div class="vz-v"><span class="av">${flag(v.cc)}</span>
+      <div class="mn"><div class="l1"><code>${esc(v.ipm)}</code><span class="ct">${esc(cname(v.cc))}</span><span class="ag">${ago(v.last)}</span></div>
+        <div class="pth">${v.paths.slice(0, 6).map((p) => `<span>${esc(pageName(p))}</span>`).join('<i>›</i>')}${v.paths.length > 6 ? `<i>+${v.paths.length - 6}</i>` : ""}</div>
+        <div class="l3"><span class="dv">${DEV_I(v.d)}${esc(v.d)} · ${esc(v.b)} · ${esc(v.o)}</span><span class="rf">${v.ref ? "from " + esc(v.ref) : esc(v.ch || "Direct")}</span></div></div>
+      <div class="tm"><b>${dur(v.time)}</b><small>${v.views} page${v.views > 1 ? "s" : ""}</small></div></div>`).join("")
+      : '<p class="vz-empty">No visitors yet.</p>';
+    $("#vMore").hidden = vList.length <= vShown;
+    $("#vMore").textContent = `Show more (${vList.length - vShown} left)`;
+  }
+  $("#vMore").addEventListener("click", () => { vShown += 10; renderRecent(); });
+  $("#visRefresh").addEventListener("click", () => loadVisits());
 
   async function loadVisits() {
     let a;
@@ -231,20 +250,35 @@
     $("#vAvgV").textContent = "Per page: " + dur(t.avgView);
     $("#vOnline").textContent = a.online;
 
-    const maxD = Math.max(1, ...a.series.map((d) => d.views));
-    const step = Math.ceil(a.series.length / 15);
-    $("#vChart").innerHTML = a.series.map((d, i) => `<div class="d" title="${d.key}: ${d.visitors} visitors, ${d.views} page views"><div class="pair"><i class="a" style="height:${(100 * d.visitors / maxD).toFixed(1)}%"></i><i class="b" style="height:${(100 * d.views / maxD).toFixed(1)}%"></i></div><small>${i % step ? "&nbsp;" : a.range.hourly ? d.key.slice(0, 2) + "h" : new Date(d.key + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</small></div>`).join("");
+    $("#vRet").textContent = t.returning ? t.returning + " came back another day" : t.visitors ? (t.newVisitors || t.visitors) + " new visitors" : "";
 
+    /* daily chart */
+    const S = a.series, maxD = Math.max(1, ...S.map((d) => d.views));
+    const nice = (() => { const st = Math.pow(10, Math.floor(Math.log10(Math.max(4, maxD) / 4))); return [1, 2, 2.5, 5, 10].map((k) => k * st).find((x) => x * 4 >= maxD) || maxD / 4; })(), top = nice * 4;
+    const lab = (d) => a.range.hourly ? d.key.slice(0, 2) + "h" : new Date(d.key + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    const step = Math.ceil(S.length / (innerWidth < 900 ? 7 : 15));
+    $("#vChart").innerHTML = `<div class="vz-y">${[4, 3, 2, 1, 0].map((k) => `<span>${(nice * k).toLocaleString("en-IN")}</span>`).join("")}</div>
+      <div class="vz-plot"><div class="vz-gr">${[0, 1, 2, 3, 4].map((k) => `<i class="gl" style="bottom:${k * 25}%"></i>`).join("")}</div>
+      <div class="vz-cols${S.length > 31 ? " thin" : ""}">${S.map((d, i) => `<div class="c" title="${lab(d)}: ${d.visitors} visitors, ${d.views} page views"><div class="pr"><i class="a" style="height:${(100 * d.visitors / top).toFixed(1)}%"></i><i class="b" style="height:${(100 * d.views / top).toFixed(1)}%"></i></div><small>${i % step && i !== S.length - 1 ? "" : lab(d)}</small></div>`).join("")}</div></div>`;
+
+    /* pages */
     const maxT = Math.max(1, ...a.pages.map((p) => p.time));
-    $("#vPages").innerHTML = a.pages.length ? a.pages.map((p) => `<tr><td class="barcell"><i style="width:${(100 * p.time / maxT).toFixed(1)}%"></i><span><b>${esc(pageName(p.p))}</b><small class="pth">${esc(p.p)}</small></span></td><td>${p.views}</td><td>${p.visitors}</td><td><b>${dur(p.avg)}</b></td><td>${dur(p.time)}</td></tr>`).join("")
-      : '<tr><td colspan="5" class="empty-row">No visits in this period yet.</td></tr>';
-    $("#vCountries").innerHTML = a.countries.length ? a.countries.slice(0, 12).map((c) => `<tr><td>${flag(c.k)} <b>${esc(cname(c.k))}</b></td><td>${c.visitors}</td><td>${c.views}</td></tr>`).join("")
-      : '<tr><td colspan="3" class="empty-row">No visits yet.</td></tr>';
-    $("#vRecent").innerHTML = a.visitors.length ? a.visitors.slice(0, 15).map((v) => `<tr><td>${ago(v.last)}<small>first ${ago(v.first)}</small></td><td><code>${esc(v.ipm)}</code></td><td>${flag(v.cc)} ${esc(cname(v.cc))}</td><td>${v.views}<small class="paths">${v.paths.map((p) => esc(pageName(p))).join(" → ")}</small></td><td><b>${dur(v.time)}</b></td><td>${esc(v.d)}<small>${esc(v.b)} · ${esc(v.o)}</small></td><td>${v.ref ? esc(v.ref) : '<small>' + esc(v.ch) + '</small>'}</td></tr>`).join("")
-      : '<tr><td colspan="7" class="empty-row">No visitors yet.</td></tr>';
-    $("#vRefs").innerHTML = mini(a.referrers);
-    $("#vDevs").innerHTML = mini(a.devices);
-    $("#vBrs").innerHTML = mini(a.browsers);
+    $("#vPages").innerHTML = a.pages.length ? a.pages.slice(0, 10).map((p) => { const im = V_IMG[p.p]; return `<div class="vz-tr vz-pg"><span class="pg">${im ? `<img src="assets/img/${im}" alt="" loading="lazy">` : `<em>${V_DOC}</em>`}<span><b>${esc(pageName(p.p))}</b><small>${esc(p.p)}</small><i class="vzb"><i style="width:${(100 * p.time / maxT).toFixed(1)}%"></i></i></span></span><span>${p.views.toLocaleString("en-IN")}</span><span>${p.visitors.toLocaleString("en-IN")}</span><span class="g">${dur(p.avg)}</span></div>`; }).join("")
+      : '<p class="vz-empty">No visits in this period yet.</p>';
+
+    /* countries */
+    const tv = Math.max(1, t.visitors), maxC = Math.max(1, ...a.countries.map((c) => c.visitors));
+    $("#vCtyN").textContent = a.countries.length ? a.countries.length + " countr" + (a.countries.length > 1 ? "ies" : "y") : "";
+    $("#vCountries").innerHTML = a.countries.length ? a.countries.slice(0, 10).map((c, i) => `<div class="vz-cty"><span class="rk">${i + 1}</span><span class="fl">${flag(c.k)}</span><span class="nm"><b>${esc(cname(c.k))}</b><i class="vzb"><i style="width:${(100 * c.visitors / maxC).toFixed(1)}%"></i></i></span><span class="v"><b>${c.visitors.toLocaleString("en-IN")}</b><small>${c.views.toLocaleString("en-IN")} views</small></span><span class="pc">${Math.round((100 * c.visitors) / tv)}%</span></div>`).join("")
+      : '<p class="vz-empty">No visits yet.</p>';
+
+    /* recent visitors */
+    vList = a.visitors; vShown = innerWidth < 900 ? 5 : 10; renderRecent();
+
+    /* sources, devices, browsers */
+    $("#vRefs").innerHTML = mini(a.referrers.length ? a.referrers : a.channels || [], tv);
+    $("#vDevs").innerHTML = mini(a.devices, tv);
+    $("#vBrs").innerHTML = mini(a.browsers, tv);
     $("#vGeo").innerHTML = (a.geo ? "" : "Country database not installed yet, so countries show as Unknown. Run the install script again to download it. ")
       + 'Time counts only while the page is open on screen. Your own visits are not counted while you are logged in here. IP to country data: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>.';
   }

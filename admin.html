@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=20261217b">
+<link rel="stylesheet" href="assets/styles.css?v=20261217d">
 </head>
 <body data-page="admin">
 <div class="ambient"></div><canvas id="stars" aria-hidden="true"></canvas>
@@ -249,34 +249,47 @@
 
       </section>
 
-      <section class="vis ap-sec" id="visitors" hidden aria-labelledby="visTitle">
-        <div class="adm-top" style="margin-top:46px">
-          <div><span class="kicker">Website · Analytics</span><h2 id="visTitle">Visitors</h2><a class="btn btn-gold" href="analytics.html" style="margin-top:12px">Open full analytics dashboard →</a></div>
-          <div class="tabs" id="visRange" role="group" aria-label="Date range">
-            <button type="button" class="tab" data-d="1">Today</button><button type="button" class="tab on" data-d="7">7 days</button><button type="button" class="tab" data-d="30">30 days</button><button type="button" class="tab" data-d="90">90 days</button>
-          </div>
+      <section class="vis ap-sec dm vz" id="visitors" hidden aria-labelledby="visTitle">
+        <div class="dm-hero vz-hero">
+          <nav class="dm-crumb" aria-label="Breadcrumb"><button type="button" data-s="ov">Admin</button><svg class="i"><use href="#i-chev"/></svg><span>Visitors</span></nav>
+          <h1 id="visTitle">Visitors</h1>
+          <p>Who visits ILMA, from where, and how long they stay.</p>
         </div>
-        <div class="kpi">
-          <div class="glass"><span>Visitors <em class="hint">1 IP = 1 person</em></span><b id="vVis">0</b><small id="vRet" style="color:var(--muted)"></small></div>
-          <div class="glass"><span>Page views</span><b id="vViews">0</b><small id="vBounce" style="color:var(--muted)"></small></div>
-          <div class="glass"><span>Avg. time per visitor</span><b class="g" id="vAvg">0s</b><small id="vAvgV" style="color:var(--muted)"></small></div>
-          <div class="glass pend"><span>Online now</span><b id="vOnline">0</b><small style="color:var(--muted)">last 5 minutes</small></div>
+        <div class="dm-tabs vz-range" id="visRange" role="group" aria-label="Date range">
+          <button type="button" class="tab" data-d="1">Today</button><button type="button" class="tab on" data-d="7">7 Days</button><button type="button" class="tab" data-d="30">30 Days</button><button type="button" class="tab" data-d="90">90 Days</button>
         </div>
-        <div class="glass vchart"><div class="vc-h"><h3>Daily visitors</h3><span class="lg"><i class="a"></i>Visitors <i class="b"></i>Page views</span></div><div id="vChart" class="bars"></div></div>
-        <div class="vgrid">
-          <div class="glass" style="overflow:hidden"><div class="vc-h"><h3>Pages · where people stay longest</h3></div>
-            <div class="tscroll"><table class="tbl"><thead><tr><th>Page</th><th>Views</th><th>Visitors</th><th>Avg. time</th><th>Total time</th></tr></thead><tbody id="vPages"></tbody></table></div></div>
-          <div class="glass" style="overflow:hidden"><div class="vc-h"><h3>Countries</h3></div>
-            <div class="tscroll"><table class="tbl"><thead><tr><th>Country</th><th>Visitors</th><th>Views</th></tr></thead><tbody id="vCountries"></tbody></table></div></div>
+        <div class="dm-ctas vz-ctas"><div class="dm-r1">
+          <a class="dm-b gold" href="analytics.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Full Analytics</a>
+          <button class="dm-b" type="button" id="visRefresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>
+        </div></div>
+        <div class="dm-kpis">
+          <div class="dm-k"><span class="dm-ki"><svg class="i"><use href="#i-users"/></svg></span><div><span>Visitors</span><b id="vVis">0</b><small id="vRet"></small></div></div>
+          <div class="dm-k"><span class="dm-ki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><div><span>Page Views</span><b id="vViews">0</b><small id="vBounce"></small></div></div>
+          <div class="dm-k"><span class="dm-ki"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9v4l2.5 2M10 2h4M12 2v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><div><span>Avg. Time / Visitor</span><b id="vAvg">0s</b><small id="vAvgV"></small></div></div>
+          <div class="dm-k vz-live"><span class="dm-ki"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><div><span>Online Now</span><b id="vOnline">0</b><small><i class="vz-dot"></i>last 5 minutes</small></div></div>
         </div>
-        <div class="glass" style="overflow:hidden;margin-top:22px"><div class="vc-h"><h3>Recent visitors</h3><small style="color:var(--muted)">IP addresses are masked; the full address is never stored</small></div>
-          <div class="tscroll"><table class="tbl"><thead><tr><th>Last seen</th><th>Visitor</th><th>Country</th><th>Pages</th><th>Time</th><th>Device</th><th>Came from</th></tr></thead><tbody id="vRecent"></tbody></table></div></div>
-        <div class="vgrid three">
-          <div class="glass" style="padding:24px"><h3 style="margin-bottom:12px">Came from</h3><div id="vRefs" class="mini"></div></div>
-          <div class="glass" style="padding:24px"><h3 style="margin-bottom:12px">Devices</h3><div id="vDevs" class="mini"></div></div>
-          <div class="glass" style="padding:24px"><h3 style="margin-bottom:12px">Browsers</h3><div id="vBrs" class="mini"></div></div>
+        <div class="vz-card vz-chartc">
+          <div class="vz-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Daily Visitors</h3><span class="vz-lg"><i class="a"></i>Visitors<i class="b"></i>Page views</span></div>
+          <div id="vChart" class="vz-chart"></div>
         </div>
-        <p class="vnote" id="vGeo"></p>
+        <div class="vz-two">
+          <div class="vz-card"><div class="vz-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4M9 12h6M9 16h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Top Pages</h3><small>where people stay longest</small></div>
+            <div class="vz-th vz-pg"><span>Page</span><span>Views</span><span>Visitors</span><span>Avg. time</span></div>
+            <div id="vPages"></div></div>
+          <div class="vz-card"><div class="vz-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Countries</h3><small id="vCtyN"></small></div>
+            <div id="vCountries"></div></div>
+        </div>
+        <div class="vz-card">
+          <div class="vz-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Recent Visitors</h3><small>IP addresses are masked</small></div>
+          <div id="vRecent" class="vz-recent"></div>
+          <button type="button" class="dm-b vz-more" id="vMore" hidden>Show more</button>
+        </div>
+        <div class="vz-three">
+          <div class="vz-card"><div class="vz-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Came From</h3></div><div id="vRefs" class="vz-mini"></div></div>
+          <div class="vz-card"><div class="vz-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 18.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Devices</h3></div><div id="vDevs" class="vz-mini"></div></div>
+          <div class="vz-card"><div class="vz-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Browsers</h3></div><div id="vBrs" class="vz-mini"></div></div>
+        </div>
+        <p class="vnote vz-note" id="vGeo"></p>
       </section>
 
       <section class="ap-sec" id="sec-con" hidden aria-label="Content">
@@ -422,7 +435,7 @@
 <script src="assets/config.js?v=20261216c"></script>
 <script src="assets/site.js?v=20261216i"></script>
 <script src="assets/track.js?v=20261215b"></script>
-<script src="assets/admin.js?v=20261216e"></script>
+<script src="assets/admin.js?v=20261216g"></script>
 <script src="assets/admin-ov.js?v=20261216e"></script>
 </body>
 </html>
