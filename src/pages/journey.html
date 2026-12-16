@@ -68,8 +68,10 @@ search: Journey page of a school fundraising challenge. Emerald and gold design 
 
   <section class="jp-card jp-cal" id="calendar">
     <div class="jp-ch"><h2><svg class="i"><use href="#i-cal"/></svg>365-Day Calendar</h2><span class="jp-sel">Year 1 (Day 1 – 365)</span></div>
+    <p class="jp-hint">Tap any day to see who supported ILMA on that date.</p>
     <div class="jp-days" id="days"></div>
-    <div class="jp-legend"><span><i class="t"></i>Today</span><span><i class="p"></i>Completed</span><span><i class="v"></i>Watch episode</span><span><i></i>Upcoming</span></div>
+    <div class="jp-legend"><span><i class="t"></i>Today</span><span><i class="p"></i>Completed ✓</span><span><i class="v"></i>Watch episode</span><span><i></i>Upcoming</span></div>
     <button type="button" class="jp-more" id="jpMore" aria-expanded="false">View Full Calendar<svg class="i"><use href="#i-arrow"/></svg></button>
+    <div class="jp-dayinfo" id="dayInfo" aria-live="polite"></div>
   </section>
 </div>

@@ -2085,3 +2085,41 @@ body[data-page=academics] .hdr.scrolled,body[data-page=academics] .dd{background
 .more-in{padding:0 14px 4px}
 .hint-s{display:block;margin-top:6px;font-size:.8rem}
 #ctManualWrap[hidden],.more-box .field[hidden]{display:none !important}
+
+/* v21 journey: day ticks, selection, history panel, live progress */
+.jp-hint{margin:calc(10*var(--u)) 0 0;text-align:center;font-size:max(9.5px,calc(15*var(--u)));color:#b9cfc2}
+.jp-days .dcell{position:relative;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.jp-days .dcell .tk{position:absolute;left:calc(4*var(--u));top:calc(3*var(--u));width:max(7px,calc(13*var(--u)));height:max(7px,calc(13*var(--u)));stroke-width:3.4;color:#7ef0b0}
+.jp-days .dcell.today .tk{color:#1a5a3a}
+.jp-days .dcell.today{animation:jpGlow 1.8s ease-in-out infinite}
+@keyframes jpGlow{50%{box-shadow:0 0 calc(30*var(--u)) rgba(243,198,94,.95);transform:scale(1.06)}}
+.jp-days .dcell.sel{outline:2px solid #fdeaa9;outline-offset:2px}
+.jp-days .dcell:active{transform:scale(.94)}
+.jp-dayinfo{margin-top:calc(20*var(--u));padding:calc(20*var(--u));border-radius:calc(18*var(--u));border:1px solid rgba(240,193,92,.45);background:linear-gradient(160deg,rgba(14,62,42,.85),rgba(4,24,16,.9));box-shadow:0 calc(10*var(--u)) calc(30*var(--u)) rgba(0,0,0,.35)}
+.jp-dayinfo:empty{display:none}
+.di-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.di-head h3{margin:calc(6*var(--u)) 0 0;font:700 max(14px,calc(26*var(--u))) var(--serif,var(--sans));color:#fff}
+.di-head h3 small{font:500 max(10px,calc(16*var(--u))) var(--sans);color:#b9cfc2}
+.di-st{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:700 max(9px,calc(13*var(--u))) var(--sans);letter-spacing:.06em;text-transform:uppercase}
+.di-st.done{background:rgba(30,110,72,.6);color:#bfffe0}.di-st.live{background:#f0c15c;color:#1a1405}.di-st.up{background:rgba(255,255,255,.1);color:#cfdcd4}
+.di-st.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#c0392b;animation:pulse 1.2s infinite}
+.di-don{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:linear-gradient(180deg,#fdeaa9,#e8b552);color:#1a1405;font:700 max(10px,calc(15*var(--u))) var(--sans);text-decoration:none;white-space:nowrap}
+.di-don svg{width:14px;height:14px}
+.di-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:calc(16*var(--u)) 0}
+.di-stats>div{padding:calc(12*var(--u)) 6px;border-radius:calc(12*var(--u));background:rgba(3,20,13,.45);border:1px solid rgba(255,255,255,.12);text-align:center;min-width:0}
+.di-stats b,.di-stats a{display:flex;align-items:center;justify-content:center;gap:5px;font:700 max(13px,calc(22*var(--u))) var(--sans);color:#f6d27e;text-decoration:none}
+.di-stats a svg{width:15px;height:15px}
+.di-stats span{display:block;margin-top:3px;font-size:max(9px,calc(13*var(--u)));color:#b9cfc2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.di-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:420px;overflow:auto}
+.di-list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.di-list .av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--sans);color:#1a1405;background:linear-gradient(135deg,#fdeaa9,#e8b552)}
+.di-list .nm{flex:1;min-width:0}.di-list .nm b{display:block;color:#fff;font-size:max(12px,calc(17*var(--u)))}
+.di-list .nm small{display:block;color:#b9cfc2;font-size:max(10px,calc(13*var(--u)));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.di-list .am{font:700 max(12px,calc(18*var(--u))) var(--sans);color:#7ef0b0}
+.di-empty{margin:calc(6*var(--u)) 0;padding:calc(14*var(--u));border-radius:12px;border:1px dashed rgba(240,193,92,.5);color:#dbe8e0;text-align:center;font-size:max(11px,calc(16*var(--u)))}
+.di-note{margin:calc(12*var(--u)) 0 0;font-size:max(9px,calc(12.5*var(--u)));color:#9fb6a8;text-align:center}
+.jp-live{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#f6d27e}
+.jp-live i{width:8px;height:8px;border-radius:50%;background:#2fd68e;box-shadow:0 0 0 0 rgba(47,214,142,.7);animation:jpPing 1.6s infinite}
+@keyframes jpPing{70%{box-shadow:0 0 0 8px rgba(47,214,142,0)}100%{box-shadow:0 0 0 0 rgba(47,214,142,0)}}
+.jp-ring{transition:background .6s}
+@media (prefers-reduced-motion:reduce){.jp-days .dcell.today,.jp-live i,.di-st.live::before{animation:none}}

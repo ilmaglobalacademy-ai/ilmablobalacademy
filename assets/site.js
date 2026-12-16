@@ -19,11 +19,13 @@
   const total = C.totalDays || 365;
   const [y, m, d] = (C.challengeStart || "2027-01-01").split("-").map(Number);
   const start = new Date(y, m - 1, d);
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const day = Math.max(0, Math.min(total, Math.round((today - start) / 864e5) + 1));
+  // the challenge runs on India time, so every visitor sees the same day number
+  const IST = 330 * 60000, startUTC = Date.UTC(y, m - 1, d) - IST;
+  const dayAt = (ms) => Math.floor((ms - startUTC) / 864e5) + 1;
+  const day = Math.max(0, Math.min(total, dayAt(Date.now())));
   const goal = C.goal || 1e8;
   const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2000); };
-  window.ILMAX = { inr, esc, day, total, start, toast };
+  window.ILMAX = { inr, esc, day, total, start, toast, dayAt, startUTC };
 
   const animate = (el, to, render) => {
     if (reduce) { el.textContent = render(to); return; }
@@ -63,6 +65,7 @@
     const top = $("#topLb");
     if (top && P.leaderboard.length) { top.innerHTML = P.leaderboard.slice(0, 5).map(lbRow).join(""); $("#supporters").hidden = false; }
     if (page === "donors") renderWall(P);
+    if (window.ILMAJR) window.ILMAJR(P);
   }).catch(() => { if (page === "donors") renderWall(null); });
 
   function renderWall(P) {
@@ -210,15 +213,14 @@
   if (daysEl) {
     const eps = (C.journey || []).filter((e) => e && e.day).sort((a, b) => b.day - a.day);
     const byDay = Object.fromEntries(eps.map((e) => [e.day, e]));
-    const fmtDate = (n) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + n - 1).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    const dateOf = (n) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + n - 1);
+    const fmtDate = (n, o) => dateOf(n).toLocaleDateString("en-GB", o || { day: "numeric", month: "short" });
+    const keyOf = (n) => { const x = dateOf(n); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
     let html = "";
     for (let i = 1; i <= total; i++) {
       const e = byDay[i];
       const cls = ["dcell", i < day ? "past" : "", e && e.url ? "video" : "", i === day ? "today" : "", i > 30 ? "more" : ""].join(" ").replace(/\s+/g, " ").trim();
-      const title = `Day ${i} · ${fmtDate(i)}${e ? " · " + e.title : ""}`;
-      html += e && e.url
-        ? `<a class="${cls}" href="${esc(e.url)}" target="_blank" rel="noopener" title="${esc(title)}">${i}</a>`
-        : `<span class="${cls}" title="${esc(title)}">${i}</span>`;
+      html += `<button type="button" class="${cls}" data-day="${i}" aria-label="Day ${i}, ${fmtDate(i, { day: "numeric", month: "long" })}">${i <= day ? '<svg class="i tk"><use href="#i-check"/></svg>' : ""}<span>${i}</span></button>`;
     }
     daysEl.innerHTML = html;
     const vids = eps.filter((e) => e.url);
@@ -231,13 +233,53 @@
       if (!open) $("#calendar").scrollIntoView({ behavior: "smooth", block: "start" });
     });
     if (day > 30 && moreBtn) moreBtn.click();
-    /* roadmap, progress ring */
+
+    /* day history panel */
+    let API = null, sel = Math.max(1, day);
+    const panel = $("#dayInfo");
+    const ini = (n) => (n || "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "★";
+    const showDay = (n) => {
+      sel = n;
+      $$(".dcell.sel", daysEl).forEach((c) => c.classList.remove("sel"));
+      const cell = $(`.dcell[data-day="${n}"]`, daysEl); if (cell) cell.classList.add("sel");
+      if (!panel) return;
+      const e = byDay[n], rec = API && API.days ? API.days[keyOf(n)] : null;
+      const state = n < day ? "Completed" : n === day ? "Today · Live" : "Upcoming";
+      const sc = n < day ? "done" : n === day ? "live" : "up";
+      let body;
+      if (n > day) body = `<p class="di-empty">This day has not started yet. ${n - day === 1 ? "It begins tomorrow" : `It begins in ${n - day} days`}, in sha Allah.</p>`;
+      else if (rec && rec.list.length) body = `<ul class="di-list">${rec.list.map((g) => `<li><span class="av">${g.name === "Anonymous supporter" ? "★" : esc(ini(g.name))}</span><span class="nm"><b>${esc(g.name)}</b><small>${esc(g.country || "")}${g.purpose ? " · " + esc(g.purpose) : ""}${g.via ? " · " + esc(g.via) : ""}</small></span><span class="am">${inr(g.amount)}</span></li>`).join("")}</ul>`;
+      else if (!API) body = `<p class="di-empty">Gift history is loading or not available right now. Please check again soon.</p>`;
+      else body = `<p class="di-empty">${n === day ? "No gifts recorded today yet. Your name can be the first on today's page." : "No gifts were recorded on this day."}</p>`;
+      panel.innerHTML = `<div class="di-head"><div><span class="di-st ${sc}">${state}</span><h3>Day ${n} <small>· ${fmtDate(n, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</small></h3></div>${n <= day ? `<a class="di-don" href="donate.html">Donate<svg class="i"><use href="#i-arrow"/></svg></a>` : ""}</div>
+        ${n <= day ? `<div class="di-stats"><div><b>${rec ? inr(rec.total) : "₹0"}</b><span>Raised this day</span></div><div><b>${rec ? rec.gifts : 0}</b><span>Gift${rec && rec.gifts === 1 ? "" : "s"}</span></div><div>${e && e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-play"/></svg>Watch</a>` : "<b>—</b>"}<span>${e ? esc(e.title || "Episode") : "Episode"}</span></div></div>` : ""}
+        ${body}<p class="di-note">Names appear after each payment is verified. Supporters can choose to stay anonymous.</p>`;
+    };
+    daysEl.addEventListener("click", (ev) => {
+      const c = ev.target.closest(".dcell"); if (!c) return;
+      showDay(+c.dataset.day);
+      if (panel && panel.getBoundingClientRect().top > innerHeight - 120) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    window.ILMAJR = (P) => { API = P; showDay(sel); };
+    showDay(sel);
+
+    /* roadmap, live progress ring */
     $$("#jpSteps li").forEach((li) => li.classList.toggle("done", day >= +li.dataset.d));
-    const done = Math.max(0, Math.min(total, day));
-    const pc = (done / total) * 100;
-    if ($("#jpRing")) { $("#jpRing").style.setProperty("--p", pc.toFixed(2)); $("#jpPct").textContent = (pc > 0 && pc < 1 ? pc.toFixed(1) : Math.round(pc)) + "%"; $("#jpDone").textContent = done; }
-    if ($("#jpMsg")) $("#jpMsg").textContent = !done ? `Day 1 begins on ${start.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}. We are at the beginning of a life-changing journey.` : done >= total ? "All 365 days complete. Alhamdulillah." : `${total - done} days to go. Every day brings the school closer.`;
+    const tick = () => {
+      const now = Date.now(), cur = Math.max(0, Math.min(total, dayAt(now)));
+      const into = cur >= 1 && cur < total ? ((now - startUTC) / 864e5) % 1 : 0; // part of today already lived
+      const lived = cur < 1 ? 0 : Math.min(total, cur - 1 + into);
+      const pc = (lived / total) * 100;
+      if ($("#jpRing")) { $("#jpRing").style.setProperty("--p", Math.max(pc, cur ? 0.8 : 0).toFixed(3)); $("#jpPct").textContent = (pc > 0 && pc < 10 ? pc.toFixed(2) : pc.toFixed(1)) + "%"; $("#jpDone").textContent = cur; }
+      if ($("#jpMsg")) {
+        if (!cur) $("#jpMsg").textContent = `Day 1 begins on ${start.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`;
+        else if (cur >= total && into === 0 && now - startUTC >= total * 864e5) $("#jpMsg").textContent = "All 365 days complete. Alhamdulillah.";
+        else { const left = Math.max(0, Math.ceil((1 - into) * 1440)); $("#jpMsg").innerHTML = `<span class="jp-live"><i></i>Day ${cur} running</span> ${Math.floor(left / 60)}h ${left % 60}m left today · ${total - cur} days to go.`; }
+      }
+    };
+    tick(); setInterval(tick, 30000);
     /* latest episode */
+    const done = day;
     const ep = $("#jpEp"), last = vids[0];
     if (ep && last) {
       ep.outerHTML = `<a class="jp-ep-l live" id="jpEp" href="${esc(last.url)}" target="_blank" rel="noopener"><span class="jp-clap play"><svg class="i"><use href="#i-play"/></svg></span><b>Day ${last.day}</b><span class="jp-tag">${esc(last.title || "Watch the latest episode")}</span></a>`;

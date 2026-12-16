@@ -4,7 +4,7 @@
    ========================================================= */
 window.ILMA = {
   // Challenge start date (YYYY-MM-DD). This date = Day 1.
-  challengeStart: "2027-01-01",
+  challengeStart: "2026-12-15",
   totalDays: 365,
 
   // Funding (Indian Rupees)

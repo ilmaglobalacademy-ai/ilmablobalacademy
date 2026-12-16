@@ -116,10 +116,18 @@ const publicView = () => {
     .map((r) => ({ name: publicName(r), country: r.country, city: r.public ? r.city : "", amount: r.amount, purpose: r.purpose, date: r.createdAt, via: r.reel ? r.reel.platform + (r.reel.day ? " · Day " + r.reel.day : "") : "" }));
   const byCountry = {};
   for (const r of v) byCountry[r.country] = (byCountry[r.country] || 0) + r.amount;
+  // gifts grouped by the India-time date they were made, for the journey calendar
+  const days = {};
+  for (const r of [...v].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    const k = new Date(Date.parse(r.createdAt) + 330 * 60000).toISOString().slice(0, 10);
+    const d = days[k] || (days[k] = { total: 0, gifts: 0, list: [] });
+    d.total += r.amount; d.gifts += 1;
+    if (d.list.length < 60) d.list.push({ name: publicName(r), country: r.country, amount: r.amount, purpose: r.purpose, time: r.createdAt, via: r.reel ? r.reel.platform + (r.reel.day ? " · Day " + r.reel.day : "") : "" });
+  }
   return {
     raised: BASE_RAISED + raised, donors: BASE_DONORS + groups.size, gifts: v.length,
     countries: Object.entries(byCountry).sort((a, b) => b[1] - a[1]).map(([country, total]) => ({ country, total })),
-    leaderboard, recent, updatedAt: new Date().toISOString()
+    leaderboard, recent, days, updatedAt: new Date().toISOString()
   };
 };
 

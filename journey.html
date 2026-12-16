@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=20261216q">
+<link rel="stylesheet" href="assets/styles.css?v=20261216r">
 </head>
 <body data-page="journey">
 <div class="ambient"></div><canvas id="stars" aria-hidden="true"></canvas>
@@ -213,9 +213,11 @@
 
   <section class="jp-card jp-cal" id="calendar">
     <div class="jp-ch"><h2><svg class="i"><use href="#i-cal"/></svg>365-Day Calendar</h2><span class="jp-sel">Year 1 (Day 1 – 365)</span></div>
+    <p class="jp-hint">Tap any day to see who supported ILMA on that date.</p>
     <div class="jp-days" id="days"></div>
-    <div class="jp-legend"><span><i class="t"></i>Today</span><span><i class="p"></i>Completed</span><span><i class="v"></i>Watch episode</span><span><i></i>Upcoming</span></div>
+    <div class="jp-legend"><span><i class="t"></i>Today</span><span><i class="p"></i>Completed ✓</span><span><i class="v"></i>Watch episode</span><span><i></i>Upcoming</span></div>
     <button type="button" class="jp-more" id="jpMore" aria-expanded="false">View Full Calendar<svg class="i"><use href="#i-arrow"/></svg></button>
+    <div class="jp-dayinfo" id="dayInfo" aria-live="polite"></div>
   </section>
 </div>
 </main>
@@ -270,8 +272,8 @@
   <button type="button" id="tabMore"><svg class="i"><use href="#i-grid"/></svg>More</button>
 </nav>
 <div class="toast" id="toast" role="status">Copied</div>
-<script src="assets/config.js?v=20261216a"></script>
-<script src="assets/site.js?v=20261216h"></script>
+<script src="assets/config.js?v=20261216b"></script>
+<script src="assets/site.js?v=20261216i"></script>
 <script src="assets/track.js?v=20261215b"></script>
 </body>
 </html>
