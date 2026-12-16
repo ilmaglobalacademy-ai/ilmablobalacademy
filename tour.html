@@ -50,11 +50,15 @@ select.btn{padding-right:14px}select.btn option{background:#0a1a3c;color:#f3ecdc
 #load .bar i{display:block;height:100%;width:0;background:var(--gg);transition:width .2s}
 #load p{color:var(--muted);font-size:13px}
 #start{display:none}
+#load #ppct{font:700 15px Inter,sans-serif;color:var(--gold-l);margin-top:-8px}
+#load #ptip{max-width:min(360px,80vw);text-align:center;font-size:12.5px;color:#c8d3ec;min-height:2.6em}
+#fps{position:fixed;left:14px;top:72px;z-index:7;padding:6px 10px;font:600 11.5px ui-monospace,monospace;color:var(--gold-l)}
+#fps[hidden]{display:none}
 #fade{position:fixed;inset:0;background:#040c22;opacity:0;pointer-events:none;transition:opacity .7s;z-index:15}
 #joy{position:fixed;left:22px;bottom:70px;width:120px;height:120px;border-radius:50%;z-index:6;display:none;border:1px solid rgba(229,182,90,.35);background:rgba(8,23,56,.35)}
 #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:var(--gg);opacity:.85}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(248,221,152,.8);z-index:4;pointer-events:none}
-@media (max-width:720px){#help{display:none}.brand b{font-size:14px}.btn{padding:8px 11px;font-size:12px}#map{width:120px;height:120px;bottom:70px}#caption{bottom:200px}.cv{bottom:8px;left:8px;right:8px;text-align:center}}
+@media (max-width:720px){#help{display:none}#bQ{max-width:44px;padding-left:12px;padding-right:12px;color:transparent;text-shadow:0 0 0 var(--ink)}#fps{top:auto;bottom:206px}.brand b{font-size:14px}.btn{padding:8px 11px;font-size:12px}#map{width:120px;height:120px;bottom:70px}#caption{bottom:200px}.cv{bottom:8px;left:8px;right:8px;text-align:center}}
 body.touch #joy{display:block}
 </style>
 <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.min.js","three/addons/":"./assets/vendor/three/addons/"}}</script>
@@ -75,10 +79,16 @@ body.touch #joy{display:block}
       <option value="teachers">👩‍🏫 Teachers' Office</option>
       <option value="classroom">🏫 Smart Classroom</option>
     </select>
+    <select class="btn" id="bQ" title="Graphics quality (lower = smoother on older phones)">
+      <option value="auto">⚙ Quality: Auto</option>
+      <option value="high">⚙ Quality: High</option>
+      <option value="medium">⚙ Quality: Medium</option>
+      <option value="low">⚙ Quality: Low</option>
+    </select>
     <a class="btn" href="index.html">✕ Exit</a>
   </div>
 </div>
-<div id="help" class="glass"><b>Walk</b> W A S D / arrow keys<br><b>Look</b> drag the mouse (click for mouse-look)<br><b>Run</b> hold Shift<br><b>View</b> V · <b>Enter / exit</b> E<br><b>Guided tour</b> T</div>
+<div id="help" class="glass"><b>FPS meter</b> F<br><b>Walk</b> W A S D / arrow keys<br><b>Look</b> drag the mouse (click for mouse-look)<br><b>Run</b> hold Shift<br><b>View</b> V · <b>Enter / exit</b> E<br><b>Guided tour</b> T</div>
 <div id="caption" class="glass"><h3></h3><p></p></div>
 <div id="hint" class="glass"></div>
 <button class="btn gold" id="act"></button>
@@ -86,15 +96,18 @@ body.touch #joy{display:block}
 <div class="cv glass"><b>Concept visualisation</b> · planned future campus, not yet built</div>
 <div id="joy"><i></i></div>
 <div id="fade"></div>
+<div id="fps" class="glass" hidden></div>
 <div id="load">
   <img src="assets/emblem.png" alt="">
   <h1>ILMA Global Academy</h1>
   <div class="bar"><i id="pbar"></i></div>
+  <p id="ppct">0%</p>
   <p id="ptext">Loading the 3D campus…</p>
+  <p id="ptip"></p>
   <button class="btn gold" id="start">Start the tour</button>
 </div>
 <noscript><p style="padding:30px">The virtual tour needs JavaScript and WebGL.</p></noscript>
-<script type="module" src="assets/tour/tour.js?v=20261214b"></script>
+<script type="module" src="assets/tour/tour.js?v=20261216p1c"></script>
 <script src="assets/track.js?v=20261215b" defer></script>
 </body>
 </html>

@@ -21,11 +21,28 @@ if (isTouch) document.body.classList.add('touch');
 
 // ------------------------------------------------------------------ renderer / scene
 // quality: high (desktop: AO + bloom + soft shadows), low (phones: bloom only). Override with ?q=low|high
-const Q = new URLSearchParams(location.search).get('q') || (isTouch || (navigator.hardwareConcurrency || 8) <= 4 ? 'low' : 'high');
-const HIGH = Q === 'high';
+// quality: high (AO + bloom + 2K soft shadows), medium (bloom + soft shadows), low (plain shadows, no post effects).
+// Auto picks by device; the choice in the Quality menu is remembered. Override with ?q=low|medium|high
+const QLEVELS = ['low', 'medium', 'high'];
+function autoQuality() {
+  const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
+  if (isTouch) return cores >= 8 && mem >= 6 ? 'medium' : 'low';
+  return cores <= 4 || mem <= 4 ? 'medium' : 'high';
+}
+let savedQ = null; try { savedQ = localStorage.getItem('ilmaTourQ'); } catch (e) {}
+const urlQ = new URLSearchParams(location.search).get('q');
+const QPICK = QLEVELS.includes(urlQ) ? urlQ : QLEVELS.includes(savedQ) ? savedQ : 'auto';
+const Q = QPICK === 'auto' ? autoQuality() : QPICK;
+const HIGH = Q === 'high', LOW = Q === 'low';
+const QSET = {
+  low: { pr: 1, shadow: 1024, shadowType: THREE.PCFShadowMap, bloom: false, smaa: false },
+  medium: { pr: 1.25, shadow: 1024, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
+  high: { pr: 1.5, shadow: 2048, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
+}[Q];
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, HIGH ? 1.5 : 1.25));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio, QSET.pr));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = QSET.shadowType;
+renderer.info.autoReset = false;   // count a whole frame (all post passes), reset in frame()
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -35,7 +52,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environment = envTex;
 // golden-hour sky (Poly Haven, CC0) for the campus: background photo + HDR light
-const SKYPHOTO = new THREE.TextureLoader().load('assets/tour/tex/sky.jpg', (t) => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; });
+const SKYPHOTO = new THREE.TextureLoader().load('assets/tour/tex/sky.webp', (t) => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; });
 let skyEnv = null;
 new RGBELoader().setDataType(THREE.FloatType).load('assets/tour/tex/sky_env.hdr', (t) => {
   const d = t.image.data; for (let i = 0; i < d.length; i++) if (d[i] > 4) d[i] = 4;   // tame the sun disc: no glare on grazing surfaces
@@ -52,7 +69,7 @@ if (HIGH) {
   gtao.blendIntensity = 0.85; composer.addPass(gtao);
 }
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.55, 0.88);
-composer.addPass(bloom);
+bloom.enabled = QSET.bloom; composer.addPass(bloom);
 composer.addPass(new OutputPass());
 // golden-hour colour grade: warm highlights, a little extra saturation and contrast, soft vignette
 const grade = new ShaderPass({
@@ -69,13 +86,14 @@ const grade = new ShaderPass({
 });
 composer.addPass(grade);
 const smaa = new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
-composer.addPass(smaa);
+smaa.enabled = QSET.smaa; composer.addPass(smaa);
 
 // ------------------------------------------------------------------ realistic PBR surfaces (Poly Haven CC0 textures)
 const texL = new THREE.TextureLoader(); const texCache = {};
+const TEX_JPG = new Set(['grass_diff', 'grass_nor']);   // these stay JPEG (smaller than WebP at the same quality)
 function ptex(name, srgb) {
   if (texCache[name]) return texCache[name];
-  const t = texL.load('assets/tour/tex/' + name + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const t = texL.load('assets/tour/tex/' + name + (TEX_JPG.has(name) ? '.jpg' : '.webp')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (texCache[name] = t);
 }
 // world-space (top-down) UVs, so the ground textures tile at their real size whatever the model's own UVs are
@@ -131,7 +149,7 @@ function skyTexture(top, mid, bottom) {
 const SKY = skyTexture('#1d2d5c', '#c97c4a', '#f3c27e');
 const hemi = new THREE.HemisphereLight(0xffe2b8, 0x2a3a2a, 1.1);
 const sun = new THREE.DirectionalLight(0xffc48a, 1.6); sun.position.set(-300, 220, 260);
-sun.shadow.mapSize.set(HIGH ? 2048 : 1024, HIGH ? 2048 : 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.8; sun.shadow.radius = 4;
+sun.shadow.mapSize.set(QSET.shadow, QSET.shadow); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.8; sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 900 });
 const SUNDIR = sun.position.clone().normalize();
 scene.add(hemi, sun, sun.target);
@@ -142,7 +160,7 @@ const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> thr
 // AABBs in Blender plan coordinates [x0, x1, y0, y1]; circles [x, y, r].
 const PLACES = {
   campus: {
-    url: 'assets/tour/campus.glb?v=20261214b', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
+    url: 'assets/tour/campus.glb?v=20261216c', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
     start: { p: [100, -276], yaw: 0 },
     bounds: [-80, 308, -280, 90],
     boxes: [
@@ -154,12 +172,13 @@ const PLACES = {
       [191, 201, -33, -15], [171, 181.5, -33, -15], [120, 164, -13.5, -4.5], [124, 166, -55, -36],   // plaza lawn beds (east)
       [16, 90, -73.2, -70.8], [110, 184, -73.2, -70.8],        // field hedge
       [72, 85, -288, -279], [115, 128, -288, -279],            // gate towers
-      [3.2, 8.2, -5, -0.4], [19.8, 24.8, -5, -0.4], [175.2, 180.2, -5, -0.4], [191.8, 196.8, -5, -0.4],   // wing entrance planters
+      [3.2, 8.2, -10.7, -6.1], [19.8, 24.8, -10.7, -6.1], [175.2, 180.2, -10.7, -6.1], [191.8, 196.8, -10.7, -6.1],   // wing entrance planters
+      ...[0, 172].flatMap((o) => [[o + 1, o + 27, -1.5, 0], [o + 5, o + 23, -5.3, 0], [o + 9, o + 19, -7.2, 0], [o + 13, o + 15, -8, 0]]),   // round (bow) fronts of the corner blocks
     ],
     circles: [[100, -30, 7.0]],
     labels: [['Main Building', 100, 28], ['Wing B', 14, -12], ['Library', -64, -16], ['Science', -64, -102], ['Medical', -64, -187], ['Digital', 278, -16], ['Dining', 278, -229], ['Field', 100, -140]],
-    portals: [{ at: [100, -10], r: 9, to: 'mosque', text: 'Enter the main building (mosque under the dome)', door: { c: [100, 0.2], w: 12, h: 5.8, n: [0, -1], z0: 0.1, kind: 'swing' } },
-      { at: [14, -7], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [14, -0.05], w: 6.4, h: 4.45, n: [0, -1], z0: 0.62, kind: 'swing' } }],
+    portals: [{ at: [100, -10], r: 9, to: 'mosque', text: 'Enter the main building (mosque under the dome)', door: { c: [100, 0.2], w: 12, h: 9.35, n: [0, -1], z0: 0.16, kind: 'swing' } },
+      { at: [14, -15], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [14, -8.05], w: 6.4, h: 7.18, n: [0, -1], z0: 1.0, kind: 'swing' } }],
   },
   classroom: {
     url: 'assets/tour/classroom.glb?v=20261214b', eye: 5.2, fog: null, exposure: 0.9, envI: 0.6,
@@ -250,7 +269,7 @@ const PLACES = {
 };
 // where you arrive when you come back to a place through a door
 const ARRIVE = {
-  campus: { lobby: { p: [14, -10], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI } },
+  campus: { lobby: { p: [14, -18], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI } },
   mosque: { lobby: { p: [-16, 4.5], yaw: 0 }, classroom: { p: [16, 4.5], yaw: 0 } },
   lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 23.5], yaw: Math.PI / 2 }, mosque: { p: [0, 3], yaw: 0 } },
   teachers: { owner: { p: [0, 3.5], yaw: 0 } },
@@ -277,7 +296,7 @@ const TOUR = {
     { p: [-36, -103], look: [-64, -102, 12], t: 'Science Laboratories', d: 'Physics, chemistry and biology labs for hands-on learning.' },
     { p: [-36, -20], look: [-64, -16, 12], t: 'Library', d: 'A large library and reading halls.' },
     { p: [-20, -64] },
-    { p: [100, -64], look: [100, 10, 30], t: 'Main Building', d: 'The main academic building with its central dome, the ILMA GLOBAL ACADEMY sign, and the "Knowledge · Faith · Excellence" and "Building a Better Generation" banners.' },
+    { p: [100, -64], look: [100, 10, 42], t: 'Main Building', d: 'The main academic building with its central dome, the ILMA GLOBAL ACADEMY sign, and the "Knowledge · Faith · Excellence" and "Building a Better Generation" banners.' },
     { p: [100, -50] },
     { p: [100, -50], look: [100, -30, 3], t: 'Fountain Garden', d: 'The fountain courtyard: a lawn ring, a white stone mosaic, and lawn beds with palms and flowers on both sides.' },
     { p: [84, -36] },
@@ -539,6 +558,25 @@ function collide(p) {
   p.x = x; p.z = -y;
 }
 
+// ------------------------------------------------------------------ memory: free places that are far away
+function disposeModel(place) {
+  const root = models[place]; if (!root) return;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.dispose();
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      for (const k in m) { const v = m[k]; if (v && v.isTexture && !Object.values(texCache).includes(v)) v.dispose(); }
+      m.dispose();
+    }
+  });
+  delete models[place]; delete loading[place];
+}
+function trimMemory(place) {
+  if (!LOW) return;
+  const keep = new Set([place, ...PLACES[place].portals.map((pt) => pt.to)]);
+  for (const k of Object.keys(models)) if (!keep.has(k)) disposeModel(k);
+}
+
 // ------------------------------------------------------------------ switching places
 const fade = $('#fade');
 async function go(place, opts = {}) {
@@ -559,10 +597,10 @@ async function go(place, opts = {}) {
   renderer.toneMappingExposure = P.exposure;
   hemi.intensity = place === 'campus' ? 1.0 : 0.45; sun.intensity = place === 'campus' ? 1.5 : 0.25;
   $('#bPlace').value = place;
-  buildDoors(place); drawMapBase(); fade.style.opacity = 0;
+  buildDoors(place); drawMapBase(); fade.style.opacity = 0; trimMemory(place);
   if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
   if (place === 'campus') load('mosque').catch(() => {});
-  for (const pt of P.portals) if (pt.to !== 'campus') load(pt.to).catch(() => {});
+  if (!LOW) for (const pt of P.portals) if (pt.to !== 'campus') load(pt.to).catch(() => {});
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -581,6 +619,7 @@ addEventListener('keydown', (e) => {
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { stopAuto(); e.preventDefault(); }
   if (e.code === 'KeyV') toggleView();
   if (e.code === 'KeyT') startAuto();
+  if (e.code === 'KeyF') { showFps = !showFps; fpsEl.hidden = !showFps; }
   if (e.code === 'KeyE' && nearPortal) usePortal(nearPortal);
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -808,7 +847,9 @@ function drawMap() {
 const FRONTCAM = new URLSearchParams(location.search).has('front');
 if (new URLSearchParams(location.search).has('debug')) window.__dbg = { scene, camera, THREE };
 const clock = new THREE.Clock(); const fwd = new THREE.Vector3(), right = new THREE.Vector3(); let walkT = 0;
-const hint = $('#hint'); const perf = { n: 0, t: 0, low: false };
+const hint = $('#hint'); const perf = { n: 0, t: 0, step: 0, fn: 0, ft: 0 };
+const fpsEl = $('#fps'); let showFps = new URLSearchParams(location.search).has('fps');
+if (showFps) fpsEl.hidden = false;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (player.place) {
@@ -862,23 +903,56 @@ function frame() {
     sun.target.position.set(Math.round(player.pos.x / tx) * tx, 0, Math.round(player.pos.z / tx) * tx);
     sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 420);
   }
+  renderer.info.reset();
   composer.render(dt);
   // adaptive quality: if the device cannot keep ~35 fps, drop the ambient occlusion and render resolution
   perf.n++; perf.t += dt;
-  if (perf.n === 150) { if (perf.t / perf.n > 1 / 35 && !perf.low) { perf.low = true; if (gtao) gtao.enabled = false; renderer.setPixelRatio(1); composer.setPixelRatio(1); } perf.n = 0; perf.t = 0; }
+  // adaptive quality, one step at a time: AO off, then lower resolution, then bloom off
+  if (perf.n === 150) {
+    if (perf.t / perf.n > 1 / 35 && perf.step < 3) {
+      perf.step++;
+      if (perf.step === 1 && gtao && gtao.enabled) gtao.enabled = false;
+      else if (perf.step <= 2 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); composer.setPixelRatio(1); perf.step = 2; }
+      else { bloom.enabled = false; smaa.enabled = false; perf.step = 3; }
+    }
+    perf.n = 0; perf.t = 0;
+  }
+  perf.fn++; perf.ft += dt;
+  if (showFps && perf.ft >= 0.5) {
+    const i = renderer.info.render;
+    fpsEl.textContent = `${Math.round(perf.fn / perf.ft)} FPS · ${Q}${QPICK === 'auto' ? ' (auto)' : ''} · ${i.calls} draws · ${(i.triangles / 1000).toFixed(0)}k tris · ${renderer.info.memory.textures} tex`;
+    perf.fn = 0; perf.ft = 0;
+  }
+  if (!showFps && perf.ft > 5) { perf.fn = 0; perf.ft = 0; }
   requestAnimationFrame(frame);
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 
+// ------------------------------------------------------------------ quality menu
+{
+  const sel = $('#bQ'); sel.value = QPICK;
+  sel.options[0].textContent = '⚙ Quality: Auto (' + autoQuality() + ')';
+  sel.addEventListener('change', () => {
+    try { if (sel.value === 'auto') localStorage.removeItem('ilmaTourQ'); else localStorage.setItem('ilmaTourQ', sel.value); } catch (e) {}
+    const u = new URL(location.href); u.searchParams.delete('q');
+    if (player.place) u.searchParams.set('place', player.place);
+    location.href = u.toString();
+  });
+}
+
 // ------------------------------------------------------------------ boot
 (async () => {
-  const pbar = $('#pbar'), ptext = $('#ptext');
+  const pbar = $('#pbar'), ptext = $('#ptext'), ppct = $('#ppct'), ptip = $('#ptip');
+  const TIPS = ['Tip: press T or tap Guided Tour for an automatic walk-through.', 'Tip: walk up to a door and it opens by itself.', 'Tip: hold Shift to run, press V to switch the camera.',
+    'Tip: on a phone, drag the gold joystick to walk and swipe to look around.', 'Tip: the Quality menu makes the tour smoother on older phones.', 'Tip: press F to show the frame rate.'];
+  let ti = Math.floor(Math.random() * TIPS.length); ptip.textContent = TIPS[ti];
+  const tipT = setInterval(() => { ti = (ti + 1) % TIPS.length; ptip.textContent = TIPS[ti]; }, 3500);
   try {
     const want = PLACES[new URLSearchParams(location.search).get('place')] ? new URLSearchParams(location.search).get('place') : 'campus';
     const at = new URLSearchParams(location.search).get('at');
     const atOpt = at ? { at: { p: at.split(',').slice(0, 2).map(Number), yaw: (+at.split(',')[2] || 0) * Math.PI / 180 } } : {};
-    await go(want, { ...atOpt, progress: (f) => { pbar.style.width = (f * 100).toFixed(0) + '%'; }, silent: true });
-    pbar.style.width = '100%'; ptext.textContent = 'Concept visualisation of the planned campus · not yet built';
+    await go(want, { ...atOpt, progress: (f) => { pbar.style.width = (f * 100).toFixed(0) + '%'; ppct.textContent = Math.round(f * 100) + '%'; }, silent: true });
+    clearInterval(tipT); pbar.style.width = '100%'; ppct.textContent = '100%'; ptext.textContent = 'Concept visualisation of the planned campus · not yet built';
     const st = $('#start'); st.style.display = 'inline-flex';
     st.onclick = () => {
       $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 650); canvas.focus();
