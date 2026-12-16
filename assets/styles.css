@@ -2123,3 +2123,10 @@ body[data-page=academics] .hdr.scrolled,body[data-page=academics] .dd{background
 @keyframes jpPing{70%{box-shadow:0 0 0 8px rgba(47,214,142,0)}100%{box-shadow:0 0 0 0 rgba(47,214,142,0)}}
 .jp-ring{transition:background .6s}
 @media (prefers-reduced-motion:reduce){.jp-days .dcell.today,.jp-live i,.di-st.live::before{animation:none}}
+
+/* v22 donate hero: copy flows in the page so the intro never slides under the value cards */
+body[data-page=donate] .dn-hero{height:auto;padding-bottom:calc(26*var(--u))}
+body[data-page=donate] .dn-copy{position:relative;top:auto;padding-top:calc(365*var(--u))}
+body[data-page=donate] .dn-copy p{width:auto;max-width:max(320px,calc(600*var(--u)));padding:0 14px;margin:0 auto;font-size:max(12.5px,calc(20*var(--u)));line-height:1.5;color:#dbe8e0}
+body[data-page=donate] .dn-copy p b{color:#f6d27e;font-weight:600}
+body[data-page=donate] .dn-feat{margin-top:calc(6*var(--u))}
