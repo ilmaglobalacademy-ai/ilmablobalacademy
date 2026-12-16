@@ -142,6 +142,18 @@ function rangeOf(q) {
   const r = String(q.range || "7d");
   if (r === "today") return { from: today, to: now, label: "Today", hourly: true };
   if (r === "yesterday") return { from: today - 864e5, to: today, label: "Yesterday", hourly: true };
+  if (r === "custom") {
+    const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ""));
+    let f = ok(q.from) ? Date.parse(q.from + "T00:00:00+05:30") : NaN, t = ok(q.to) ? Date.parse(q.to + "T00:00:00+05:30") : NaN;
+    if (Number.isFinite(f) && Number.isFinite(t)) {
+      if (f > t) [f, t] = [t, f];
+      f = Math.max(f, today - (KEEP_DAYS - 1) * 864e5); t = Math.min(t, today);
+      if (f <= t) {
+        const n = Math.round((t - f) / 864e5) + 1, fmt = (ms) => new Date(ms + 6 * 3600e3).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+        return { from: f, to: Math.min(t + 864e5, now), label: n === 1 ? fmt(f) : `${fmt(f)} – ${fmt(t)}`, hourly: n === 1, days: n };
+      }
+    }
+  }
   const n = Math.min(Math.max(1, parseInt(r, 10) || 7), KEEP_DAYS);
   return { from: today - (n - 1) * 864e5, to: now, label: `Last ${n} days`, hourly: false, days: n };
 }

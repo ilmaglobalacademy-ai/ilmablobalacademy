@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=20261217i">
+<link rel="stylesheet" href="assets/styles.css?v=20261217j">
 </head>
 <body data-page="analytics">
 <div class="ambient"></div><canvas id="stars" aria-hidden="true"></canvas>
@@ -151,7 +151,7 @@
   </div>
 </div>
 <main>
-<section class="an" id="an">
+<section class="an dm" id="an">
   <div class="an-wrap">
     <div class="an-locked glass" id="anLocked" hidden>
       <span class="ico lk"><svg class="i"><use href="#i-lock"/></svg></span>
@@ -161,42 +161,64 @@
     </div>
 
     <div id="anApp" hidden>
+      <span class="ap-badge az-badge"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg>Admin</span>
+      <div class="dm-hero az-hero">
+        <nav class="dm-crumb" aria-label="Breadcrumb"><a href="admin.html">Admin</a><svg class="i"><use href="#i-chev"/></svg><span>Website Analytics</span></nav>
+        <h1>Visitors &amp; <em>Engagement</em></h1>
+        <p>Track visitors, traffic, and donation performance.</p>
+      </div>
       <nav class="ap-tabs an-nav" aria-label="Admin sections">
-        <a href="admin.html"><svg class="i"><use href="#i-grid"/></svg>Overview</a>
+        <a href="admin.html" class="on"><svg class="i"><use href="#i-grid"/></svg>Overview</a>
         <a href="admin.html#vis"><svg class="i"><use href="#i-users"/></svg>Visitors</a>
         <a href="admin.html#don"><svg class="i"><use href="#i-heart"/></svg>Donations</a>
         <a href="admin.html#con"><svg class="i"><use href="#i-layers"/></svg>Content</a>
         <a href="admin.html#set"><svg class="i"><use href="#i-gear"/></svg>Settings</a>
       </nav>
-            <!-- toolbar -->
-      <div class="an-bar">
-        <div class="an-title">
-          <span class="kicker">Admin · Website analytics</span>
-          <h1>Visitors &amp; engagement</h1>
-          <p class="an-sub"><span id="anRangeLbl">Last 7 days</span> · India time · <span id="anUpdated">updating…</span></p>
+      <div class="az-range">
+        <div class="az-seg" id="anRange" role="group" aria-label="Date range">
+          <button type="button" data-r="today">Today</button><button type="button" data-r="yesterday">Yesterday</button><button type="button" data-r="7d" class="on">7D</button><button type="button" data-r="30d">30D</button><button type="button" data-r="90d">90D</button><button type="button" data-r="180d">180D</button>
         </div>
-        <div class="an-actions">
-          <a class="an-live-pill" href="#anLive" title="Visitors active in the last 5 minutes"><i></i><b id="anOnlineTop">0</b> online now</a>
-          <div class="an-seg" id="anRange" role="group" aria-label="Date range">
-            <button type="button" data-r="today">Today</button><button type="button" data-r="yesterday">Yesterday</button><button type="button" data-r="7d" class="on">7D</button><button type="button" data-r="30d">30D</button><button type="button" data-r="90d">90D</button><button type="button" data-r="180d">180D</button>
-          </div>
-          <button class="an-btn" type="button" id="anAuto" aria-pressed="true" title="Refresh every minute"><span class="dot"></span>Auto</button>
-          <button class="an-btn" type="button" id="anExport">Export CSV</button>
-          <a class="an-btn" href="admin.html">Donations</a>
-        </div>
+        <button type="button" class="az-pill az-cust" id="azCustBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="azCustLbl">Custom</span></button>
+        <form class="az-custom" id="azCustom" hidden>
+          <label>From<input type="date" id="azFrom" required></label>
+          <label>To<input type="date" id="azTo" required></label>
+          <button type="submit" class="dm-b gold">Apply</button>
+        </form>
+      </div>
+      <div class="az-tools">
+        <a class="az-pill az-online" href="#anLive" title="Visitors active in the last 5 minutes"><i></i><b id="anOnlineTop">0</b>&nbsp;Online Now</a>
+        <button class="az-pill az-auto" type="button" id="anAuto" aria-pressed="true" title="Refresh live numbers every 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.6L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.6L20 16M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Auto Refresh (10s)</span><em class="sw"><i></i></em></button>
+        <button class="az-pill az-exp" type="button" id="anExport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Export CSV</button>
       </div>
       <div class="an-filters" id="anFilters" hidden></div>
 
-      <!-- KPIs -->
-      <div class="an-kpis" id="anKpis"></div>
+      <div class="az-kpis" id="anKpis"></div>
 
-      <!-- chart + live -->
-      <div class="an-row an-r-main">
-        <div class="an-card">
-          <div class="an-h"><h3>Trend</h3>
-            <div class="an-tabs" id="anMetric"><button data-m="visitors" class="on">Visitors</button><button data-m="views">Page views</button><button data-m="sessions">Sessions</button><button data-m="time">Time spent</button></div></div>
-          <div class="an-chart" id="anChart"></div>
-        </div>
+      <div class="az-card az-trend">
+        <div class="az-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M10 20V9M15 20v-9M20 20V4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Traffic Trend</h3>
+          <div class="az-seg sm" id="anMetric"><button type="button" data-m="visitors" class="on">Visitors</button><button type="button" data-m="views">Page Views</button><button type="button" data-m="sessions">Sessions</button></div></div>
+        <div class="an-chart az-chart" id="anChart"></div>
+        <p class="az-upd"><span id="anRangeLbl">Last 7 days</span> · India time · <span id="anUpdated">updating…</span></p>
+      </div>
+
+      <div class="az-two">
+        <div class="az-card"><div class="az-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9M9 20V4M14 20v-8M19 20v-5M3 20.5h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Traffic Sources</h3></div><div class="az-src" id="azSrc"></div></div>
+        <div class="az-card"><div class="az-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Top Countries</h3><small id="azCtyN"></small></div><div id="azCty"></div></div>
+      </div>
+      <div class="az-two">
+        <div class="az-card"><div class="az-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h17l-6.5 8v6l-4 2v-8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>Donation Funnel</h3></div><div class="az-fun" id="anFunnel"></div></div>
+        <div class="az-card"><div class="az-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4M9 12h6M9 16h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Popular Pages</h3></div>
+          <div class="az-pth"><span>Page</span><span><i>•</i> Views</span><span>Avg. Time</span></div><div id="azPages"></div></div>
+      </div>
+
+      <div class="az-card az-recent">
+        <div class="az-h"><h3><svg class="i"><use href="#i-users"/></svg>Recent Visitors</h3><span class="az-rr"><small>1 IP = 1 person</small><a class="az-all" href="#anVisTbl">View All <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span></div>
+        <div class="az-rt az-rh"><span><i>•</i> Last Seen</span><span>Visitor (Masked)</span><span>Country</span><span>Visits</span><span>Pages</span></div>
+        <div id="azRecent"></div>
+      </div>
+
+      <h2 class="az-more-h">Detailed reports</h2>
+      <div class="an-row an-r-2">
         <div class="an-card an-live" id="anLive">
           <div class="an-h"><h3><i class="pulse"></i>Live now</h3><small>refreshes every 10 s</small></div>
           <div class="an-live-top"><b id="anOnline">0</b><span>visitors on the site<br><small>active in the last 5 minutes</small></span></div>
@@ -204,22 +226,16 @@
           <div class="an-live-list" id="anLiveList"></div>
           <div class="an-feed" id="anFeed"></div>
         </div>
-      </div>
-
-      <!-- pages + countries -->
-      <div class="an-row an-r-2">
-        <div class="an-card">
-          <div class="an-h"><h3>Pages</h3>
-            <div class="an-tabs" id="anPageTab"><button data-t="all" class="on">Time spent</button><button data-t="entries">Entry pages</button><button data-t="exits">Exit pages</button></div></div>
-          <div class="an-scroll"><table class="an-tbl"><thead id="anPagesHead"></thead><tbody id="anPages"></tbody></table></div>
-        </div>
         <div class="an-card">
           <div class="an-h"><h3>Countries</h3><small id="anCountryN"></small></div>
           <div class="an-list" id="anCountries"></div>
         </div>
       </div>
-
-      <!-- sources, tech, heatmap -->
+      <div class="an-card" style="margin-bottom:18px">
+        <div class="an-h"><h3>All pages</h3>
+          <div class="an-tabs" id="anPageTab"><button data-t="all" class="on">Time spent</button><button data-t="entries">Entry pages</button><button data-t="exits">Exit pages</button></div></div>
+        <div class="an-scroll"><table class="an-tbl"><thead id="anPagesHead"></thead><tbody id="anPages"></tbody></table></div>
+      </div>
       <div class="an-row an-r-3">
         <div class="an-card">
           <div class="an-h"><h3>Traffic sources</h3>
@@ -236,22 +252,12 @@
           <div class="an-heat" id="anHeat"></div>
         </div>
       </div>
-
-      <!-- funnel + events -->
-      <div class="an-row an-r-2">
-        <div class="an-card">
-          <div class="an-h"><h3>Donation funnel</h3><small>unique visitors at each step</small></div>
-          <div class="an-funnel" id="anFunnel"></div>
-        </div>
-        <div class="an-card">
-          <div class="an-h"><h3>Clicks &amp; actions</h3><small id="anEvN"></small></div>
-          <div class="an-scroll"><table class="an-tbl"><thead><tr><th>Action</th><th>Detail</th><th class="r">Clicks</th><th class="r">Visitors</th></tr></thead><tbody id="anEvents"></tbody></table></div>
-        </div>
+      <div class="an-card" style="margin-bottom:18px">
+        <div class="an-h"><h3>Clicks &amp; actions</h3><small id="anEvN"></small></div>
+        <div class="an-scroll"><table class="an-tbl"><thead><tr><th>Action</th><th>Detail</th><th class="r">Clicks</th><th class="r">Visitors</th></tr></thead><tbody id="anEvents"></tbody></table></div>
       </div>
-
-      <!-- visitors -->
-      <div class="an-card">
-        <div class="an-h"><h3>Visitors <small style="margin-left:8px">1 IP = 1 person · click a row to see the full journey</small></h3>
+      <div class="an-card" id="anVisTbl">
+        <div class="an-h"><h3>All visitors <small style="margin-left:8px">tap a row to see the full journey</small></h3>
           <input class="an-search" id="anQ" type="search" placeholder="Search IP, country, page, source…" aria-label="Search visitors"></div>
         <div class="an-scroll"><table class="an-tbl an-vtbl"><thead><tr><th>Visitor</th><th>Country</th><th class="r">Visits</th><th class="r">Pages</th><th class="r">Time</th><th>Pages seen</th><th>Source</th><th>Device</th><th>Last seen</th></tr></thead><tbody id="anVisitors"></tbody></table></div>
         <div class="an-more"><button class="an-btn" type="button" id="anMore" hidden>Show more</button></div>
@@ -338,7 +344,7 @@
 <script src="assets/config.js?v=20261216c"></script>
 <script src="assets/site.js?v=20261216i"></script>
 <script src="assets/track.js?v=20261215b"></script>
-<script src="assets/analytics.js?v=20261215b"></script>
+<script src="assets/analytics.js?v=20261217a"></script>
 <script src="assets/admin-nav.js?v=20261217a"></script>
 </body>
 </html>
