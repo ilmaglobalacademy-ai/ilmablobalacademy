@@ -89,7 +89,7 @@
     return `<svg class="ap-spark${up === false ? " dn" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d} L${W} ${H} L0 ${H}Z" class="f"/><path d="${d}" class="l"/></svg>`;
   };
   const chip = (c, lowerIsGood) => {
-    if (c === null || c === undefined) return "";
+    if (c === null || c === undefined) return `<em class="ap-chg n">• New</em>`;
     const up = c >= 0, good = lowerIsGood ? !up : up;
     return `<em class="ap-chg ${good ? "g" : "b"}">${up ? "↑" : "↓"} ${up ? "+" : ""}${Math.round(c)}%</em>`;
   };
@@ -112,33 +112,33 @@
     };
     $("#apKpis").innerHTML = K.map(([ic, v, l, ch, sp, low]) => `<div class="ap-kpi"><span class="ap-kic">${ICO[ic]}</span><div class="ap-kv"><b>${v}</b><span>${l}</span></div>${chip(ch, low)}${spark(sp, ch === null || ch === undefined ? true : (low ? ch <= 0 : ch >= 0))}</div>`).join("");
     renderChart(); renderCountries(); renderSources(); renderFunnel(); renderPages();
-    $("#apSub").textContent = t.visitors ? `${N(t.visitors)} visitors · ${a.range.label.toLowerCase()}. Here’s what’s happening with ILMA.` : "Here’s what’s happening with ILMA today.";
+    $("#apSub").textContent = t.visitors && innerWidth >= 900 ? `${N(t.visitors)} visitors · ${a.range.label.toLowerCase()}. Here’s what’s happening with ILMA.` : "Here’s what’s happening with ILMA today.";
     $("#apUpd").textContent = "Updated " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) + " · India time · refreshes every minute";
   }
 
   function renderChart() {
     const a = st.a; if (!a) return;
     const S = a.series, m = st.metric, vals = S.map((d) => d[m] || 0);
-    const box = $("#apChart"), W = Math.max(300, Math.round(box.clientWidth || 340)), H = Math.round(Math.min(260, Math.max(190, W * 0.52))), L = 34, Rr = 14, T = 12, B = 28, w = W - L - Rr, h = H - T - B;
+    const box = $("#apChart"), W = Math.max(300, Math.round(box.clientWidth || 340)), mob = innerWidth < 900, fs = mob ? Math.max(9, Math.round(W * 0.022)) : 11.5, H = Math.round(mob ? Math.max(118, W * 0.27) : Math.min(260, Math.max(190, W * 0.52))), L = Math.round(fs * 3), Rr = Math.round(fs * 1.4), T = Math.round(fs * 0.8), B = Math.round(fs * 2.5), w = W - L - Rr, h = H - T - B;
     const raw = Math.max(4, ...vals), stepV = Math.pow(10, Math.floor(Math.log10(raw / 4))), nice = [1, 2, 2.5, 5, 10].map((k) => k * stepV).find((s) => s * 4 >= raw) || raw / 4;
     const max = nice * 4;
     const X = (i) => L + (S.length === 1 ? w / 2 : (i / (S.length - 1)) * w), Y = (v) => T + h - (v / max) * h;
     let g = "";
-    for (let k = 0; k <= 4; k++) { const v = nice * k, y = Y(v); g += `<line x1="${L}" x2="${W - Rr}" y1="${y}" y2="${y}" class="gl"/><text x="${L - 10}" y="${y + 4}" class="yl">${N(+v.toFixed(1))}</text>`; }
-    const every = Math.ceil(S.length / Math.max(3, Math.floor(W / 62)));
+    for (let k = 0; k <= 4; k++) { const v = nice * k, y = Y(v); g += `<line x1="${L}" x2="${W - Rr}" y1="${y}" y2="${y}" class="gl"/><text x="${L - fs}" y="${y + fs * 0.35}" class="yl">${N(+v.toFixed(1))}</text>`; }
+    const every = Math.ceil(S.length / Math.max(3, Math.floor(W / (mob ? 46 : 62))));
     const lab = (k) => a.range.hourly ? k.slice(0, 2) : new Date(k + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-    S.forEach((d, i) => { const last = i === S.length - 1; if ((i % every === 0 && (last || S.length - 1 - i >= every * 0.6)) || last) g += `<text x="${X(i)}" y="${H - 10}" class="xl"${last && i ? ' text-anchor="end"' : ""}>${lab(d.key)}</text>`; });
+    S.forEach((d, i) => { const last = i === S.length - 1; if ((i % every === 0 && (last || S.length - 1 - i >= every * 0.6)) || last) g += `<text x="${X(i)}" y="${H - fs * 0.5}" class="xl"${last && i && !mob ? ' text-anchor="end"' : ""}>${lab(d.key)}</text>`; });
     const pts = vals.map((v, i) => [X(i), Y(v)]);
     const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
     const area = line + ` L${pts[pts.length - 1][0]} ${T + h} L${pts[0][0]} ${T + h}Z`;
-    const dots = S.length <= 31 ? pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" class="dt"><title>${lab(S[i].key)}: ${N(vals[i])}</title></circle>`).join("") : "";
-    $("#apChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${m} trend"><defs><linearGradient id="apG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c15c" stop-opacity=".55"/><stop offset="1" stop-color="#f0c15c" stop-opacity="0"/></linearGradient></defs>${g}<path d="${area}" fill="url(#apG)"/><path d="${line}" class="ln"/>${dots}</svg>`;
+    const dots = S.length <= 31 ? pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${mob ? Math.max(3, fs * 0.45) : 4.5}" class="dt"><title>${lab(S[i].key)}: ${N(vals[i])}</title></circle>`).join("") : "";
+    $("#apChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="--fs:${fs}px" role="img" aria-label="${m} trend"><defs><linearGradient id="apG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c15c" stop-opacity=".55"/><stop offset="1" stop-color="#f0c15c" stop-opacity="0"/></linearGradient></defs>${g}<path d="${area}" fill="url(#apG)"/><path d="${line}" class="ln"/>${dots}</svg>`;
   }
 
   function renderLive() {
     const l = st.live; if (!l) return;
     $("#apOnline").textContent = l.online;
-    const pm = l.perMin.slice(-10), max = Math.max(1, ...pm);
+    const pm = l.perMin.slice(innerWidth < 900 ? -7 : -10), max = Math.max(1, ...pm);
     $("#apEq").innerHTML = pm.map((v) => `<i style="height:${Math.max(12, (100 * v) / max).toFixed(0)}%"${v ? "" : ' class="z"'}></i>`).join("");
   }
 
@@ -167,7 +167,7 @@
 
   function renderPages() {
     const a = st.a, list = [...a.pages].sort((x, y) => y.visitors - x.visitors || y.views - x.views).slice(0, 5);
-    $("#apPages").innerHTML = list.length ? list.map((p) => { const m = PAGES[p.p]; return `<div class="ap-tr"><span class="pg">${m ? `<img src="assets/img/${m[1]}" alt="" loading="lazy">` : `<em>${I("receipt")}</em>`}<span><b>${esc(p.p)}</b>${m ? `<small>${esc(m[0])}</small>` : ""}</span></span><span>${N(p.visitors)}</span><span>${N(p.views)}</span><span>${dur(p.avg)}</span></div>`; }).join("")
+    $("#apPages").innerHTML = list.length ? list.map((p) => { const m = PAGES[p.p]; return `<div class="ap-tr"><span class="pg">${m ? `<img src="assets/img/${m[1]}" alt="" loading="lazy">` : `<em>${I("receipt")}</em>`}<span><b>${esc(p.p)}</b>${m ? `<small>${innerWidth < 900 ? "(" + esc(m[0]) + ")" : esc(m[0])}</small>` : ""}</span></span><span>${N(p.visitors)}</span><span>${N(p.views)}</span><span>${dur(p.avg)}</span></div>`; }).join("")
       : '<p class="ap-empty">No page views yet.</p>';
   }
 
