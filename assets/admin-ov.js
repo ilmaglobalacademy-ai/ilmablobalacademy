@@ -26,6 +26,7 @@
   const SEC = { ov: "#sec-ov", vis: "#visitors", don: "#sec-don", con: "#sec-con", set: "#sec-set" };
   const show = (s, scroll) => {
     for (const [k, sel] of Object.entries(SEC)) { const el = $(sel); if (el) el.hidden = k !== s; }
+    document.body.className = document.body.className.replace(/\bap-s-\w+/g, "").trim(); document.body.classList.add("ap-s-" + s);
     $$("#apTabs [data-s], #apBar [data-s]").forEach((b) => b.classList.toggle("on", b.dataset.s === s));
     const t = $(`#apTabs [data-s="${s}"]`); if (t) t.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
     if (scroll !== false) scrollTo({ top: 0, behavior: "instant" });
@@ -34,7 +35,7 @@
     history.replaceState(null, "", s === "ov" ? location.pathname : "#" + s);
   };
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("#apTabs [data-s], #apBar [data-s]"); if (!b) return;
+    const b = e.target.closest("#apTabs [data-s], #apBar [data-s], .dm-crumb [data-s]"); if (!b) return;
     show(b.dataset.s);
   });
 

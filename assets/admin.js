@@ -5,7 +5,7 @@
   const $$q = (s) => [...document.querySelectorAll(s)];
   const esc = X.esc, inr = X.inr;
   const API = "api/";
-  let data = { rows: [], public: null, base: { raised: 0, donors: 0 } }, tab = "pending";
+  let data = { rows: [], public: null, base: { raised: 0, donors: 0 } }, tab = "all", srcF = "all", sortO = "amount", pg = 1;
 
   const call = async (path, opts = {}) => {
     const r = await fetch(API + path, { credentials: "same-origin", headers: opts.body ? { "Content-Type": "application/json" } : {}, ...opts });
@@ -58,6 +58,22 @@
          <div class="rl-list">${list.slice(0, 8).map((x, i) => `<div class="rl-row"><span class="rk">${i + 1}</span><span class="nm"><b><i class="dot ${P_CLS[x.p] || "ot"}"></i>${esc(x.p)}${x.d ? " · Day " + x.d : ""}</b><small>${x.n} gift${x.n > 1 ? "s" : ""}${x.video ? ` · <a href="${esc(x.video)}" target="_blank" rel="noopener">watch ↗</a>` : ""}</small><em style="width:${(100 * x.t / max).toFixed(1)}%"></em></span><span class="am">${inr(x.t)}</span></div>`).join("")}</div>`
       : '<p style="color:var(--muted);font-size:.92rem">When someone donates after watching a reel, add it with <b>Donation from a reel</b>. You will see here which reels and platforms bring the most support.</p>';
   }
+  const ini = (n) => (String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("") || "?").toUpperCase();
+  const ST = { verified: "✓ Verified", pending: "◷ Pending", rejected: "✕ Rejected" };
+  const SRC_I = {
+    reel: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.5 10.5 6-3.5v10l-6-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>',
+    upi: '<svg class="upl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l6 9-6 9z" fill="#f29222"/><path d="M12 3l6 9-6 9z" fill="#1aa260"/></svg>',
+    off: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 6v4c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 10v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4M4 14v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'
+  };
+  const PL_I = {
+    Instagram: '<svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".45" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igG)"/><rect x="6" y="6" width="12" height="12" rx="4" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.6" cy="7.4" r="1" fill="#fff"/></svg>',
+    YouTube: '<svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="#ff0033"/><path d="m10 9 5 3-5 3z" fill="#fff"/></svg>',
+    Facebook: '<svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#1877f2"/><path d="M13.3 20v-6h2l.3-2.4h-2.3v-1.5c0-.7.2-1.1 1.2-1.1h1.2V6.9a16 16 0 0 0-1.8-.1c-1.8 0-3 1.1-3 3.1v1.7H9v2.4h1.9v6z" fill="#fff"/></svg>',
+    WhatsApp: '<svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#25d366"/><path d="M8.3 7.5c.3-.3.8-.3 1 .1l.9 1.8c.1.3 0 .6-.2.8l-.5.5c.6 1.3 1.6 2.3 2.9 2.9l.5-.5c.2-.2.5-.3.8-.2l1.8.9c.4.2.4.7.1 1-1 1.1-2.3 1.3-4.2.2a9 9 0 0 1-3.3-3.3c-1.1-1.9-.9-3.2.2-4.2z" fill="#fff"/></svg>',
+    TikTok: '<svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#111"/><path d="M13.5 6v8.2a2.4 2.4 0 1 1-2.4-2.4M13.5 6c.3 1.7 1.5 2.9 3.3 3.1" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>'
+  };
+  const srcCell = (r) => r.source === "reel" ? `${PL_I[r.reel && r.reel.platform] || SRC_I.reel}<span>Reel</span>` : r.source === "admin" ? `${SRC_I.off}<span>Offline</span>` : `${SRC_I.upi}<span>UPI</span>`;
+  const cinr = (n) => n >= 1e7 ? "₹" + +(n / 1e7).toFixed(2) + " Cr" : n >= 1e5 ? "₹" + +(n / 1e5).toFixed(2) + " L" : inr(n);
   function render() {
     const rows = data.rows, pub = data.public;
     renderReels(rows);
@@ -65,34 +81,62 @@
     const today = new Date().toDateString();
     $("#kPend").textContent = pend.length;
     $("#kPendAmt").textContent = pend.length ? inr(pend.reduce((s, r) => s + r.amount, 0)) + " to check" : "All clear";
-    $("#kRaised").textContent = inr(pub.raised);
-    $("#kBase").textContent = data.base.raised ? "incl. " + inr(data.base.raised) + " founder base" : "";
+    $("#kRaised").textContent = cinr(pub.raised); $("#kRaised").title = inr(pub.raised);
+    $("#kBase").textContent = data.base.raised ? "incl. " + cinr(data.base.raised) + " founder base" : "";
     $("#kDonors").textContent = pub.donors;
     $("#kToday").textContent = rows.filter((r) => new Date(r.createdAt).toDateString() === today).length;
+    const yest = new Date(Date.now() - 864e5).toDateString();
+    const nT = rows.filter((r) => new Date(r.createdAt).toDateString() === today).length, nY = rows.filter((r) => new Date(r.createdAt).toDateString() === yest).length;
+    const chg = $("#kTodayChg");
+    if (nT || nY) { const up = nT >= nY; chg.hidden = false; chg.className = "dm-chg" + (up ? "" : " dn"); chg.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${up ? "M7 17 17 7M9 7h8v8" : "M7 7l10 10M17 9v8H9"}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${nY ? (up ? "+" : "") + Math.round((100 * (nT - nY)) / nY) + "%" : "+" + nT + " new"}`; chg.title = `Today ${nT} · yesterday ${nY}`; }
+    else chg.hidden = true;
+    const kind = (r) => (r.source === "reel" ? "reel" : r.source === "admin" ? "off" : "upi");
     const counts = { pending: pend.length, verified: 0, rejected: 0, all: rows.length };
     rows.forEach((r) => { if (r.status !== "pending") counts[r.status]++; });
-    counts.reels = rows.filter((r) => r.source === "reel").length;
-    $("#tabs").innerHTML = ["pending", "verified", "rejected", "reels", "all"].map((t) => `<button type="button" class="tab${t === tab ? " on" : ""}" data-t="${t}">${t[0].toUpperCase() + t.slice(1)}<i>${counts[t]}</i></button>`).join("");
+    const TL = { all: "All Gifts", pending: "Pending", verified: "Verified", rejected: "Rejected" };
+    $("#tabs").innerHTML = ["all", "pending", "verified", "rejected"].map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" class="tab${t === tab ? " on" : ""}" data-t="${t}">${TL[t]} (${counts[t]})</button>`).join("");
+    const inTab = rows.filter((r) => tab === "all" || r.status === tab);
+    const sc = { all: inTab.length, reel: 0, upi: 0, off: 0 }; inTab.forEach((r) => sc[kind(r)]++);
+    $("#dmSrc").innerHTML = [["all", "All", ""], ["reel", "Reels", SRC_I.reel], ["upi", "UPI", SRC_I.upi], ["off", "Offline", SRC_I.off]].map(([k, l, ic]) => `<button type="button" data-src="${k}" class="${k === srcF ? "on" : ""}">${ic}${l}${k === "all" ? "" : ` (${sc[k]})`}</button>`).join("");
     const q = $("#q").value.trim().toLowerCase();
-    const list = rows.filter((r) => (tab === "all" || (tab === "reels" ? r.source === "reel" : r.status === tab)) && (!q || [r.name, r.country, r.city, r.utr, r.contact, r.purpose, r.reel && r.reel.platform, r.reel && r.reel.handle, r.reel && r.reel.day && "day " + r.reel.day].join(" ").toLowerCase().includes(q)))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    $("#rows").innerHTML = list.length ? list.map((r) => `<tr data-id="${r.id}">
-      <td>${fmtD(r.createdAt)}${srcTag(r)}</td>
-      <td><b>${esc(r.name)}</b>${r.public ? "" : ' <span class="st" style="border:1px solid var(--line2);color:var(--muted)">hidden</span>'}<small>${esc([r.city, r.country].filter(Boolean).join(", "))}${r.contact ? " · " + esc(r.contact) : ""}</small></td>
-      <td class="amt">${inr(r.amount)}<small>${esc(r.purpose)}</small></td>
-      <td>${r.utr ? `<code>${esc(r.utr)}</code>` : '<small>—</small>'}</td>
-      <td><span class="st ${r.status}">${r.status}</span></td>
-      <td><div class="acts">${r.status !== "verified" ? '<button class="ab yes" data-a="verified">✓ Yes</button>' : ""}${r.status !== "rejected" ? '<button class="ab no" data-a="rejected">✕ No</button>' : ""}${r.status !== "pending" ? '<button class="ab" data-a="pending">Undo</button>' : ""}<button class="ab" data-a="pub">${r.public ? "Hide name" : "Show name"}</button><button class="ab" data-a="photo">${r.photo ? "Change photo" : "Add photo"}</button><button class="ab no" data-a="del" aria-label="Delete">Delete</button></div></td></tr>`).join("")
-      : `<tr><td colspan="6" class="empty-row">${tab === "pending" ? "No gifts waiting for verification." : "Nothing here yet."}</td></tr>`;
+    const list = inTab.filter((r) => (srcF === "all" || kind(r) === srcF) && (!q || [r.name, r.country, r.city, r.utr, r.contact, r.purpose, r.reel && r.reel.platform, r.reel && r.reel.handle, r.reel && r.reel.day && "day " + r.reel.day].join(" ").toLowerCase().includes(q)))
+      .sort((a, b) => sortO === "amount" ? b.amount - a.amount || b.createdAt.localeCompare(a.createdAt) : sortO === "old" ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt));
+    const per = innerWidth < 900 ? 4 : 10, pages = Math.max(1, Math.ceil(list.length / per));
+    pg = Math.min(Math.max(1, pg), pages);
+    const from = (pg - 1) * per, view = list.slice(from, from + per);
+    $("#rows").innerHTML = view.length ? view.map((r, i) => { const n = from + i + 1; return `<div class="dm-row" data-id="${r.id}">
+      <span class="dm-n">${n === 1 && sortO === "amount" && r.status === "verified" ? '<svg class="cr" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z" fill="#f0c15c"/></svg>' : ""}${n}</span>
+      <span class="dm-d">${r.photo ? `<img class="dm-av" src="${esc(r.photo)}" alt="" loading="lazy">` : `<i class="dm-av">${esc(ini(r.name))}</i>`}<span><b>${esc(r.name)}${r.public ? "" : ' <em class="dm-hid">hidden</em>'}</b><small>${esc(r.country || r.city || "—")}</small></span></span>
+      <span class="dm-a">${inr(r.amount)}</span>
+      <span class="dm-s">${srcCell(r)}</span>
+      <span class="dm-st ${r.status}">${ST[r.status] || esc(r.status)}</span>
+      <span class="dm-m"><button type="button" class="dm-dots" data-a="menu" aria-label="Actions for ${esc(r.name)}" aria-expanded="false"><i></i><i></i><i></i></button>
+        <div class="dm-menu" hidden>
+          <div class="dm-info"><b>${esc(r.name)} · ${inr(r.amount)}</b><small>${fmtD(r.createdAt).replace("<small>", " · ").replace("</small>", "")}${r.utr ? " · UTR " + esc(r.utr) : ""}</small>${r.purpose ? `<small>${esc(r.purpose)}</small>` : ""}${r.contact ? `<small>${esc(r.contact)}</small>` : ""}${srcTag(r)}</div>
+          ${r.status !== "verified" ? '<button class="ab yes" data-a="verified">✓ Verify · payment received</button>' : ""}${r.status !== "rejected" ? '<button class="ab no" data-a="rejected">✕ Reject · not received</button>' : ""}${r.status !== "pending" ? '<button class="ab" data-a="pending">↺ Move back to pending</button>' : ""}<button class="ab" data-a="pub">${r.public ? "Hide name on Donor Wall" : "Show name on Donor Wall"}</button><button class="ab" data-a="photo">${r.photo ? "Change photo" : "Add photo"}</button><button class="ab no" data-a="del">Delete</button>
+        </div></span></div>`; }).join("")
+      : `<p class="empty-row">${tab === "pending" ? "No gifts waiting for verification." : q ? "No gifts match your search." : "Nothing here yet."}</p>`;
+    $("#dmShow").textContent = list.length ? `Showing ${from + 1}–${from + view.length} of ${list.length}` : "Showing 0 of 0";
+    const nums = []; for (let k = 1; k <= pages; k++) if (k === 1 || k === pages || Math.abs(k - pg) <= 1) nums.push(k); else if (nums[nums.length - 1] !== "…") nums.push("…");
+    $("#dmPages").innerHTML = `<button type="button" class="pv" data-p="${pg - 1}" ${pg === 1 ? "disabled" : ""} aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${nums.map((k) => k === "…" ? "<i>…</i>" : `<button type="button" data-p="${k}" class="${k === pg ? "on" : ""}">${k}</button>`).join("")}<button type="button" class="nx" data-p="${pg + 1}" ${pg === pages ? "disabled" : ""} aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
     $("#admLb").innerHTML = pub.leaderboard.length ? pub.leaderboard.slice(0, 10).map((g, i) => `<div class="lb-row glass" style="padding:12px 16px;grid-template-columns:44px 1fr auto"><span class="rk">${i + 1}</span><span><b>${esc(g.name)}</b><small>${esc(g.country)} · ${g.gifts} gift${g.gifts > 1 ? "s" : ""}</small></span><span class="amt" style="font-size:1.1rem">${inr(g.total)}</span></div>`).join("")
       : '<p style="color:var(--muted)">Verified donors will rank here.</p>';
   }
-  $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; render(); } });
-  $("#q").addEventListener("input", render);
+  $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; pg = 1; render(); } });
+  $("#q").addEventListener("input", () => { pg = 1; render(); });
+  $("#dmSrc").addEventListener("click", (e) => { const b = e.target.closest("[data-src]"); if (b) { srcF = b.dataset.src; pg = 1; render(); } });
+  $("#dmPages").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b && !b.disabled) { pg = +b.dataset.p; render(); $(".dm-tbl").scrollIntoView({ block: "nearest", behavior: "smooth" }); } });
+  const sortBox = $("#dmSort");
+  $("#dmSortBtn").addEventListener("click", () => { sortBox.hidden = !sortBox.hidden; $("#dmSortBtn").setAttribute("aria-expanded", !sortBox.hidden); });
+  sortBox.addEventListener("click", (e) => { const b = e.target.closest("[data-o]"); if (!b) return; sortO = b.dataset.o; pg = 1; $$q("#dmSort [data-o]").forEach((x) => x.classList.toggle("on", x === b)); sortBox.hidden = true; render(); });
+  const closeMenus = (except) => $$q(".dm-menu").forEach((m) => { if (m !== except) { m.hidden = true; const d = m.parentNode.querySelector(".dm-dots"); if (d) d.setAttribute("aria-expanded", "false"); m.closest(".dm-row").classList.remove("open"); } });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".dm-m")) closeMenus(); if (!e.target.closest(".dm-find")) sortBox.hidden = true; });
+  addEventListener("resize", () => { clearTimeout(render.t); render.t = setTimeout(() => { if (data.public) render(); }, 200); });
 
   $("#rows").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-a]"); if (!b) return;
-    const id = b.closest("tr").dataset.id, r = data.rows.find((x) => x.id === id), a = b.dataset.a;
+    const row = b.closest("[data-id]"), id = row.dataset.id, r = data.rows.find((x) => x.id === id), a = b.dataset.a;
+    if (a === "menu") { const m = row.querySelector(".dm-menu"); closeMenus(m); m.hidden = !m.hidden; b.setAttribute("aria-expanded", !m.hidden); row.classList.toggle("open", !m.hidden); m.classList.remove("up"); if (!m.hidden) { const rc = m.getBoundingClientRect(), rb = b.getBoundingClientRect(); if (rc.bottom > innerHeight - 100 && rb.top - rc.height > 80) m.classList.add("up"); else if (rc.bottom > innerHeight - 100) scrollBy({ top: rc.bottom - innerHeight + 110, behavior: "smooth" }); } return; }
     try {
       if (a === "del") {
         if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Confirm?"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete"; }, 3000); return; }

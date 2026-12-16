@@ -3,7 +3,7 @@ title: Admin · ILMA Global Academy
 desc: Private admin dashboard for ILMA Global Academy donations.
 search: Private admin dashboard for a school fundraising site. Password login, donation KPIs, a filterable table of submitted gifts with verify, reject and delete actions, a form to add offline gifts, CSV export and a live leaderboard. Royal navy and gold design.
 robots: noindex
-scripts: assets/admin.js?v=20261216b assets/admin-ov.js?v=20261216d
+scripts: assets/admin.js?v=20261216e assets/admin-ov.js?v=20261216e
 -->
 <section class="adm">
   <div class="wrap">
@@ -52,34 +52,44 @@ scripts: assets/admin.js?v=20261216b assets/admin-ov.js?v=20261216d
         <p class="ap-upd" id="apUpd"></p>
       </section>
 
-      <section class="ap-sec" id="sec-don" hidden aria-label="Donations">
-      <div class="adm-top">
-        <div><span class="kicker">Admin · Dashboard</span><h1>Donations</h1></div>
-        <div class="ctas">
-          <button class="btn btn-gold btn-sm" type="button" id="addBtn">+ Add offline gift</button>
-          <button class="btn btn-sm rl-btn" type="button" id="reelBtn"><svg class="i"><use href="#i-video"/></svg> Donation from a reel</button>
-          <button class="btn btn-ghost btn-sm" type="button" id="csvBtn">Export CSV</button>
-          <button class="btn btn-ghost btn-sm" type="button" id="refBtn">Refresh</button>
-          <button class="btn btn-ghost btn-sm" type="button" id="outBtn">Log out</button>
+      <section class="ap-sec dm" id="sec-don" hidden aria-label="Donations">
+      <div class="dm-hero">
+        <nav class="dm-crumb" aria-label="Breadcrumb"><button type="button" data-s="ov">Admin</button><svg class="i"><use href="#i-chev"/></svg><span>Donations</span></nav>
+        <h1>Donations</h1>
+        <p>Manage, verify and track all contributions.</p>
+      </div>
+      <div class="dm-ctas">
+        <div class="dm-r1">
+          <button class="dm-b gold" type="button" id="addBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Add Offline Gift</button>
+          <button class="dm-b" type="button" id="reelBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.5 10.5 6-3.5v10l-6-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="m7.5 9.5 4 2.5-4 2.5z" fill="currentColor"/></svg>From a Reel</button>
+        </div>
+        <div class="dm-r2">
+          <button class="dm-b" type="button" id="csvBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Export CSV</button>
+          <button class="dm-b" type="button" id="refBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>
+          <button class="dm-b" type="button" id="outBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M9 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Log Out</button>
         </div>
       </div>
-      <div class="kpi">
-        <div class="glass pend"><span>Waiting for check</span><b id="kPend">0</b><small id="kPendAmt" style="color:var(--muted)"></small></div>
-        <div class="glass"><span>Verified raised</span><b class="g" id="kRaised">₹0</b><small id="kBase" style="color:var(--muted)"></small></div>
-        <div class="glass"><span>Supporters</span><b id="kDonors">0</b></div>
-        <div class="glass"><span>New today</span><b id="kToday">0</b></div>
-        <div class="glass rl-kpi"><span>From reels &amp; videos</span><b id="kReel">₹0</b><small id="kReelN" style="color:var(--muted)"></small></div>
+      <div class="dm-kpis">
+        <div class="dm-k pend"><span class="dm-ki"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="11" cy="6" rx="7" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 6v4c0 1.7 3.1 3 7 3s7-1.3 7-3V6M4 10v4c0 1.7 3.1 3 7 3M4 14v4c0 1.7 3.1 3 7 3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="17.5" r="3.6" fill="#1fa463"/><path d="m16.4 17.6 1.1 1.1 2-2.1" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><span>Waiting for Check</span><b id="kPend">0</b><small id="kPendAmt"></small></div></div>
+        <div class="dm-k"><span class="dm-ki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 8 12 13l9.5-5z M2.5 12 12 17l9.5-5M2.5 16 12 21l9.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><div><span>Verified Raised</span><b class="g" id="kRaised">₹0</b><small id="kBase"></small></div></div>
+        <div class="dm-k"><span class="dm-ki"><svg class="i"><use href="#i-users"/></svg></span><div><span>Total Supporters</span><b id="kDonors">0</b></div></div>
+        <div class="dm-k"><span class="dm-ki"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><div><span>New Today</span><b id="kToday">0</b></div><em class="dm-chg" id="kTodayChg" hidden></em></div>
       </div>
-      <div class="adm-grid">
-        <div class="glass" style="overflow:hidden">
-          <div class="tools">
-            <div class="tabs" id="tabs"></div>
-            <input class="input" id="q" type="search" placeholder="Search name, country, UTR…" aria-label="Search donations">
-          </div>
-          <div class="tscroll"><table class="tbl"><thead><tr><th>Date</th><th>Donor</th><th>Amount</th><th>UPI ref</th><th>Status</th><th style="text-align:right">Action</th></tr></thead><tbody id="rows"></tbody></table></div>
-        </div>
+      <div class="dm-tabs" id="tabs" role="tablist" aria-label="Status"></div>
+      <div class="dm-find">
+        <label class="dm-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Search name, country, UTR…" aria-label="Search donations"></label>
+        <button type="button" class="dm-fbtn" id="dmSortBtn" aria-label="Sort and filter" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h17l-6.5 8v6l-4 2v-8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
+        <div class="dm-sort" id="dmSort" hidden><span>Sort by</span><button type="button" data-o="amount" class="on">Highest amount</button><button type="button" data-o="new">Newest first</button><button type="button" data-o="old">Oldest first</button></div>
+      </div>
+      <div class="dm-chips" id="dmSrc"></div>
+      <div class="dm-tbl">
+        <div class="dm-th"><span>#</span><span>Donor</span><span>Amount</span><span>Source</span><span>Status</span><span></span></div>
+        <div id="rows"></div>
+      </div>
+      <div class="dm-pager"><span id="dmShow"></span><div id="dmPages"></div></div>
+      <div class="adm-grid dm-more">
         <div style="display:grid;gap:22px">
-          <div class="glass rl-panel"><span class="kicker">Reels &amp; videos</span><h3>Which reels bring donations</h3><div id="reelStats"></div><button class="btn btn-ghost btn-sm" type="button" id="reelBtn2" style="margin-top:14px">+ Add a reel donation</button></div>
+          <div class="glass rl-panel"><span class="kicker">Reels &amp; videos</span><h3>Which reels bring donations</h3><p class="dm-rlk"><b id="kReel">₹0</b> <small id="kReelN"></small></p><div id="reelStats"></div><button class="btn btn-ghost btn-sm" type="button" id="reelBtn2" style="margin-top:14px">+ Add a reel donation</button></div>
           <div class="glass" style="padding:26px"><span class="kicker">Live</span><h3 style="margin-bottom:16px">Leaderboard</h3><div class="lb" id="admLb"></div></div>
           <div class="glass" style="padding:26px"><h3 style="margin-bottom:10px">How verification works</h3>
             <ol style="color:var(--muted);font-size:.92rem;padding-left:18px;display:grid;gap:8px">
