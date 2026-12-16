@@ -466,7 +466,7 @@ const PLACES = {
       { at: [-20, -13], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [-20, -6.05], w: 6.4, h: 7.18, n: [0, -1], z0: 1.0, kind: 'swing' } }],
   },
   classroom: {
-    url: 'assets/tour/classroom.glb?v=20261214b', eye: 5.2, fog: null, exposure: 0.9, envI: 0.6,
+    url: 'assets/tour/classroom.glb?v=20261216c', eye: 5.2, fog: null, exposure: 0.9, envI: 0.6,
     start: { p: [0, 5.5], yaw: 0 },
     bounds: [-19, 19, 1, 31],
     boxes: [
