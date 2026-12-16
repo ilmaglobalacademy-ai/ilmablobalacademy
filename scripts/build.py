@@ -537,6 +537,10 @@ def pier(a, b, H, fy, by, kiosk):
                     xm = a + pw + 0.5 + (W - 2 * pw - 1.0) * k / 3
                     box('Mullion_Dark', xm - 0.08, xm + 0.08, yf - 0.2, yf - 0.1, 0.4, 7.3)
             box('Gold_Trim', a + pw, b - pw, min(yf, yo), max(yf, yo), H - 4.3, 0.18)
+    if not kiosk:                                   # flush pier: same cap as the wing roof, the roof runs over it
+        box('Stone_Cream', a - 0.2, b + 0.2, fy - pd - 0.3, by + pd + 0.3, H, 1.6)
+        box('Gold_Trim', a - 0.25, b + 0.25, fy - pd - 0.35, fy - pd - 0.3, H + 0.6, 0.3)
+        return
     # crown: projecting cornice, gold line, light strip, solid parapet
     with part('FACADE_PANELS', 'FACADE_TOWER_CROWN'):
         cf = fy - pd - 0.6; cb = by + pd + 0.6
@@ -563,8 +567,8 @@ def pier(a, b, H, fy, by, kiosk):
         box('Steel_Grey', xc + 1.5, xc + 1.75, ky1 - 2.0, ky1 - 1.75, kz + kh + 0.7, 7.0)   # mast
         lathe('Light_Strip', [(0, 0.0), (0.01, 0.22), (0.22, 0.3), (0.45, 0)], (xc + 1.625, ky1 - 1.875, kz + kh + 7.7), 8, smooth=True)   # beacon (no crossbar)
 
-pier(4, 14, 62, 6.0, 54.0, False); pier(186, 196, 62, 6.0, 54.0, False)
-pier(41, 50, 64, 4.0, 56.0, False); pier(150, 159, 64, 4.0, 56.0, False)
+pier(4, 14, 60, 6.0, 54.0, False); pier(186, 196, 60, 6.0, 54.0, False)
+pier(41, 50, 60, 4.0, 56.0, False); pier(150, 159, 60, 4.0, 56.0, False)
 pier(50, 62, 72, 2.5, 57.5, True); pier(138, 150, 72, 2.5, 57.5, True)
 
 # ---- central block: pointed-arch grand entrance (two-centred arch), flanking lattice panels, glazing, sign band
@@ -727,7 +731,9 @@ def solar(x0, x1, y0, y1, z):
             for q in range(1, 6): add_prism('Steel_Grey', [(0.12 + 5.36 * q / 6 - 0.02, 0.12), (0.12 + 5.36 * q / 6 + 0.02, 0.12), (0.12 + 5.36 * q / 6 + 0.02, 3.48), (0.12 + 5.36 * q / 6 - 0.02, 3.48)], o + N * 0.2, U, V, N, 0.01)
             for q in range(1, 4): add_prism('Steel_Grey', [(0.12, 0.12 + 3.36 * q / 4 - 0.02), (5.48, 0.12 + 3.36 * q / 4 - 0.02), (5.48, 0.12 + 3.36 * q / 4 + 0.02), (0.12, 0.12 + 3.36 * q / 4 + 0.02)], o + N * 0.2, U, V, N, 0.01)
 set_group('Main Building', 'Roof Solar Arrays')
-for a, b in [(14.6, 40.4), (159.6, 185.4)]: solar(a, b, 13, 46, 61.6)
+for gx in (5.6, 19.4, 33.2):                      # solar in groups of 2 columns x 2 bands, with maintenance walkways (reference)
+    for (y0, y1) in ((9.0, 25.2), (27.6, 43.8)):
+        solar(gx, gx + 12.0, y0, y1, 61.6); solar(200 - gx - 12.0, 200 - gx, y0, y1, 61.6)
 solar(63, 75.2, 36, 53.5, 63.4); solar(124.8, 137, 36, 53.5, 63.4)
 solar(-42, 2, 38, 55, 67.6); solar(198, 242, 38, 55, 67.6)
 solar(-42, -32, 6, 34, 67.6); solar(-8, 2, 6, 34, 67.6); solar(198, 208, 6, 34, 67.6); solar(232, 242, 6, 34, 67.6)
@@ -740,25 +746,40 @@ for (x, y) in FLOODS:
     box('Steel_Grey', x - 0.2, x + 0.2, y - 0.2, y + 0.2, 67.6, 12)
     box('Flood_Light', x - 1.8, x + 1.8, y - 0.4, y + 0.4, 79.6, 2.2)
 set_group('Main Building', 'Roof Decks, Parapets & HVAC')
-for (x0, x1, y0, y1, z) in [(14.8, 40.2, 6.3, 53.7, 61.6), (159.8, 185.2, 6.3, 53.7, 61.6), (CX0 + 0.5, CX1 - 0.5, 2.5, 53.5, 63.4), (-43.2, 3.2, 0.8, 55.2, 67.6), (196.8, 243.2, 0.8, 55.2, 67.6)]:
+for (x0, x1, y0, y1, z) in [(4.2, 49.8, 6.3, 53.7, 61.6), (150.2, 195.8, 6.3, 53.7, 61.6), (CX0 + 0.5, CX1 - 0.5, 2.5, 53.5, 63.4), (-43.2, 3.2, 0.8, 55.2, 67.6), (196.8, 243.2, 0.8, 55.2, 67.6)]:
     box('Roof_Grey', x0, x1, y0, y1, z, 0.08)
-for (x0, x1) in [(14, 41), (159, 186)]:
+for (x0, x1) in [(4, 50), (150, 196)]:
     for (y0, y1) in [(5.5, 6.3), (53.7, 54.5)]:
         box('Stone_White', x0, x1, y0, y1, 61.6, 2.4); box('Gold_Trim', x0, x1, y0 - 0.05, y1 + 0.05, 63.9, 0.15)
-        for xx in [x0 + 0.5 + k * (x1 - x0 - 1) / 7 for k in range(8)]: box('Stone_Cream', xx - 0.45, xx + 0.45, y0 - 0.1, y1 + 0.1, 61.6, 3.2)
+        for xx in [x0 + 0.5 + k * (x1 - x0 - 1) / 11 for k in range(12)]: box('Stone_Cream', xx - 0.45, xx + 0.45, y0 - 0.1, y1 + 0.1, 61.6, 3.2)
 for (x0, x1, y0, y1) in [(-44, 4, 0, 1.0), (-44, 4, 55, 56), (196, 244, 0, 1.0), (196, 244, 55, 56)]:
     box('Stone_White', x0, x1, y0, y1, 67.6, 2.2)
     for xx in [x0 + 1 + k * (x1 - x0 - 2) / 5 for k in range(6)]: box('Stone_Cream', xx - 0.5, xx + 0.5, y0 - 0.1, y1 + 0.1, 67.6, 3.0)
 def hvac(x, y, z):
     box('Steel_Grey', x - 1.6, x + 1.6, y - 1.1, y + 1.1, z, 1.8); lathe('Mullion_Dark', [(0, 0.8), (0.12, 0.8)], (x, y, z + 1.8), 14)
 for (x, y) in [(66, 5), (70.5, 5), (129.5, 5), (134, 5), (68, 30), (132, 30)]: hvac(x, y, 63.5)
-for (x, y) in [(17, 45.5), (38, 45.5), (162, 45.5), (183, 45.5), (27.5, 9), (172.5, 9)]: hvac(x, y, 61.7)
-set_group('Main Building', 'Roof Rear Penthouse')
-for (x0, x1) in [(4.5, 49.5), (150.5, 195.5)]:
-    box('Stone_White', x0, x1, 49.0, 54.5, 61.6, 5.6)
-    box('Interior_Warm', x0 + 1.0, x1 - 1.0, 48.9, 49.0, 63.0, 2.4)
-    for k in range(int((x1 - x0 - 2) / 3.0) + 1): box('Mullion_Dark', x0 + 1.0 + k * 3.0 - 0.1, x0 + 1.0 + k * 3.0 + 0.1, 48.85, 48.95, 63.0, 2.4)
-    box('Stone_Cream', x0 - 0.3, x1 + 0.3, 48.7, 54.8, 67.2, 0.7); box('Gold_Trim', x0 - 0.35, x1 + 0.35, 48.65, 48.7, 67.4, 0.3)
+for (x, y) in [(22, 47.6), (28, 47.6), (34, 47.6), (166, 47.6), (172, 47.6), (178, 47.6)]: hvac(x, y, 61.7)
+set_group('Main Building', 'Roof Stair Rooms')
+def stair_room(x0, x1, y0, y1, z):
+    h = 8.0; xc = (x0 + x1) / 2
+    box('Stone_White', x0, x1, y0, y1, z, h)
+    box('Stone_Cream', x0 - 0.4, x1 + 0.4, y0 - 0.4, y1 + 0.4, z + h, 0.6)
+    box('Gold_Trim', x0 - 0.45, x1 + 0.45, y0 - 0.45, y0 - 0.4, z + h + 0.15, 0.25)
+    for (a0, a1, b0, b1) in ((x0 - 0.4, x1 + 0.4, y0 - 0.4, y0 + 0.1), (x0 - 0.4, x1 + 0.4, y1 - 0.1, y1 + 0.4), (x0 - 0.4, x0 + 0.1, y0 - 0.4, y1 + 0.4), (x1 - 0.1, x1 + 0.4, y0 - 0.4, y1 + 0.4)):
+        box('Stone_White', a0, a1, b0, b1, z + h + 0.6, 1.2)
+    box('Interior_Warm', xc - 1.8, xc + 1.8, y0 - 0.08, y0, z + 0.2, 6.6)          # door to the roof
+    box('Mullion_Dark', xc - 2.0, xc + 2.0, y0 - 0.14, y0 - 0.06, z + 6.8, 0.25)
+    box('Light_Strip', xc - 0.25, xc + 0.25, y0 - 0.2, y0 - 0.12, z + 7.2, 0.5)
+    box('Stone_Cream', xc - 2.2, xc + 2.2, y0 - 2.0, y0, z, 0.3)                    # landing
+for (x0, x1) in [(5.5, 16.5), (183.5, 194.5)]: stair_room(x0, x1, 46.5, 53.7, 61.6)
+for (x0, x1) in [(42.0, 49.4), (150.6, 158.0)]: stair_room(x0, x1, 47.5, 53.7, 61.6)
+set_group('Main Building', 'Roof Decks, Parapets & HVAC')
+for (x0, x1, y0, y1) in [(CX0, CX1, 2.0, 2.8), (CX0, CX1, 53.2, 54.0), (CX0, CX0 + 0.8, 2.0, 54.0), (CX1 - 0.8, CX1, 2.0, 54.0)]:   # centre roof parapet
+    box('Stone_White', x0, x1, y0, y1, 63.4, 2.2); box('Gold_Trim', x0, x1, y0 - 0.05, y1 + 0.05, 65.5, 0.15)
+for xx in [CX0 + 0.6 + k * (CX1 - CX0 - 1.2) / 12 for k in range(13)]:
+    for (y0, y1) in [(1.9, 2.9), (53.1, 54.1)]: box('Stone_Cream', xx - 0.45, xx + 0.45, y0, y1, 63.4, 2.9)
+for (x0, x1) in [(-44, -43), (3, 4), (196, 197), (243, 244)]:                                          # corner roof side parapets
+    box('Stone_White', x0, x1, 1.0, 55.0, 67.6, 2.2)
 
 # Site warp: x in [-20, 220] unchanged, beyond -48 / 248 shifted 26 ft outward, linear in between.
 SPREAD = 26.0
