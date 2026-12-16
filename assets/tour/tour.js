@@ -105,7 +105,7 @@ float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p) { return 0.55 * vnoise(p) + 0.3 * vnoise(p * 2.03 + 11.7) + 0.15 * vnoise(p * 4.1 + 3.1); }`;
 function worldUV(m, scale, opt = {}) {
-  const blend = opt.blend ? 1 : 0, macro = opt.macro ?? 0, dry = opt.dry ?? 0, wear = opt.wear ?? 0;
+  const blend = opt.blend ? 1 : 0, macro = opt.macro ?? 0, dry = opt.dry ?? 0, wear = opt.wear ?? 0, grime = opt.grime ?? 0;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uWS = { value: scale };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
@@ -113,7 +113,7 @@ function worldUV(m, scale, opt = {}) {
     let fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uWS; vec2 wuv;' + NOISE_GLSL)
       .replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\n#define vMapUv wuv\n#define vNormalMapUv wuv\n#define vRoughnessMapUv wuv')
       .replace('void main() {', 'void main() {\n  vec3 an = abs(vWN); wuv = (an.y > 0.6 ? vWP.xz : (an.x > an.z ? vWP.zy : vWP.xy)) * uWS;');
-    if (blend || macro || dry || wear) fs = fs.replace('#include <map_fragment>', `
+    if (blend || macro || dry || wear || grime) fs = fs.replace('#include <map_fragment>', `
 #ifdef USE_MAP
   vec4 sampledDiffuseColor = texture2D(map, wuv);
   vec2 gp = vWP.xz;
@@ -125,12 +125,17 @@ function worldUV(m, scale, opt = {}) {
   float dryM = ${dry.toFixed(3)} * smoothstep(0.62, 0.86, fbm(gp * 0.022 + 17.0));
   float l = dot(sampledDiffuseColor.rgb, vec3(0.3, 0.55, 0.15));
   sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, vec3(0.72, 0.60, 0.40) * (l * 1.6 + 0.1), dryM);
+  if (${grime.toFixed(3)} > 0.0) {
+    float gb = (1.0 - smoothstep(0.0, 3.5, vWP.y)) * (0.55 + 0.45 * fbm(vec2(vWP.x + vWP.z, vWP.y) * 0.4));
+    float st = smoothstep(0.58, 0.92, fbm(vec2((vWP.x + vWP.z) * 0.45, vWP.y * 0.015)));
+    sampledDiffuseColor.rgb *= 1.0 - ${grime.toFixed(3)} * (0.32 * gb + 0.09 * st);
+  }
   diffuseColor *= sampledDiffuseColor;
   if (${wear.toFixed(3)} > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.16, 0.17), ${wear.toFixed(3)} * smoothstep(0.45, 0.8, fbm(gp * 0.6)));
 #endif`);
     sh.fragmentShader = fs;
   };
-  m.customProgramCacheKey = () => 'wuv' + scale + '_' + blend + macro + dry + wear;
+  m.customProgramCacheKey = () => 'wuv' + scale + '_' + blend + macro + dry + wear + '_' + grime;
 }
 function pbr(m, kind, opt = {}) {
   m.map = ptex(kind + '_diff', true); m.normalMap = ptex(kind + '_nor'); m.roughnessMap = ptex(kind + '_rough');
@@ -138,10 +143,90 @@ function pbr(m, kind, opt = {}) {
   m.normalScale.set(opt.ns ?? 1, opt.ns ?? 1); m.roughness = opt.rough ?? 1; m.metalness = 0;
   worldUV(m, opt.scale ?? 0.12, opt); m.needsUpdate = true;
 }
+
+// ------------------------------------------------------------------ Phase 4: building exterior
+// canvas-made textures: solar cells (38) and brushed metal (36)
+const cvCache = {};
+function cvTex(name, draw, srgb = true) {
+  if (cvCache[name]) return cvCache[name];
+  const c = document.createElement('canvas'); c.width = c.height = 256; draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (cvCache[name] = t);
+}
+const solarCells = () => cvTex('solar', (g) => {
+  g.fillStyle = '#c9ccd2'; g.fillRect(0, 0, 256, 256);                              // silver gap between cells
+  const gr = g.createLinearGradient(0, 0, 256, 256); gr.addColorStop(0, '#13213f'); gr.addColorStop(1, '#0b1730');
+  g.fillStyle = gr; g.fillRect(4, 4, 248, 248);
+  g.fillStyle = '#ffffff'; for (const x of [0, 252]) g.fillRect(x, 0, 4, 256); for (const y of [0, 252]) g.fillRect(0, y, 256, 4);
+  g.fillStyle = 'rgba(205,210,220,0.85)'; for (const x of [64, 128, 192]) g.fillRect(x - 1.5, 4, 3, 248);   // busbars
+  g.fillStyle = 'rgba(160,170,190,0.25)'; for (let y = 8; y < 252; y += 6) g.fillRect(4, y, 248, 1);    // fine fingers
+  g.fillStyle = '#c9ccd2'; for (const [x, y] of [[4, 4], [244, 4], [4, 244], [244, 244]]) g.fillRect(x, y, 8, 8); // clipped corners
+});
+const brushed = () => cvTex('brushed', (g) => {
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) { const y = Math.random() * 256, v = 90 + Math.random() * 80 | 0; g.fillStyle = `rgba(${v},${v},${v},0.35)`; g.fillRect(Math.random() * 256, y, 20 + Math.random() * 120, 1); }
+}, false);
+// 33: windows show a lit room behind the glass (interior mapping: each pane looks into a fake room box with floor,
+// ceiling, side walls and a back wall; some rooms are brighter, a few are dark), plus the sky reflection of the glass
+function interiorMap(m) {
+  const EMI = (m.emissiveIntensity * 0.75).toFixed(3);
+  m.color.set(0x0c0d10); m.roughness = 0.06; m.metalness = 0.0; m.envMapIntensity = 1.0; m.emissive.set(0xffffff);
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP2; varying vec3 vWN2;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP2 = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN2 = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP2; varying vec3 vWN2;\n' + NOISE_GLSL)
+      .replace('#include <emissivemap_fragment>', `
+  {
+    vec3 N = normalize(vWN2), V = normalize(vWP2 - cameraPosition);
+    vec3 col = vec3(1.0, 0.8, 0.55);
+    if (abs(N.y) < 0.6) {
+      vec3 n = abs(N.x) > abs(N.z) ? vec3(sign(N.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(N.z));
+      vec3 t = vec3(-n.z, 0.0, n.x);
+      vec3 S = vec3(7.0, 11.0, 12.0);
+      vec3 p = vec3(dot(vWP2, t), vWP2.y, 0.0), d = vec3(dot(V, t), V.y, -dot(V, n));
+      d.z = max(d.z, 0.05);
+      vec2 cid = floor(p.xy / S.xy); vec3 q = vec3(p.xy - cid * S.xy, 0.0);
+      float tx = d.x > 0.0 ? (S.x - q.x) / d.x : -q.x / min(d.x, -1e-4);
+      float ty = d.y > 0.0 ? (S.y - q.y) / d.y : -q.y / min(d.y, -1e-4);
+      float tz = S.z / d.z; float th = min(tx, min(ty, tz)); vec3 h = q + d * th;
+      float r = h21(cid + 3.1), on = step(0.18, r), warm = 0.75 + 0.5 * h21(cid + 9.7);
+      vec3 wall = mix(vec3(0.93, 0.86, 0.74), vec3(0.80, 0.88, 0.84), step(0.7, h21(cid + 1.3)));
+      vec3 c;
+      if (th == tz) {                                   // back wall: a board / shelf band and a door
+        c = wall * 0.9; float bx = h.x / S.x;
+        if (h.y > 3.2 && h.y < 7.0 && abs(bx - 0.5) < 0.28) c = mix(vec3(0.16, 0.34, 0.24), vec3(0.95), step(0.5, h21(cid + 5.0)));
+        if (bx < 0.16 && h.y < 7.2) c = vec3(0.45, 0.30, 0.18);
+      } else if (th == ty) {
+        c = d.y < 0.0 ? vec3(0.55, 0.46, 0.38) * (0.85 + 0.15 * vnoise(h.xz * 2.0)) : vec3(1.0, 0.96, 0.88) * (1.0 + 1.8 * smoothstep(1.2, 0.0, abs(h.z - S.z * 0.5)) * step(abs(h.x - S.x * 0.5), 1.6));
+      } else c = wall * 0.78;
+      float depthFade = 1.0 - 0.35 * clamp(h.z / S.z, 0.0, 1.0);
+      col = c * depthFade * mix(0.08, 1.0, on) * warm * vec3(1.0, 0.88, 0.72);
+    }
+    totalEmissiveRadiance = col * ${EMI};
+  }`);
+  };
+  m.customProgramCacheKey = () => 'interior1';
+  m.needsUpdate = true;
+}
+function exteriorMaterial(m, n) {                      // campus only
+  if (n === 'Stone_White') { pbr(m, 'plaster', { tint: m.color.getHex(), scale: 0.3, ns: 0.35, rough: 0.85, macro: 0.05, grime: 1 }); return true; }
+  if (n === 'Stone_Cream') { pbr(m, 'sstone', { tint: m.color.getHex(), scale: 0.16, ns: 0.4, rough: 0.8, macro: 0.06, grime: 0.8 }); return true; }
+  if (n === 'Roof_Grey') { pbr(m, 'acrylic', { tint: 0x9d9c98, scale: 0.1, ns: 0.6, rough: 0.92, macro: 0.18, dry: 0 }); return true; }
+  if (n === 'Interior_Warm' || n === 'Interior_Warm_Dim') { interiorMap(m); return true; }
+  if (n === 'Solar_Panel') { m.map = solarCells(); m.color.set(0xffffff); m.roughness = 0.12; m.metalness = 0.35; m.envMapIntensity = 1.3; worldUV(m, 1 / 1.12); m.needsUpdate = true; return true; }
+  if (n === 'Gold_Trim' || n === 'Letter_Gold') {
+    m.metalness = 1; m.color.set(0xe3bd74); m.roughness = n === 'Gold_Trim' ? 0.34 : 0.28; m.roughnessMap = brushed(); m.bumpMap = brushed(); m.bumpScale = 0.4;
+    m.envMapIntensity = 0.9; worldUV(m, 1.5); m.needsUpdate = true; return true;
+  }
+  if (n === 'Letter_Cream') { m.roughness = 0.38; m.envMapIntensity = 0.9; return true; }
+  if (n === 'Mullion_Dark' || n === 'Steel_Grey') { m.metalness = 0.75; m.roughness = 0.4; m.roughnessMap = brushed(); worldUV(m, 1.0); m.needsUpdate = true; return true; }
+  return false;
+}
 // ground layers that sit a few centimetres above each other (draw order by depth offset, no flicker)
 const DECAL = { Field_A: 2, Field_B: 2, Line_White: 4, Paving: 1, Paving_Light: 2, Medallion: 3, Gold_Trim: 0, Court_Blue: 2, Court_Blue2: 3, Court_Green: 2, Court_Orange: 3, Road_Yellow: 3 };
 function upgradeMaterial(m, place) {
   const n = (m.name || '').replace(/\.\d+$/, '');
+  if (place === 'campus' && exteriorMaterial(m, n)) return;
   if (n === 'Lawn' || n === 'Shrub_Ground') pbr(m, 'grass', { tint: 0x8fd16a, scale: 0.09, ns: 0.8, blend: true, macro: 0.16, dry: 0.45 });
   else if (n === 'Field_A') pbr(m, 'grass', { tint: 0x86d45e, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
   else if (n === 'Field_B') pbr(m, 'grass', { tint: 0x6cbc4a, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
@@ -158,8 +243,7 @@ function upgradeMaterial(m, place) {
   }
   else if (/^(Gold|Gold_Trim|Letter_Gold|Gold_Letter|Trophy)$/.test(n)) { m.metalness = 1; m.roughness = 0.25; m.color.set(0xe8c27a); m.envMapIntensity = Math.max(PLACES[place].envI, 0.8); }
   else if (/Glow|Light_Strip|Cove|Panel_Light|Lantern|Garden_Light|Flood_Light|Head_Light/.test(n)) { m.emissiveIntensity = Math.min(Math.max(m.emissiveIntensity, 1.2), 2.2); }
-  else if (n === 'Stone_Cream' && place === 'campus') pbr(m, 'paving', { tint: 0xfff3e2, scale: 0.05, ns: 0.45, rough: 0.8 });
-  else if (n === 'Stone_Cream' || n === 'Stone_White' || n === 'Wall_White') { m.roughness = 0.6; }
+    else if (n === 'Stone_Cream' || n === 'Stone_White' || n === 'Wall_White') { m.roughness = 0.6; }
   else if (n === 'Line_White') { m.emissiveIntensity = 0.25; m.roughness = 0.8; }
   if (DECAL[n]) { m.polygonOffset = true; m.polygonOffsetFactor = -DECAL[n]; m.polygonOffsetUnits = -DECAL[n] * 2; }
   else if (n === 'Water') { m.roughness = 0.03; m.metalness = 0.2; m.envMapIntensity = 1.6; }
