@@ -781,6 +781,109 @@ for xx in [CX0 + 0.6 + k * (CX1 - CX0 - 1.2) / 12 for k in range(13)]:
 for (x0, x1) in [(-44, -43), (3, 4), (196, 197), (243, 244)]:                                          # corner roof side parapets
     box('Stone_White', x0, x1, 1.0, 55.0, 67.6, 2.2)
 
+
+# ---------------------------------------------------------------- bigger campus (user: building wider + deeper, height kept; bigger football ground)
+# 1) each corner block moves out by DXW and a new flush pier + 3-bay wing fills the gap (same rhythm as the existing wing)
+# 2) the building gets deeper: y in [0, 56] stretches by DK, the back moves back; domes move whole
+# 3) the site is remapped with CMX/CMY (field zone scaled FSX x FSY, everything outside shifted) after the old XM warp
+DXW = float(os.environ.get('ILMA_WIDEN', '37'))
+DK = float(os.environ.get('ILMA_DEEP', '1.5'))
+FSX, FSY = 1 + DXW / 84.0, 1.35
+BD = 56.0 * DK
+def CMY(y):
+    if y < -205: return y - 130 * (FSY - 1)
+    if y < -75: return -75 + (y + 75) * FSY
+    if y <= 0: return y
+    if y < 56: return y * DK
+    return y + 56 * (DK - 1)
+def CMX(x, y):
+    if y < -230:                                   # gate zone: towers and gate block keep their size, gate wings stretch
+        if 72 <= x <= 128: return x
+        if 16 <= x < 72: return -21.0 + (x - 16) * 93.0 / 56.0 if DXW == 37 else 16 - DXW + (x - 16) * (56 + DXW) / 56.0
+        if 128 < x <= 184: return 221.0 - (184 - x) * 93.0 / 56.0 if DXW == 37 else 184 + DXW - (184 - x) * (56 + DXW) / 56.0
+    if x < 16: return x - DXW
+    if x > 184: return x + DXW
+    return 100 + (x - 100) * FSX
+def CM(x, y): return CMX(x, y), CMY(y)
+def _islands(bm, n0):
+    bm.verts.index_update(); bm.verts.ensure_lookup_table(); seen = set(); out = []
+    for v in bm.verts[n0:]:
+        if v.index in seen: continue
+        isl = []; st = [v]; seen.add(v.index)
+        while st:
+            a = st.pop(); isl.append(a)
+            for e in a.link_edges:
+                b = e.other_vert(a)
+                if b.index not in seen and b.index >= n0: seen.add(b.index); st.append(b)
+        out.append(isl)
+    return out
+def _snap(): return ({k: len(g['bm'].verts) for k, g in GROUPS.items()}, len(TUBES), set(bpy.data.objects), len(TEXTS), len(LIGHTS) if 'LIGHTS' in globals() else 0)
+def _apply(snap, f, whole_group, rigid):
+    """f(x, y) -> (x', y'); whole_group(key) -> the group moves as one piece; rigid(xs, ys) -> an island moves as one piece"""
+    vc, tn, objs, txn, ln = snap; gd = {}
+    def mv(xs, ys):
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2; nx, ny = f(cx, cy); return nx - cx, ny - cy
+    for k, g in GROUPS.items():
+        bm = g['bm']; n0 = vc.get(k, 0)
+        if len(bm.verts) <= n0: continue
+        isls = _islands(bm, n0)
+        if whole_group(k):
+            allv = [v for i in isls for v in i]; d = mv([q.co.x for q in allv], [q.co.y for q in allv]); gd[k] = d
+            for q in allv: q.co.x += d[0]; q.co.y += d[1]
+            continue
+        for isl in isls:
+            xs = [q.co.x for q in isl]; ys = [q.co.y for q in isl]
+            if rigid(xs, ys):
+                d = mv(xs, ys)
+                for q in isl: q.co.x += d[0]; q.co.y += d[1]
+            else:
+                for q in isl: q.co.x, q.co.y = f(q.co.x, q.co.y)
+    for i in range(tn, len(TUBES)):
+        coll, name, mat, pts, r = TUBES[i]; xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+        if whole_group((coll, name)) or rigid(xs, ys):
+            d = gd.get((coll, name)) or mv(xs, ys); pts = [(p[0] + d[0], p[1] + d[1], p[2]) for p in pts]
+        else: pts = [(*f(p[0], p[1]), p[2]) for p in pts]
+        TUBES[i] = (coll, name, mat, pts, r)
+    for o in set(bpy.data.objects) - objs:
+        if o.type == 'MESH' and o.data and len(o.data.vertices):
+            M = o.matrix_world; W = [M @ v.co for v in o.data.vertices]; xs = [w.x for w in W]; ys = [w.y for w in W]
+            cn = o.users_collection[0].name if o.users_collection else ''
+            if whole_group((cn, o.name)) or rigid(xs, ys): d = mv(xs, ys); o.location.x += d[0]; o.location.y += d[1]
+            else:
+                Mi = M.inverted()
+                for v, w in zip(o.data.vertices, W): w.x, w.y = f(w.x, w.y); v.co = Mi @ w
+        elif o.type == 'MESH': pass
+        else: o.location.x, o.location.y = f(o.location.x, o.location.y)
+    for i in range(txn, len(TEXTS)):
+        t = list(TEXTS[i]); t[1], t[2] = f(t[1], t[2]); TEXTS[i] = tuple(t)
+    if 'LIGHTS' in globals():
+        for i in range(ln, len(LIGHTS)):
+            L = list(LIGHTS[i]); L[0] = (*f(L[0][0], L[0][1]), L[0][2]); LIGHTS[i] = tuple(L)
+_S_ALL = ({}, 0, set(o for o in bpy.data.objects if o.type != 'MESH'), 0, 0)
+if DXW > 0:
+    _apply(_S_ALL, lambda x, y: ((x - DXW if x < 4 else x + DXW if x > 196 else x), y), lambda k: False, lambda xs, ys: True)
+    CW0, CW1 = CW0 - DXW, CW1 - DXW
+    FLOODS = [((x - DXW if x < 4 else x + DXW if x > 196 else x), y) for (x, y) in FLOODS]
+    _nw = 4.0 - DXW                                # new west segment: flush pier [_nw, _nw + 10] + wing [_nw + 10, 4]
+    pier(_nw, _nw + 10, 60, 6.0, 54.0, False); pier(200 - _nw - 10, 200 - _nw, 60, 6.0, 54.0, False)
+    wing(_nw + 10, 4, max(1, int(round((DXW - 10) / 9.0)))); wing(196, 190 - _nw, max(1, int(round((DXW - 10) / 9.0))))
+    set_group('Main Building', 'Roof Decks, Parapets & HVAC')
+    for (x0, x1) in [(_nw, 4.0), (196.0, 200 - _nw)]:
+        box('Roof_Grey', x0 + 0.2, x1 - 0.2, 6.3, 53.7, 61.6, 0.08)
+        for (y0, y1) in [(5.5, 6.3), (53.7, 54.5)]:
+            box('Stone_White', x0, x1, y0, y1, 61.6, 2.4); box('Gold_Trim', x0, x1, y0 - 0.05, y1 + 0.05, 63.9, 0.15)
+            for xx in [x0 + 0.5 + k * (x1 - x0 - 1) / 8 for k in range(9)]: box('Stone_Cream', xx - 0.45, xx + 0.45, y0 - 0.1, y1 + 0.1, 61.6, 3.2)
+    for (x, y) in [(_nw + 14, 47.6), (_nw + 22, 47.6), (186 - _nw, 47.6), (178 - _nw, 47.6)]: hvac(x, y, 61.7)
+    set_group('Main Building', 'Roof Solar Arrays')
+    for gx in (_nw + 1.6, _nw + 1.6 + 13.8):
+        if gx + 12 > 3.8: continue
+        for (y0, y1) in ((9.0, 25.2), (27.6, 43.8)):
+            solar(gx, gx + 12.0, y0, y1, 61.6); solar(200 - gx - 12.0, 200 - gx, y0, y1, 61.6)
+if DK != 1:
+    _apply(_S_ALL, lambda x, y: (x, (y if y <= 0 else y * DK if y < 56 else y + 56 * (DK - 1))),
+           lambda k: 'DOME' in k[1].upper(), lambda xs, ys: max(ys) - min(ys) < 12)
+    FLOODS = [(x, y + 56 * (DK - 1)) for (x, y) in FLOODS]
+
 # Site warp: x in [-20, 220] unchanged, beyond -48 / 248 shifted 26 ft outward, linear in between.
 SPREAD = 26.0
 def XM(x):
@@ -830,6 +933,23 @@ def _warp_site():
         for i in range(_ln, len(LIGHTS)):
             L = list(LIGHTS[i]); L[0] = (XM(L[0][0]), L[0][1], L[0][2]); LIGHTS[i] = tuple(L)
 _warp_site()
+_WHOLE = ('COURT', 'GATE TOWER', 'GATE DOME', 'GATE LEAF', 'SIGN_MAIN_GATE', 'PALM TREE', 'CAR ', 'LIGHT POLE', 'FOUNTAIN', 'WALL PILLAR')
+_STRETCH = ('FOOTBALL', 'GRANDSTAND', 'WALKWAY', 'GROUND LAWN', 'HEDGES', 'FRONT PLAZA', 'ROADS', 'SIDE & REAR', 'GATE PLAZA', 'GATE WING', 'WALL SECTION')
+def _site_whole(k): n = (k[0] + ' ' + k[1]).upper(); return k[0] == 'Campus Buildings' or any(w in n for w in _WHOLE)
+def _site_rigid(xs, ys): return (max(xs) - min(xs) < 24 and max(ys) - min(ys) < 24)
+def _apply_site2():
+    snap = (_vc, _tn, _objs, _txn, _ln)
+    st = lambda k: any(w in (k[0] + ' ' + k[1]).upper() for w in _STRETCH)
+    vc, tn, objs, txn, ln = snap
+    # build a per-key snapshot where non-stretch groups are skipped in pass A and stretch groups skipped in pass B
+    vcA = {k: (vc.get(k, 0) if st(k) else len(g['bm'].verts)) for k, g in GROUPS.items()}
+    vcB = {k: (len(g['bm'].verts) if st(k) else vc.get(k, 0)) for k, g in GROUPS.items()}
+    tubes = TUBES[tn:]
+    TUBES[tn:] = [t for t in tubes if st((t[0], t[1]))]; nA = len(TUBES)
+    _apply((vcA, tn, set(bpy.data.objects), len(TEXTS), len(LIGHTS) if 'LIGHTS' in globals() else 0), CM, lambda k: False, lambda xs, ys: False)
+    TUBES[nA:] = [t for t in tubes if not st((t[0], t[1]))]
+    _apply((vcB, nA, objs, txn, ln), CM, _site_whole, _site_rigid)
+_apply_site2()
 
 # ---------------------------------------------------------------- materialise grouped meshes (one named object per component group)
 for (coll, name), g in GROUPS.items():
@@ -856,7 +976,7 @@ for (coll, name, mat), lst in TG.items():
     get_coll(coll, name).objects.link(ob)
 
 # ---------------------------------------------------------------- main-building height compression (match reference proportions ~4:1)
-def _in_fp(x0, x1, y0, y1): return x0 > -2 and x1 < 202 and y0 > -9 and y1 < 60
+def _in_fp(x0, x1, y0, y1): return x0 > -2 - DXW and x1 < 202 + DXW and y0 > -9 and y1 < BD + 4
 if ZS < 1:
     bpy.context.view_layer.update()
     SZ = Matrix.Scale(ZS, 4, (0, 0, 1))
@@ -871,7 +991,7 @@ if ZS < 1:
         elif rigid: continue
         else: o.matrix_world = SZ @ o.matrix_world
 for (b_, cx_, y_, cz_, mw_, mh_, mat_, fc_, nm_) in TEXTS:
-    if ZS < 1 and 0 <= cx_ <= 200 and -3 < y_ < 60: cz_ *= ZS
+    if ZS < 1 and 0 <= cx_ <= 200 and -3 < y_ < BD + 4: cz_ *= ZS
     text3d(b_, cx_, y_, cz_, mw_, mh_, mat_, fc_, name=nm_)
 
 # ---------------------------------------------------------------- bow-fronted corner blocks (round front under the side domes)
@@ -911,7 +1031,7 @@ def bow_block(x0, x1, s, D=56.0):
         for v in bm.verts: v.co.y += dy(v.co.x, v.co.y)
         bm.transform(M.inverted()); bm.to_mesh(o.data); bm.free(); o.data.update()
 if BOW > 0:
-    bow_block(CW0, CW1, BOW); bow_block(200 - CW1, 200 - CW0, BOW)
+    bow_block(CW0, CW1, BOW, BD); bow_block(200 - CW1, 200 - CW0, BOW, BD)
 
 # ---------------------------------------------------------------- lights
 def light(kind, loc, energy, color, size=1.0, rot=None, spot=None):
@@ -925,26 +1045,26 @@ def light(kind, loc, energy, color, size=1.0, rot=None, spot=None):
     except Exception: pass
     get_coll('Lighting').objects.link(ob); return ob
 # warm façade uplights
-for x in [6, 22, 34, 44, 58, 64, 80, 92, 100, 108, 120, 136, 142, 156, 166, 178, 194]:
+for x in [6, 22, 34, 44, 58, 64, 80, 92, 100, 108, 120, 136, 142, 156, 166, 178, 194] + [4 - DXW + 12, 4 - DXW + 24, 196 + DXW - 12, 196 + DXW - 24]:
     light('SPOT', (x, -7, 0.6), 1600, (1.0, 0.70, 0.38), 0.5, (math.radians(-72), 0, 0), math.radians(70))
 # dome glow
-light('POINT', (100, 28, 68.0), 450, (1.0, 0.72, 0.4), 3)
-light('POINT', (-20, 21, 72), 380, (1.0, 0.72, 0.4), 2.5)
-light('POINT', (220, 21, 72), 380, (1.0, 0.72, 0.4), 2.5)
+light('POINT', (100, 28 * DK, 68.0), 450, (1.0, 0.72, 0.4), 3)
+light('POINT', (-20 - DXW, 21 * DK, 72), 380, (1.0, 0.72, 0.4), 2.5)
+light('POINT', (220 + DXW, 21 * DK, 72), 380, (1.0, 0.72, 0.4), 2.5)
 # rooftop floodlights
 for (x, y) in FLOODS:
     light('SPOT', (x, y - 1, 80.5), 6000, (1.0, 0.97, 0.9), 0.5, (math.radians(55), 0, 0), math.radians(60))
 # plaza lights
 for (x, y) in [(30, -24), (60, -24), (140, -24), (170, -24), (100, -48), (88, -10), (112, -10), (55, -45), (145, -45)]:
-    light('POINT', (x, y, 12), 700, (1.0, 0.8, 0.55), 1)
+    x, y = CM(x, y); light('POINT', (x, y, 12), 700, (1.0, 0.8, 0.55), 1)
 light('POINT', (100, -30, 3.5), 1500, (0.4, 0.75, 1.0), 1)
 for (loc, e, col, sz) in LIGHTS: light('POINT', loc, e, col, sz)
-for (x, y) in [(16, -75), (184, -75), (16, -205), (184, -205)]:
-    o = light('SPOT', (x, y, 47), 25000, (1, 0.97, 0.92), 1, None, math.radians(70)); d = Vector((100, -140, 0)) - Vector((x, y, 47)); o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+for (x, y) in [CM(16, -75), CM(184, -75), CM(16, -205), CM(184, -205)]:
+    o = light('SPOT', (x, y, 47), 25000, (1, 0.97, 0.92), 1, None, math.radians(70)); d = Vector((100, CMY(-140), 0)) - Vector((x, y, 47)); o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
 
 if ZS < 1:
     for o in get_coll('Lighting').objects:
-        if -2 < o.location.x < 202 and -6 < o.location.y < 60: o.location.z *= ZS
+        if -2 - DXW < o.location.x < 202 + DXW and -6 < o.location.y < BD + 4: o.location.z *= ZS
 # ---------------------------------------------------------------- world: dusk sky
 world = bpy.data.worlds.new('Dusk'); scene.world = world; world.use_nodes = True
 nt = world.node_tree; bg = nt.nodes['Background']
@@ -987,6 +1107,7 @@ if SCHEME == 'FINAL':
     CAMS = [(FIN.get(c[0], 'CAMERA_' + c[0].replace(' ', '_').replace('&', 'AND').upper()), *c[1:]) for c in CAMS]
     CAMS.append(('CAMERA_10_COMPLETE_CAMPUS', (-330, -560, 380), (110, -100, 0), 40, 0))
     LEGACY_F = {'campus': 'CAMERA_02_FRONT_AERIAL'}
+CAMS = [(c[0], (*CM(c[1][0], c[1][1]), c[1][2]), (*CM(c[2][0], c[2][1]), c[2][2]), c[3], c[4] * 1.3) for c in CAMS]
 CAMOBJ = {}
 for (nm, eye, tgt, fov, ortho) in CAMS:
     cd = bpy.data.cameras.new(nm); cd.sensor_fit = 'VERTICAL'; cd.clip_end = 6000
