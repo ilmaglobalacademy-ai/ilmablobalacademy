@@ -5,6 +5,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _src = open(os.path.join(HERE, 'classroom.py')).read()
 exec(_src[:_src.index('# ------------------------------------------------------------- room shell')])
 _i = _src.index('def leafy('); exec(_src[_i:_src.index('\n\n', _i)])
+ogee = ogee_old
+def cyl(m, x, y, z0, z1, r, n=16, name=None):          # bmesh versions: bpy.ops gets very slow with thousands of objects
+    me = bpy.data.meshes.new(name or m); bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=n, radius1=r, radius2=r, depth=max(z1 - z0, 1e-4)); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name or m, me); ob.data.materials.append(M[m]); ob.location = (x, y, (z0 + z1) / 2); return link(ob)
+def sphere(m, x, y, z, r, name=None, sx=1, sy=1, sz=1):
+    me = bpy.data.meshes.new(name or m); bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=8, radius=r)
+    for f in bm.faces: f.smooth = True
+    bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name or m, me); ob.data.materials.append(M[m]); ob.location = (x, y, z); ob.scale = (sx, sy, sz); return link(ob)
 random.seed(21)
 _box = box
 def box(m, x0, x1, y0, y1, z0, h, name=None): return _box(m, x0, x1, y0, y1, z0, z0 + h, name)   # height-based, like build.py
@@ -29,7 +40,9 @@ mat('Sofa_Cream', (0.86, 0.81, 0.72), 0.7); mat('Cushion_Green', (0.03, 0.18, 0.
 mat('Glass_Clear', (0.85, 0.9, 0.92), 0.03, 0, None, 0, 0.12)
 W, D, H = 10.0, 94.0, 11.0
 RIGHT = [(17.5, 45.0, 'B-101'), (48.5, 60.5, 'MASJID'), (64.0, 91.5, 'B-102')]
-PASS_L = 40.0                                         # length of the indoor passage to the masjid
+PASS_L = 90.0                                         # length of the indoor passage to the masjid
+PROOMS = [(34.0, 54.0, 'B-103'), (54.0, 74.0, 'B-104'), (74.0, 94.0, 'B-105')]   # classrooms one after another on the passage (right side)
+PDOOR = (25.0, 29.0)                                  # doors from the passage into B-101 (right) and B-102 (left)
 LEFT = [(29.0, 41.0, 'owner', 25.4), (45.0, 57.0, 'guest', 41.4), (61.0, 73.0, 'teachers', 57.4)]   # (front y0, y1, key, sign-wall start)
 WIN0 = 74.0                                           # garden windows on the left from here to the far end
 GH = 8.2                                              # glass front height; arched sign above
@@ -313,27 +326,40 @@ def masjid_passage(y0, y1):
     for e in (y0, y1 - 1.3): box('Ceiling', W, X1, e, e + 1.3, CH - 0.6, 0.6, tag + '_CEILING_SOFFIT')
     for e in (y0 + 1.3, y1 - 1.4): box('Cove', W, X1, e, e + 0.1, CH - 0.62, 0.06, tag + '_COVE_LIGHT')
     for sgn, yw in ((1, y0), (-1, y1)):                                  # side walls: arched niches with arabesque panels and lanterns
-        box('Wall_White', W, X1, yw - 0.4 if sgn > 0 else yw, yw if sgn > 0 else yw + 0.4, 0, CH, tag + '_SIDE_WALL')
-        box('Marble_Green', W, X1, yw if sgn > 0 else yw - 0.1, yw + 0.1 if sgn > 0 else yw, 0, 0.7, tag + '_SKIRTING')
+        segs = [(W, PROOMS[0][0]), (PROOMS[-1][1], X1)] if sgn > 0 else [(W, X1)]
+        for (a0, a1) in segs:
+            box('Wall_White', a0, a1, yw - 0.4 if sgn > 0 else yw, yw if sgn > 0 else yw + 0.4, 0, CH, tag + '_SIDE_WALL')
+            box('Marble_Green', a0, a1, yw if sgn > 0 else yw - 0.1, yw + 0.1 if sgn > 0 else yw, 0, 0.7, tag + '_SKIRTING')
         k = 0; xc = W + 4.5
         while xc < X1 - 3:
+            busy = (PDOOR[0] - 2.2 < xc < PDOOR[1] + 2.2) or (sgn > 0 and PROOMS[0][0] - 1.8 < xc < PROOMS[-1][1] + 1.8)
+            if busy: xc += 6.0; continue
             pts = ogee(3.2, 1.0, 8.6, 14)
             for pp in (pts, list(reversed(pts))):
                 quad('Arabesque', [(xc + u, yw + sgn * 0.03, v) for (u, v) in pp], [((u + 1.6) / 3.2, (v - 1.0) / 7.6) for (u, v) in pp], tag + '_NICHE_ARABESQUE')
             tube('Gold_Glow', [(xc + u, yw + sgn * 0.06, v) for (u, v) in pts[2:] + pts[:2]], 0.05, tag + '_NICHE_GOLD_GLOW')
             lx = xc + 3.0
-            if lx < X1 - 3:
+            if lx < X1 - 3 and not (PDOOR[0] - 0.6 < lx < PDOOR[1] + 0.6) and not (sgn > 0 and PROOMS[0][0] - 0.6 < lx < PROOMS[-1][1] + 0.6):
                 box('Gold', lx - 0.35, lx + 0.35, yw + sgn * 0.05, yw + sgn * 0.55, 6.6, 0.15, tag + '_LANTERN_BRACKET')
                 box('Lantern_Glow', lx - 0.28, lx + 0.28, yw + sgn * 0.12, yw + sgn * 0.5, 6.75, 1.3, tag + '_WALL_LANTERN')
                 box('Gold', lx - 0.35, lx + 0.35, yw + sgn * 0.05, yw + sgn * 0.55, 8.05, 0.15, tag + '_LANTERN_CAP')
             xc += 6.0; k += 1
     # pointed arches across the passage every 12 ft (frames you walk under)
-    xa = W + 12.0
-    while xa < X1 - 4:
+    for xa in [W + 12.0] + [a for (a, b, c) in PROOMS] + [PROOMS[-1][1]]:
         for sy in (-1, 1): box('Wall_White', xa - 0.5, xa + 0.5, (y0 if sy < 0 else y1 - 1.0), (y0 + 1.0 if sy < 0 else y1), 0, CH)
         box('Gold_Glow', xa - 0.5, xa + 0.5, y0 + 1.0, y1 - 1.0, CH - 1.06, 0.06, tag + '_ARCH_HEAD_GLOW')
         box('Wall_White', xa - 0.5, xa + 0.5, y0, y1, CH - 1.0, 1.0, tag + '_ARCH_HEAD')
-        xa += 12.0
+    # doors from the passage into the big classrooms: B-101 on the right, B-102 on the left
+    for sgn, yw, code in ((1, y0, 'B-101'), (-1, y1, 'B-102')):
+        d0, d1 = PDOOR; yi = yw + sgn * 0.02; yo = yw + sgn * 0.14
+        box('Gold', d0 - 0.25, d1 + 0.25, min(yi, yo), max(yi, yo), 0, 8.0, tag + '_SIDE_DOOR_FRAME_' + code)
+        box('Wood_Dark', d0, d1, min(yi, yo) + (0.04 if sgn > 0 else -0.04), max(yi, yo) + (0.04 if sgn > 0 else -0.04), 0, 7.6, tag + '_SIDE_DOOR_' + code)
+        for (a0, a1) in ((d0 + 0.35, (d0 + d1) / 2 - 0.2), ((d0 + d1) / 2 + 0.2, d1 - 0.35)):
+            yface('Glass_Green', a0, a1, 3.0, 6.8, yw + sgn * 0.2, sgn, tag + '_SIDE_DOOR_GLASS')
+        box('Gold', (d0 + d1) / 2 - 0.03, (d0 + d1) / 2 + 0.03, min(yi, yo), max(yi, yo) + sgn * 0.06, 0, 7.6, tag + '_SIDE_DOOR_STILE')
+        for dx in (-0.4, 0.4): tube('Gold', [((d0 + d1) / 2 + dx, yw + sgn * 0.35, 3.0), ((d0 + d1) / 2 + dx, yw + sgn * 0.35, 4.8)], 0.05, tag + '_SIDE_DOOR_HANDLE')
+        yface('Plaque_' + code, d1 + 0.6, d1 + 2.2, 3.6, 7.0, yw + sgn * 0.05, sgn, tag + '_SIDE_DOOR_PLAQUE_' + code)
+        box('Gold_Glow', d0 - 0.25, d1 + 0.25, min(yi, yo), max(yi, yo) + sgn * 0.04, 8.0, 0.08, tag + '_SIDE_DOOR_GLOW')
     for xp in (W + 6.0, X1 - 4.0):
         for sy in (-1, 1): plant_pot(xp, yc + sy * 4.6, 0.7, tag + '_PLANT')
     # masjid door at the far end: gold lattice double door in a green ogee arch, sign above
@@ -360,6 +386,15 @@ def plaque(sy0, sy1, code):                               # vertical ILMA / room
 for (y0, y1, code) in RIGHT:
     masjid_passage(y0, y1) if code == 'MASJID' else class_room(y0, y1, code)
     plaque(y0 - 3.0, y0, code)
+PY0 = [r for r in RIGHT if r[2] == 'MASJID'][0][0]
+for (a0, a1, code) in PROOMS:
+    before = set(bpy.data.objects)
+    class_room(0.0, a1 - a0, code)
+    piv = bpy.data.objects.new('CLASSROOM_' + code.replace('-', '_') + '_ON_PASSAGE', None)
+    piv.location = (a0, PY0 + W, 0); piv.rotation_euler = (0, 0, math.radians(-90)); link(piv)
+    for ob in set(bpy.data.objects) - before:
+        if ob.parent is None and ob is not piv: ob.parent = piv
+    for xp in (a0 + 1.3, a1 - 1.3): plant_pot(xp, PY0 + 1.0, 0.55, 'PASSAGE_ROOM_PLANT')
 for (yy, s_) in [(60.9, 1), (76.4, 1)]: box('Black_Frame', W - 0.35, W - 0.1, yy - 0.95, yy - 0.75, 7.6, 0.9, 'WALL_SCONCE') if False else None
 
 
@@ -507,11 +542,13 @@ for (y0, y1, k) in RIGHT:
         for yy in ([(y0 + y1) / 2 - 6.9, (y0 + y1) / 2 + 6.9] if y1 - y0 > 20 else [(y0 + y1) / 2]):
             light('AREA', (W + 11, yy, 9.6), 700, (1.0, 0.9, 0.75), 8); light('AREA', (W + 19, yy, 9.0), 200, (1.0, 0.9, 0.75), 4)
     else: light('AREA', (W + 3.5, (y0 + y1) / 2, 7.9), 260, (1.0, 0.88, 0.7), 4)
+for (a0, a1, code) in PROOMS:
+    light('AREA', ((a0 + a1) / 2, PY0 - 11, 9.6), 700, (1.0, 0.9, 0.75), 8); light('AREA', ((a0 + a1) / 2, PY0 - 19, 9.0), 200, (1.0, 0.9, 0.75), 4)
 w = bpy.data.worlds.new('World'); scene.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.95, 0.85, 0.7, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.5
 
 CUR[0] = '10_CAMERAS'
-camdefs = {'passage': ((-6.0, 54.5, 5.4), (50, 54.5, 5.0), 74), 'merged': ((-6.0, 20.0, 5.6), (30, 32, 4.0), 74), 'entrance': ((0, -4.0, 5.2), (0, 90, 6.0), 80), 'rightside': ((-6.0, 14.5, 5.6), (9.5, 60, 5.6), 72), 'leftside': ((6.0, 23.0, 5.6), (-9.5, 66, 5.6), 72), 'guest': ((4.0, 51.0, 5.2), (-24, 51.0, 4.2), 66), 'class101': ((-4.0, 51.75, 5.0), (34, 51.75, 5.4), 62), 'corridor': ((4.5, 20, 5.4), (-4, 56, 4.0), 74), 'lounge': ((5.5, 36, 5.6), (-9, 12, 3.5), 74),
+camdefs = {'passage': ((-6.0, 54.5, 5.4), (50, 54.5, 5.0), 74), 'passage2': ((30.0, 57.5, 5.4), (70, 47, 4.0), 74), 'room103': ((44, 50.5, 5.2), (44, 30, 4.0), 70), 'merged': ((-6.0, 20.0, 5.6), (30, 32, 4.0), 74), 'entrance': ((0, -4.0, 5.2), (0, 90, 6.0), 80), 'rightside': ((-6.0, 14.5, 5.6), (9.5, 60, 5.6), 72), 'leftside': ((6.0, 23.0, 5.6), (-9.5, 66, 5.6), 72), 'guest': ((4.0, 51.0, 5.2), (-24, 51.0, 4.2), 66), 'class101': ((-4.0, 51.75, 5.0), (34, 51.75, 5.4), 62), 'corridor': ((4.5, 20, 5.4), (-4, 56, 4.0), 74), 'lounge': ((5.5, 36, 5.6), (-9, 12, 3.5), 74),
            'doorview': ((0, -9, 4.8), (0, 30, 4.8), 40), 'founder': ((-4.5, 11, 5.4), (10, 22, 4.6), 70), 'stairs': ((3.5, 1.0, 5.6), (-9, 12, 7.0), 74), 'lift': ((-3, 4, 5.4), (10, 10.2, 5.0), 64)}
 camobs = {}
 for nm, (e, t, f) in camdefs.items():
