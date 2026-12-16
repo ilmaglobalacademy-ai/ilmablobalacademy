@@ -32,6 +32,7 @@
     if (scroll !== false) scrollTo({ top: 0, behavior: "instant" });
     if (s === "ov") load();
     if (s === "con") renderContent();
+    if (s === "set") renderSettings();
     history.replaceState(null, "", s === "ov" ? location.pathname : "#" + s);
   };
   document.addEventListener("click", (e) => {
@@ -52,6 +53,7 @@
   });
   $("#apOut").addEventListener("click", () => $("#outBtn").click());
   $("#apCsv").addEventListener("click", () => $("#csvBtn").click());
+  $("#apRef").addEventListener("click", () => { $("#refBtn").click(); load(); loadLive(); renderSettings(); });
   $("#apMetric").addEventListener("change", (e) => { st.metric = e.target.value; renderChart(); });
   addEventListener("resize", () => { clearTimeout(st.rz); st.rz = setTimeout(renderChart, 150); });
   $("#apRange").addEventListener("change", (e) => { st.range = e.target.value; load(); });
@@ -68,7 +70,7 @@
     loadLive();
     st.ltimer = setInterval(() => { if (!document.hidden && !$("#sec-ov").hidden) loadLive(); }, 10000);
     st.timer = setInterval(() => { if (!document.hidden && !$("#sec-ov").hidden) load(true); }, 60000);
-    call("admin/me").then((j) => { $("#apUser").textContent = j.user || "admin"; }).catch(() => {});
+    call("admin/me").then((j) => { const u = j.user || "admin"; $("#apUser").textContent = u; $("#apAv").textContent = u.trim()[0].toUpperCase(); }).catch(() => {});
     const X = window.ILMAX; if (X) $("#apDay").textContent = `Day ${X.day} of ${X.total}`;
   };
   new MutationObserver(start).observe(dash, { attributes: true, attributeFilter: ["hidden"] });
@@ -170,6 +172,28 @@
     const a = st.a, list = [...a.pages].sort((x, y) => y.visitors - x.visitors || y.views - x.views).slice(0, 5);
     $("#apPages").innerHTML = list.length ? list.map((p) => { const m = PAGES[p.p]; return `<div class="ap-tr"><span class="pg">${m ? `<img src="assets/img/${m[1]}" alt="" loading="lazy">` : `<em>${I("receipt")}</em>`}<span><b>${esc(p.p)}</b>${m ? `<small>${innerWidth < 900 ? "(" + esc(m[0]) + ")" : esc(m[0])}</small>` : ""}</span></span><span>${N(p.visitors)}</span><span>${N(p.views)}</span><span>${dur(p.avg)}</span></div>`; }).join("")
       : '<p class="ap-empty">No page views yet.</p>';
+  }
+
+  function renderSettings() {
+    const X = window.ILMAX, C = window.ILMA || {};
+    if (X) {
+      const d = Math.max(0, Math.min(X.day, X.total));
+      $("#stDayN").textContent = d; $("#stTot").textContent = X.total;
+      $("#stRing").style.setProperty("--p", ((100 * d) / X.total).toFixed(2));
+      $("#apDay").textContent = `Day ${d} of ${X.total}`;
+      $("#stStart").textContent = new Date(X.startUTC + 330 * 60000).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+      $("#stLeft").textContent = N(Math.max(0, X.total - d));
+    }
+    const fmt = (n) => n >= 1e7 ? "₹" + +(n / 1e7).toFixed(2) + " Cr" : n >= 1e5 ? "₹" + +(n / 1e5).toFixed(2) + " L" : "₹" + N(n);
+    const showMoney = (raised, goal) => { const pc = goal ? (100 * raised) / goal : 0; $("#stRaised").textContent = fmt(raised); $("#stGoal").textContent = fmt(goal); $("#stBar").style.width = Math.max(1, Math.min(100, pc)).toFixed(2) + "%"; $("#stPct").textContent = (pc < 1 ? pc.toFixed(2) : pc.toFixed(1)) + "% of goal"; };
+    showMoney(C.raised || 0, C.goal || 0);
+    call("public").then((j) => showMoney(j.raised || C.raised || 0, j.goal || C.goal || 0)).catch(() => {});
+    const SOC = [["youtube", "YouTube", "#ff0033", '<path d="M10 9l5 3-5 3z" fill="#fff"/>'], ["instagram", "Instagram", "#d62976", '<rect x="7" y="7" width="10" height="10" rx="3.2" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="2.4" fill="none" stroke="#fff" stroke-width="1.7"/>'], ["facebook", "Facebook", "#1877f2", '<path d="M13 18v-5h1.7l.3-2h-2v-1.2c0-.6.2-.9 1-.9h1V7.1A13 13 0 0 0 13.5 7C12 7 11 7.9 11 9.6V11H9.5v2H11v5z" fill="#fff"/>'], ["whatsapp", "WhatsApp", "#25d366", '<path d="M9.3 8.3c.3-.3.7-.3.9.1l.7 1.4c.1.3 0 .5-.2.7l-.4.4c.5 1 1.3 1.8 2.3 2.3l.4-.4c.2-.2.4-.2.7-.1l1.4.7c.3.2.4.6.1.9-.8.9-1.9 1-3.4.2a7 7 0 0 1-2.7-2.7c-.8-1.5-.7-2.6.2-3.5z" fill="#fff"/>'], ["email", "Email", "#c58a26", '<rect x="6.5" y="8" width="11" height="8" rx="1.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="m7 8.8 5 3.7 5-3.7" fill="none" stroke="#fff" stroke-width="1.6"/>']];
+    $("#stSoc").innerHTML = SOC.map(([k, n, col, path]) => { const v = C[k] || ""; const url = !v ? "" : k === "email" ? "mailto:" + v : k === "whatsapp" ? "https://wa.me/" + v.replace(/\D/g, "") : v;
+      const shown = !v ? "Not added yet · add it in config.js" : k === "email" ? v : v.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+      const ic = `<span class="st-ic so" style="background:${col}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></span>`;
+      return url ? `<a class="st-row" href="${esc(url)}" target="_blank" rel="noopener">${ic}<span class="st-t"><b>${n}</b><small>${esc(shown)}</small></span><span class="st-ok">Linked</span></a>`
+        : `<div class="st-row off">${ic}<span class="st-t"><b>${n}</b><small>${shown}</small></span><span class="st-ok no">Missing</span></div>`; }).join("");
   }
 
   function renderContent() {

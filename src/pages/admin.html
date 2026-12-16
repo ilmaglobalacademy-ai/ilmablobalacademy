@@ -3,7 +3,7 @@ title: Admin · ILMA Global Academy
 desc: Private admin dashboard for ILMA Global Academy donations.
 search: Private admin dashboard for a school fundraising site. Password login, donation KPIs, a filterable table of submitted gifts with verify, reject and delete actions, a form to add offline gifts, CSV export and a live leaderboard. Royal navy and gold design.
 robots: noindex
-scripts: assets/admin.js?v=20261216g assets/admin-ov.js?v=20261216e
+scripts: assets/admin.js?v=20261216g assets/admin-ov.js?v=20261216f
 -->
 <section class="adm">
   <div class="wrap">
@@ -157,16 +157,53 @@ scripts: assets/admin.js?v=20261216g assets/admin-ov.js?v=20261216e
           </div></div>
       </section>
 
-      <section class="ap-sec" id="sec-set" hidden aria-label="Settings">
-        <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-gear"/></svg>Account</h3></div>
-          <div class="ap-rows">
-            <div><span>Signed in as</span><b id="apUser">admin</b></div>
-            <div><span>Session</span><b>Ends after 12 hours or on log out</b></div>
-            <div><span>Challenge</span><b id="apDay">Day 0 of 365</b></div>
+      <section class="ap-sec dm stx" id="sec-set" hidden aria-label="Settings">
+        <div class="dm-hero st-hero">
+          <nav class="dm-crumb" aria-label="Breadcrumb"><button type="button" data-s="ov">Admin</button><svg class="i"><use href="#i-chev"/></svg><span>Settings</span></nav>
+          <h1>Settings</h1>
+          <p>Your account, the 365-day challenge and website tools.</p>
+        </div>
+        <div class="st-prof">
+          <span class="st-av" id="apAv">A</span>
+          <div class="st-pt"><b id="apUser">admin</b><span class="st-role"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="currentColor"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#1a1405" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Administrator</span><small><i class="vz-dot"></i>Signed in · session ends after 12 hours</small></div>
+        </div>
+        <div class="st-chal">
+          <div class="st-ring" id="stRing" style="--p:0"><div><b id="stDayN">0</b><span>of <em id="stTot">365</em></span></div></div>
+          <div class="st-cd">
+            <span class="st-k">365-Day Challenge</span>
+            <b id="apDay">Day 0 of 365</b>
+            <div class="st-meta"><span><small>Started</small><b id="stStart">—</b></span><span><small>Days left</small><b id="stLeft">—</b></span></div>
           </div>
-          <div class="ap-btns"><a class="btn btn-ghost btn-sm" href="analytics.html">Full analytics</a><button class="btn btn-ghost btn-sm" type="button" id="apCsv">Export donations CSV</button><button class="btn btn-gold btn-sm" type="button" id="apOut">Log out</button></div></div>
-        <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-lock"/></svg>Privacy</h3></div>
-          <p class="ap-note" style="margin:0">IP addresses are stored masked. Your own visits are not counted while you are logged in. The admin password is kept only as a secure hash on the server.</p></div>
+          <div class="st-goal">
+            <div class="st-gh"><span>Raised so far</span><b id="stRaised">—</b></div>
+            <i class="vzb"><i id="stBar" style="width:0"></i></i>
+            <div class="st-gh sm"><span id="stPct">0% of goal</span><span>Goal <b id="stGoal">—</b></span></div>
+          </div>
+        </div>
+        <h2 class="st-g">Website</h2>
+        <div class="st-list">
+          <a class="st-row" href="index.html" target="_blank" rel="noopener"><span class="st-ic"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span class="st-t"><b>Open website</b><small>academy.ilmah.in · opens in a new tab</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="st-row" href="analytics.html"><span class="st-ic"><svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="st-t"><b>Full analytics</b><small>Every page, country and visitor in detail</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="st-row" href="donors.html" target="_blank" rel="noopener"><span class="st-ic"><svg class="i"><use href="#i-trophy"/></svg></span><span class="st-t"><b>Donor Wall</b><small>What supporters see after you verify a gift</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="st-row" href="journey.html" target="_blank" rel="noopener"><span class="st-ic"><svg class="i"><use href="#i-play"/></svg></span><span class="st-t"><b>365-Day Journey</b><small>Daily videos and the live calendar</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="st-row" href="donate.html" target="_blank" rel="noopener"><span class="st-ic"><svg class="i"><use href="#i-heart"/></svg></span><span class="st-t"><b>Donate page</b><small>Check the UPI ID and payment steps</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        </div>
+        <h2 class="st-g">Data</h2>
+        <div class="st-list">
+          <button class="st-row" type="button" id="apCsv"><span class="st-ic"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="st-t"><b>Export donations</b><small>Download every gift as a CSV file</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="st-row" type="button" id="apRef"><span class="st-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="st-t"><b>Refresh all data</b><small>Reload donations and visitor numbers</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <h2 class="st-g">Social links</h2>
+        <div class="st-list" id="stSoc"></div>
+        <h2 class="st-g">Security &amp; privacy</h2>
+        <div class="st-list">
+          <div class="st-row" ><span class="st-ic"><svg class="i"><use href="#i-lock"/></svg></span><span class="st-t"><b>Password</b><small>Kept only as a secure hash on the server</small></span><span class="st-ok">Protected</span></div>
+          <div class="st-row" ><span class="st-ic"><svg class="i"><use href="#i-shield"/></svg></span><span class="st-t"><b>Visitor IP addresses</b><small>Stored masked; the full address is never saved</small></span><span class="st-ok">Masked</span></div>
+          <div class="st-row" ><span class="st-ic"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.6C3.7 8.4 2 12 2 12s3.6 6 10 6c1.6 0 3-.4 4.2-.9M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="st-t"><b>Your own visits</b><small>Not counted while you are logged in here</small></span><span class="st-ok">Excluded</span></div>
+          <div class="st-row" ><span class="st-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="st-t"><b>Session</b><small>Ends after 12 hours or when you log out</small></span><span class="st-ok">12 h</span></div>
+        </div>
+        <button type="button" class="st-out" id="apOut"><svg viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M9 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Log Out</button>
+        <p class="st-ver">ILMA Global Academy · Admin panel</p>
       </section>
     </div>
 
