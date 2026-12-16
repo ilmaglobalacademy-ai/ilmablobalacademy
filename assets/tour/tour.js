@@ -96,32 +96,59 @@ function ptex(name, srgb) {
   const t = texL.load('assets/tour/tex/' + name + (TEX_JPG.has(name) ? '.jpg' : '.webp')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (texCache[name] = t);
 }
-// world-space (top-down) UVs, so the ground textures tile at their real size whatever the model's own UVs are
-function worldUV(m, scale) {
+// world-space (top-down) UVs, so the ground textures tile at their real size whatever the model's own UVs are.
+// Phase 3: opt.blend hides the tiling (a second, rotated, larger sample mixed in by a noise mask), opt.macro adds
+// large soft light/dark variation, opt.dry adds dry/worn patches, opt.wear fades a paint layer (road lines).
+const NOISE_GLSL = `
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { return 0.55 * vnoise(p) + 0.3 * vnoise(p * 2.03 + 11.7) + 0.15 * vnoise(p * 4.1 + 3.1); }`;
+function worldUV(m, scale, opt = {}) {
+  const blend = opt.blend ? 1 : 0, macro = opt.macro ?? 0, dry = opt.dry ?? 0, wear = opt.wear ?? 0;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uWS = { value: scale };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uWS; vec2 wuv;')
+    let fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uWS; vec2 wuv;' + NOISE_GLSL)
       .replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\n#define vMapUv wuv\n#define vNormalMapUv wuv\n#define vRoughnessMapUv wuv')
       .replace('void main() {', 'void main() {\n  vec3 an = abs(vWN); wuv = (an.y > 0.6 ? vWP.xz : (an.x > an.z ? vWP.zy : vWP.xy)) * uWS;');
+    if (blend || macro || dry || wear) fs = fs.replace('#include <map_fragment>', `
+#ifdef USE_MAP
+  vec4 sampledDiffuseColor = texture2D(map, wuv);
+  vec2 gp = vWP.xz;
+  if (${blend}.0 > 0.5) {
+    vec4 s2 = texture2D(map, mat2(0.80, -0.60, 0.60, 0.80) * wuv * 0.43 + vec2(0.37, 0.11));
+    sampledDiffuseColor = mix(sampledDiffuseColor, s2, smoothstep(0.38, 0.62, fbm(gp * 0.018)));
+  }
+  sampledDiffuseColor.rgb *= 1.0 + ${macro.toFixed(3)} * (fbm(gp * 0.035 + 5.3) - 0.5) * 2.0;
+  float dryM = ${dry.toFixed(3)} * smoothstep(0.62, 0.86, fbm(gp * 0.022 + 17.0));
+  float l = dot(sampledDiffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+  sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, vec3(0.72, 0.60, 0.40) * (l * 1.6 + 0.1), dryM);
+  diffuseColor *= sampledDiffuseColor;
+  if (${wear.toFixed(3)} > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.16, 0.17), ${wear.toFixed(3)} * smoothstep(0.45, 0.8, fbm(gp * 0.6)));
+#endif`);
+    sh.fragmentShader = fs;
   };
-  m.customProgramCacheKey = () => 'wuv' + scale;
+  m.customProgramCacheKey = () => 'wuv' + scale + '_' + blend + macro + dry + wear;
 }
 function pbr(m, kind, opt = {}) {
   m.map = ptex(kind + '_diff', true); m.normalMap = ptex(kind + '_nor'); m.roughnessMap = ptex(kind + '_rough');
   if (opt.tint) m.color.set(opt.tint); else m.color.set(0xffffff);
   m.normalScale.set(opt.ns ?? 1, opt.ns ?? 1); m.roughness = opt.rough ?? 1; m.metalness = 0;
-  worldUV(m, opt.scale ?? 0.12); m.needsUpdate = true;
+  worldUV(m, opt.scale ?? 0.12, opt); m.needsUpdate = true;
 }
 // ground layers that sit a few centimetres above each other (draw order by depth offset, no flicker)
 const DECAL = { Field_A: 2, Field_B: 2, Line_White: 4, Paving: 1, Paving_Light: 2, Medallion: 3, Gold_Trim: 0, Court_Blue: 2, Court_Blue2: 3, Court_Green: 2, Court_Orange: 3, Road_Yellow: 3 };
 function upgradeMaterial(m, place) {
   const n = (m.name || '').replace(/\.\d+$/, '');
-  if (n === 'Lawn' || n === 'Shrub_Ground') pbr(m, 'grass', { tint: 0x8fd16a, scale: 0.09, ns: 0.8 });
-  else if (n === 'Field_A') pbr(m, 'grass', { tint: 0x86d45e, scale: 0.12, ns: 0.5 });
-  else if (n === 'Field_B') pbr(m, 'grass', { tint: 0x6cbc4a, scale: 0.12, ns: 0.5 });
-  else if (n === 'Paving' || n === 'Paving_Light') pbr(m, 'paving', { tint: n === 'Paving' ? 0xfff6ea : 0xffffff, scale: 0.06, ns: 0.9, rough: 0.9 });
+  if (n === 'Lawn' || n === 'Shrub_Ground') pbr(m, 'grass', { tint: 0x8fd16a, scale: 0.09, ns: 0.8, blend: true, macro: 0.16, dry: 0.45 });
+  else if (n === 'Field_A') pbr(m, 'grass', { tint: 0x86d45e, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
+  else if (n === 'Field_B') pbr(m, 'grass', { tint: 0x6cbc4a, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
+  else if (n === 'Paving' || n === 'Paving_Light') pbr(m, 'tiles', { tint: n === 'Paving' ? 0xeedcc2 : 0xfbf1e2, scale: 0.075, ns: 0.8, rough: 0.85, macro: 0.08 });
+  else if (n === 'Asphalt' && place === 'campus') pbr(m, 'asphalt', { tint: 0x8c8c90, scale: 0.1, ns: 0.9, rough: 0.95, macro: 0.14 });
+  else if (n === 'Road_Yellow') pbr(m, 'acrylic', { tint: 0xf2c234, scale: 0.12, ns: 0.3, rough: 0.7, wear: 0.55 });
+  else if (/^Court_/.test(n)) pbr(m, 'acrylic', { tint: m.color.getHex(), scale: 0.15, ns: 0.25, rough: 0.62, macro: 0.05 });
   else if (n === 'Marble_Light' || n === 'Marble_White' || n === 'Floor') {
     m.roughness = 0.2; m.metalness = 0; m.envMapIntensity = PLACES[place].envI * 1.1;
   }
@@ -209,20 +236,20 @@ const PLACES = {
     portals: [{ at: [0, 1.6], r: 3.2, to: 'lobby', text: 'Back to the Wing B corridor', back: true }],
   },
   mosque: {
-    url: 'assets/tour/mosque.glb?v=20261216m', eye: 5.4, fog: null, exposure: 0.7, envI: 0.5,
-    start: { p: [0, 4], yaw: 0 },
-    bounds: [-71.2, 71.2, 0.8, 93.6],
+    url: 'assets/tour/mosque.glb?v=20261216h', eye: 5.4, fog: null, exposure: 0.7, envI: 0.5,
+    start: { p: [0, 5], yaw: 0 },
+    bounds: [-107.2, 107.2, 0.8, 141.6],
     boxes: [
-      ...[-39.6, 39.6].flatMap((x) => [9.6, 86.4].map((y) => [x - 3.6, x + 3.6, y - 3.6, y + 3.6])),   // piers
-      [-53.8, -47, 94.4, 96.5], [47, 53.8, 94.4, 96.5],                                             // Qur'an shelves
-      [19.7, 22.6, 79.6, 87.8],                                                                      // minbar
+      ...[-59.4, 59.4].flatMap((x) => [14.4, 129.6].map((y) => [x - 5.3, x + 5.3, y - 5.3, y + 5.3])),  // piers
+      [-79, -72.2, 142.2, 144.6], [72.2, 79, 142.2, 144.6],                                          // Qur'an shelves
+      [30.3, 33.2, 121.6, 129.8],                                                                    // minbar
     ],
-    circles: [[-31.7, 92.2, 0.8], [31.7, 92.2, 0.8], [-62.4, 92.2, 0.8], [62.4, 92.2, 0.8]],
+    circles: [[-47.5, 138.2, 0.8], [47.5, 138.2, 0.8], [-93.6, 138.2, 0.8], [93.6, 138.2, 0.8]],
     labels: [],
     portals: [
-      { at: [0, 2], r: 4.6, to: 'campus', text: 'Go back out to the campus', back: true, door: { c: [0, 0.0], w: 12, h: 17.2, n: [0, 1], kind: 'swing' } },
-      { at: [-24, 2], r: 4.6, to: 'lobby', text: 'Go to Academic Wing – B', door: { c: [-24, 0.0], w: 12, h: 17.2, n: [0, 1], kind: 'swing' } },
-      { at: [24, 2], r: 4.6, to: 'classroom', text: 'Go to a smart classroom', door: { c: [24, 0.0], w: 12, h: 17.2, n: [0, 1], kind: 'swing' } },
+      { at: [0, 2.5], r: 6, to: 'campus', text: 'Go back out to the campus', back: true, door: { c: [0, 0.0], w: 18, h: 25.8, n: [0, 1], kind: 'swing' } },
+      { at: [-36, 2.5], r: 6, to: 'lobby', text: 'Go to Wing B classrooms (indoor passage)', door: { c: [-36, 0.0], w: 18, h: 25.8, n: [0, 1], kind: 'swing' } },
+      { at: [36, 2.5], r: 6, to: 'classroom', text: 'Go to a smart classroom', door: { c: [36, 0.0], w: 18, h: 25.8, n: [0, 1], kind: 'swing' } },
     ],
   },
   teachers: {
@@ -257,41 +284,41 @@ const PLACES = {
     ],
   },
   lobby: {
-    url: 'assets/tour/lobby.glb?v=20261214b', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    url: 'assets/tour/lobby.glb?v=20261216L', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3], yaw: 0 },
-    bounds: [-9.4, 9.4, 0.6, 93.4],
+    bounds: [-9.4, 49.4, 0.6, 93.4],                                              // corridor + the indoor passage to the masjid
     boxes: [
+      [9.4, 51, 0, 48.9], [9.4, 51, 60.1, 95],                                      // right side: rooms (only the passage is open)
+      [21.5, 22.5, 48, 49.6], [21.5, 22.5, 59.4, 61], [33.5, 34.5, 48, 49.6], [33.5, 34.5, 59.4, 61],   // passage arch piers
       [-10, -6.4, 76, 82.2], [-10, -6.4, 84, 90.2],                                // lounge sofas by the garden windows
       [8.2, 10, 1.5, 6.3], [9.1, 10, 7, 13.4],                                     // lit planter, lift
       [-10, -6.2, 2.3, 17.5], [-6.3, -4.75, 15.2, 16.7],                           // staircase, directory pillar
     ],
     circles: [[-5, 79.1, 1.15], [-5, 87.1, 1.15], [-8.1, 75.2, 0.5], [-8.1, 83.2, 0.5],
       [-5.3, 2.0, 0.9], [6.8, 1.9, 0.9], [-8.2, 91.8, 0.8], [8.2, 91.8, 0.8], [-8.6, 91.6, 0.8], [-8.6, 17.6, 0.5],
-      [-9.0, 42.9, 0.6], [-9.0, 58.9, 0.6], [-9.0, 74.9, 0.6], [9.0, 16, 0.6], [9.0, 31.5, 0.6], [9.0, 47, 0.6], [9.0, 62.5, 0.6], [9.0, 78, 0.6]],
-    labels: [['Founder', -6.5, 35], ['Guest', -6.5, 51], ['Teachers', -6.5, 67], ['B-101', 6.5, 23.5], ['B-102', 6.5, 39], ['B-103', 6.5, 54.5], ['B-104', 6.5, 70], ['B-105', 6.5, 85.5]],
+      [-9.0, 42.9, 0.6], [-9.0, 58.9, 0.6], [-9.0, 74.9, 0.6], [9.0, 16, 0.6], [9.0, 47, 0.6], [9.0, 62.5, 0.6], [16, 49.9, 0.7], [16, 59.1, 0.7], [46, 49.9, 0.7], [46, 59.1, 0.7]],
+    labels: [['Founder', -6.5, 35], ['Guest', -6.5, 51], ['Teachers', -6.5, 67], ['B-101', 6.5, 31.25], ['Masjid', 6.5, 54.5], ['B-102', 6.5, 77.75]],
     portals: [
       { at: [0, 1.6], r: 3.0, to: 'campus', text: 'Go back out to the campus', back: true },
       { at: [-8.4, 35], r: 3.0, to: 'owner', text: "Enter the Founder & Chairman's Office", door: { c: [-9.38, 35], w: 4.6, h: 7.6, n: [1, 0], kind: 'slide' } },
       { at: [-8.4, 67], r: 3.0, to: 'teachers', text: "Enter the Teachers' Office", door: { c: [-9.38, 67], w: 4.6, h: 7.6, n: [1, 0], kind: 'slide' } },
-      { at: [8.4, 23.5], r: 3.0, to: 'classroom', text: 'Enter Classroom B-101', door: { c: [9.38, 23.5], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
-      { at: [8.4, 39], r: 3.0, to: 'classroom', text: 'Enter Classroom B-102', door: { c: [9.38, 39], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
-      { at: [8.4, 54.5], r: 3.0, to: 'classroom', text: 'Enter Classroom B-103', door: { c: [9.38, 54.5], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
-      { at: [8.4, 70], r: 3.0, to: 'classroom', text: 'Enter Classroom B-104', door: { c: [9.38, 70], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
-      { at: [8.4, 85.5], r: 3.0, to: 'classroom', text: 'Enter Classroom B-105', door: { c: [9.38, 85.5], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [8.4, 31.25], r: 3.0, to: 'classroom', text: 'Enter Classroom B-101', door: { c: [9.38, 31.25], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [8.4, 77.75], r: 3.0, to: 'classroom', text: 'Enter Classroom B-102', door: { c: [9.38, 77.75], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
+      { at: [47.4, 54.5], r: 3.4, to: 'mosque', text: 'Enter the Masjid (indoor passage)', door: { c: [49.88, 54.5], w: 7, h: 8.8, n: [-1, 0], kind: 'swing' } },
     ],
   },
 };
 // where you arrive when you come back to a place through a door
 const ARRIVE = {
   campus: { lobby: { p: [-20, -17], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI } },
-  mosque: { lobby: { p: [-24, 5.5], yaw: 0 }, classroom: { p: [24, 5.5], yaw: 0 } },
-  lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 23.5], yaw: Math.PI / 2 }, mosque: { p: [0, 3], yaw: 0 } },
+  mosque: { lobby: { p: [-36, 7], yaw: 0 }, classroom: { p: [36, 7], yaw: 0 } },
+  lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 31.25], yaw: Math.PI / 2 }, mosque: { p: [44, 54.5], yaw: Math.PI / 2 } },
   teachers: { owner: { p: [0, 3.5], yaw: 0 } },
   owner: { teachers: { p: [0, 3.5], yaw: 0 } },
 };
 const NAMES = { lobby: 'Academic Wing – B', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office" };
 const INTRO = {
-  lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B. On the left are the Founder & Chairman\'s Office, the Guest Room and the Teachers\' Office; on the right are Classrooms B-101 to B-105 behind glass fronts.'],
+  lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B. On the left are the Founder & Chairman\'s Office, the Guest Room and the Teachers\' Office; on the right are two large classrooms, B-101 and B-102, and between them an indoor passage straight to the Masjid.'],
   mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
   classroom: ['Smart Classroom', 'Walk between the desks. The door behind you leads back to the Wing B corridor.'],
   teachers: ["Teachers' Office", 'The staff meeting room. The door behind you leads back to the corridor; the left door goes to the Founder\'s Office.'],
@@ -326,18 +353,19 @@ const TOUR = {
     { p: [0, 6], look: [0, 32, 6], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned campus. Help us build it.', end: true },
   ],
   mosque: [
-    { p: [0, 6], look: [0, 96, 33], t: 'Campus Mosque', d: 'The prayer hall sits right under the main building\'s green dome. Students pray here together every day.' },
-    { p: [0, 27] },
-    { p: [0, 45], look: [0, 48, 96], t: 'The Dome', d: 'Look up: a green and gold dome with the name of Allah at its crown, stained-glass windows around the drum, and a giant five-ring gold chandelier.' },
-    { p: [0, 67.5], look: [0, 96, 21], t: 'Mihrab and Minbar', d: 'The mihrab shows the direction of the Qibla. The wooden minbar is used for the Friday khutbah.' },
-    { p: [-33, 75], look: [-50.4, 96, 21], t: 'ILMA Global Academy Mosque', d: 'Qur\'an shelves line the Qibla wall, with prayer rows across the whole hall.' },
-    { p: [-24, 27] },
-    { p: [-24, 6.8], look: [-24, 0, 9], t: 'Next: Academic Wing – B', d: 'Through this door is the Wing B corridor with the offices and classrooms.', go: 'lobby' },
+    { p: [0, 9], look: [0, 144, 49.5], t: 'Campus Mosque', d: 'The prayer hall sits right under the main building\'s green dome. Students pray here together every day.' },
+    { p: [0, 40.5] },
+    { p: [0, 67.5], look: [0, 72, 144], t: 'The Dome', d: 'Look up: a green and gold dome with the name of Allah at its crown, stained-glass windows around the drum, and a giant five-ring gold chandelier.' },
+    { p: [0, 101.2], look: [0, 144, 31.5], t: 'Mihrab and Minbar', d: 'The mihrab shows the direction of the Qibla. The wooden minbar is used for the Friday khutbah.' },
+    { p: [-49.5, 112.5], look: [-75.6, 144, 31.5], t: 'ILMA Global Academy Mosque', d: 'Qur\'an shelves line the Qibla wall, with prayer rows across the whole hall.' },
+    { p: [-36, 40.5] },
+    { p: [-36, 10.2], look: [-36, 0, 13.5], t: 'Next: Academic Wing – B', d: 'Through this door is the Wing B corridor with the offices and classrooms.', go: 'lobby' },
   ],
   lobby: [
     { p: [0, 4], look: [0, 60, 6], t: 'Academic Wing – B', d: 'The entrance lobby: a lit staircase with green glass to the 1st floor (classrooms, library, labs, admin wing) on the left, the lift on the right, and a lounge for parents and visitors.' },
     { p: [0, 12] },
-    { p: [2, 23.5], look: [12, 23.5, 5], t: 'Classroom B-101', d: 'On the right, smart classrooms B-101 to B-105 behind glass fronts with arched green signs.' },
+    { p: [2, 31.25], look: [12, 31.25, 5], t: 'Classroom B-101', d: 'On the right, the large smart classrooms B-101 and B-102 behind glass fronts with arched green signs.' },
+    { p: [2, 54.5], look: [40, 54.5, 5], t: 'Way to the Masjid', d: 'Between the classrooms, a lit arcade leads indoors straight to the Masjid, so students walk from class to prayer without going outside.' },
     { p: [-2, 51], look: [-14, 51, 4.5], t: 'Guest Room', d: 'On the left, a guest room for parents and visitors: sofas, a picture window onto the campus and the ILMA arch.' },
     { p: [-2, 35], look: [-12, 35, 4.5], t: 'Founder & Chairman\'s Office', d: 'The first room on the left is the office of the Founder & Chairman.' },
     { p: [-6.2, 35], look: [-12, 35, 5], t: 'Founder & Chairman\'s Office', d: 'Let us step inside.', go: 'owner' },
@@ -617,13 +645,123 @@ function trimMemory(place) {
   for (const k of Object.keys(models)) if (!keep.has(k)) disposeModel(k);
 }
 
+
+// ------------------------------------------------------------------ Phase 3 (23): real 3D grass tufts around the player
+// Points are scattered once over every lawn surface; each time you move a few feet the nearest ones get a tuft
+// (three crossed blade cards, swaying in the wind). Dense near you, none far away. Off on Low quality.
+const TUFT_N = LOW ? 0 : isTouch ? 2600 : HIGH ? 9000 : 5500, TUFT_R = isTouch ? 40 : HIGH ? 75 : 58, TUFT_CELL = 16;
+let tufts = null;
+function bladeTexture() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
+  for (let i = 0; i < 16; i++) {
+    const x = 10 + Math.random() * 108, h = 70 + Math.random() * 56, lean = (Math.random() - 0.5) * 34, w = 3 + Math.random() * 4;
+    const gr = g.createLinearGradient(0, 128, 0, 128 - h); gr.addColorStop(0, '#2f5a1c'); gr.addColorStop(0.6, '#5e9a35'); gr.addColorStop(1, '#a6cf6a');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x - w, 128); g.quadraticCurveTo(x + lean * 0.3, 128 - h * 0.6, x + lean, 128 - h); g.quadraticCurveTo(x + lean * 0.3 + 1, 128 - h * 0.55, x + w, 128); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function tuftGeometry() {
+  const P = [], U = [], I = [];
+  for (let k = 0; k < 3; k++) {
+    const a = k * Math.PI / 3, cx = Math.cos(a) * 0.75, cz = Math.sin(a) * 0.75, o = P.length / 3;
+    P.push(-cx, 0, -cz, cx, 0, cz, cx, 1, cz, -cx, 1, -cz); U.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.setIndex(I); g.computeVertexNormals(); const nm = g.attributes.normal; for (let i = 0; i < nm.count; i++) nm.setXYZ(i, 0, 1, 0);   // lit like the ground
+  return g;
+}
+function setupTufts(root) {
+  if (!TUFT_N || tufts) return;
+  root.updateMatrixWorld(true);
+  const tris = []; let area = 0; const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!o.isMesh || !/^Lawn/.test(o.material.name || '')) return;
+    const p = o.geometry.attributes.position, idx = o.geometry.index, n = idx ? idx.count : p.count;
+    for (let i = 0; i < n; i += 3) {
+      const ia = idx ? idx.getX(i) : i, ib = idx ? idx.getX(i + 1) : i + 1, ic = idx ? idx.getX(i + 2) : i + 2;
+      va.fromBufferAttribute(p, ia).applyMatrix4(o.matrixWorld); vb.fromBufferAttribute(p, ib).applyMatrix4(o.matrixWorld); vc.fromBufferAttribute(p, ic).applyMatrix4(o.matrixWorld);
+      e1.subVectors(vb, va); e2.subVectors(vc, va); const cr = e1.clone().cross(e2); const A = cr.length() / 2;
+      if (A < 1e-3 || Math.abs(cr.y) / (2 * A) < 0.85) continue;
+      area += A; tris.push(area, va.x, va.y, va.z, vb.x, vb.y, vb.z, vc.x, vc.y, vc.z);
+    }
+  });
+  if (!tris.length) return;
+  // top-down mask: render the whole campus from straight above, lawn red and everything else white, so a point only
+  // gets grass where lawn is the top surface (not under the paving, the field, roofs or tree crowns)
+  const bb = new THREE.Box3();
+  root.traverse((o) => { if (o.isMesh && /^Lawn/.test(o.material.name || '')) bb.expandByObject(o); });
+  const MS = 2048, rt = new THREE.WebGLRenderTarget(MS, MS), red = new THREE.MeshBasicMaterial({ color: 0xff0000, side: THREE.DoubleSide }), white = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  const ms = new THREE.Scene(), cam = new THREE.OrthographicCamera(bb.min.x, bb.max.x, -bb.min.z, -bb.max.z, 1, 2000);
+  cam.position.set(0, 1000, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0);
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh) return;
+    const mm = new THREE.Mesh(o.geometry, /^Lawn/.test(o.material.name || '') ? red : white); mm.matrixAutoUpdate = false; mm.matrix.copy(o.matrixWorld); ms.add(mm);
+  });
+  const px = new Uint8Array(MS * MS * 4), oldRT = renderer.getRenderTarget(), oldClear = renderer.getClearColor(new THREE.Color());
+  renderer.setRenderTarget(rt); renderer.setClearColor(0xffffff); renderer.clear(); renderer.render(ms, cam);
+  renderer.readRenderTargetPixels(rt, 0, 0, MS, MS, px); renderer.setRenderTarget(oldRT); renderer.setClearColor(oldClear); rt.dispose(); red.dispose(); white.dispose();
+  const onLawn = (x, z) => {
+    const u = Math.floor((x - bb.min.x) / (bb.max.x - bb.min.x) * MS), v = Math.floor((bb.max.z - z) / (bb.max.z - bb.min.z) * MS);
+    if (u < 0 || v < 0 || u >= MS || v >= MS) return false; const i = (v * MS + u) * 4; return px[i] > 128 && px[i + 1] < 100;
+  };
+  const M = Math.min(160000, Math.round(area * 0.55)), cells = new Map();
+  for (let k = 0; k < M; k++) {
+    const r = Math.random() * area; let lo = 0, hi = tris.length / 10 - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (tris[mid * 10] < r) lo = mid + 1; else hi = mid; }
+    const t = lo * 10; let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+    const x = tris[t + 1] + u * (tris[t + 4] - tris[t + 1]) + v * (tris[t + 7] - tris[t + 1]);
+    const y = tris[t + 2] + u * (tris[t + 5] - tris[t + 2]) + v * (tris[t + 8] - tris[t + 2]);
+    const z = tris[t + 3] + u * (tris[t + 6] - tris[t + 3]) + v * (tris[t + 9] - tris[t + 3]);
+    if (!onLawn(x, z)) continue;
+    const key = Math.floor(x / TUFT_CELL) + ',' + Math.floor(z / TUFT_CELL);
+    let c = cells.get(key); if (!c) cells.set(key, (c = [])); c.push(x, y, z);
+  }
+  const mat = new THREE.MeshStandardMaterial({ map: bladeTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95, color: 0xffffff });
+  const uT = { value: 0 };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uT = uT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
+  float sw = sin(uT * 1.6 + ip.x * 0.21 + ip.z * 0.17) * 0.5 + sin(uT * 2.9 + ip.x * 0.5) * 0.2;
+  transformed.x += sw * 0.22 * uv.y * uv.y; transformed.z += sw * 0.1 * uv.y * uv.y;`);
+  };
+  const mesh = new THREE.InstancedMesh(tuftGeometry(), mat, TUFT_N);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = false;
+  const col = new THREE.Color();
+  for (let i = 0; i < TUFT_N; i++) mesh.setColorAt(i, col.setHSL(0.24 + Math.random() * 0.05, 0.45 + Math.random() * 0.2, 0.42 + Math.random() * 0.16));
+  root.add(mesh);
+  tufts = { mesh, cells, uT, last: new THREE.Vector3(1e9, 0, 0), m4: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(), p: new THREE.Vector3(), e: new THREE.Euler() };
+}
+function updateTufts(dt) {
+  if (!tufts) return;
+  tufts.uT.value += dt;
+  if (player.place !== 'campus' || tufts.last.distanceToSquared(player.pos) < 36) return;
+  tufts.last.copy(player.pos);
+  const { mesh, cells, m4, q, s: sc, p, e } = tufts, px = player.pos.x, pz = player.pos.z, R2 = TUFT_R * TUFT_R;
+  const c0x = Math.floor((px - TUFT_R) / TUFT_CELL), c1x = Math.floor((px + TUFT_R) / TUFT_CELL), c0z = Math.floor((pz - TUFT_R) / TUFT_CELL), c1z = Math.floor((pz + TUFT_R) / TUFT_CELL);
+  let k = 0;
+  for (let cx = c0x; cx <= c1x && k < TUFT_N; cx++) for (let cz = c0z; cz <= c1z && k < TUFT_N; cz++) {
+    const c = cells.get(cx + ',' + cz); if (!c) continue;
+    for (let i = 0; i < c.length && k < TUFT_N; i += 3) {
+      const dx = c[i] - px, dz = c[i + 2] - pz, d2 = dx * dx + dz * dz; if (d2 > R2) continue;
+      const hsh = Math.sin(c[i] * 12.9898 + c[i + 2] * 78.233) * 43758.5453, f = hsh - Math.floor(hsh);
+      const fade = 1 - Math.sqrt(d2) / TUFT_R; if (f > fade * 1.6) continue;              // thinner towards the edge
+      const hgt = (0.75 + f * 0.7) * Math.min(1, fade * 3);
+      q.setFromEuler(e.set(0, f * 6.283, 0)); sc.set(1 + f * 0.4, hgt, 1 + f * 0.4); p.set(c[i], c[i + 1] - 0.02, c[i + 2]);
+      mesh.setMatrixAt(k++, m4.compose(p, q, sc));
+    }
+  }
+  mesh.count = k; mesh.instanceMatrix.needsUpdate = true;
+}
+
 // ------------------------------------------------------------------ switching places
 const fade = $('#fade');
 async function go(place, opts = {}) {
   fade.style.opacity = 1; await wait(player.place ? 650 : 0);
   if (player.place && models[player.place]) scene.remove(models[player.place]);
   const root = await load(place, opts.progress);
-  if (place !== 'campus') { roomEnv(place, root); dressRoom(place, root); }
+  if (place !== 'campus') { roomEnv(place, root); dressRoom(place, root); } else setupTufts(root);
   scene.add(root); scene.add(avatar);
   const P = PLACES[place]; player.place = place;
   const s = opts.at || P.start; player.pos.copy(B(s.p[0], s.p[1])); player.yaw = s.yaw ?? 0; player.pitch = -0.05;
@@ -844,7 +982,7 @@ function runAuto(dt) {
     }
     player.moving = 0; return;
   }
-  const speed = player.place === 'campus' ? 16 : player.place === 'mosque' ? 14 : player.place === 'lobby' ? 7 : 5;
+  const speed = player.place === 'campus' ? 16 : player.place === 'mosque' ? 20 : player.place === 'lobby' ? 7 : 5;
   if (d < 0.6) {
     if (s.t) { say(s.t, s.d); auto.pause = player.place === 'campus' ? 4.2 : 4.5; }
     else { auto.i++; if (auto.i >= auto.steps.length) stopAuto(); }
@@ -894,6 +1032,7 @@ if (showFps) fpsEl.hidden = false;
 function frame() {
   if (gamePaused()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   const dt = Math.min(clock.getDelta(), 0.05);
+  updateTufts(dt);
   if (player.place) {
     if (auto) runAuto(dt);
     else if (entering) { /* scripted walk through the door */ }
@@ -901,7 +1040,7 @@ function frame() {
       let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
       let mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
       const len = Math.hypot(mx, mz);
-      const base = player.place === 'campus' ? 11 : 5; const speed = base * (keys.ShiftLeft || keys.ShiftRight || Math.hypot(stick.x, stick.y) > 0.92 ? 2.2 : 1);
+      const base = player.place === 'campus' ? 11 : player.place === 'mosque' ? 9 : 5; const speed = base * (keys.ShiftLeft || keys.ShiftRight || Math.hypot(stick.x, stick.y) > 0.92 ? 2.2 : 1);
       if (len > 0.05) {
         if (len > 1) { mx /= len; mz /= len; }
         fwd.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); right.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
@@ -978,7 +1117,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 const ROOMENV = {};
 function roomEnv(place, root) {
   if (ROOMENV[place]) return;
-  const P = PLACES[place], b = P.bounds, c = B((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, place === 'mosque' ? 21 : 6);
+  const P = PLACES[place], b = P.bounds, c = B((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, place === 'mosque' ? 31 : 6);
   const tmp = new THREE.Scene(); tmp.background = new THREE.Color(0xd8d2c6);
   tmp.add(new THREE.HemisphereLight(0xfff3e4, 0x8d8476, 1.4));
   const old = root.position.clone(); root.position.sub(c); tmp.add(root);    // fromScene captures from the origin
@@ -1023,7 +1162,7 @@ function dressRoom(place, root) {
     root.add(g);
   }
   if (place === 'mosque') {                         // 18: warm glow from the existing gold-ring chandelier under the dome
-    const L1 = new THREE.PointLight(0xffd29a, 5200, 180, 1.6); L1.position.set(0, 50, -48); root.add(L1);
+    const L1 = new THREE.PointLight(0xffd29a, 10000, 270, 1.6); L1.position.set(0, 75, -72); root.add(L1);
   }
 }
 
