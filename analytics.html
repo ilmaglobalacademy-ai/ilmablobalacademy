@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=20261217f">
+<link rel="stylesheet" href="assets/styles.css?v=20261217i">
 </head>
 <body data-page="analytics">
 <div class="ambient"></div><canvas id="stars" aria-hidden="true"></canvas>
@@ -161,7 +161,14 @@
     </div>
 
     <div id="anApp" hidden>
-      <!-- toolbar -->
+      <nav class="ap-tabs an-nav" aria-label="Admin sections">
+        <a href="admin.html"><svg class="i"><use href="#i-grid"/></svg>Overview</a>
+        <a href="admin.html#vis"><svg class="i"><use href="#i-users"/></svg>Visitors</a>
+        <a href="admin.html#don"><svg class="i"><use href="#i-heart"/></svg>Donations</a>
+        <a href="admin.html#con"><svg class="i"><use href="#i-layers"/></svg>Content</a>
+        <a href="admin.html#set"><svg class="i"><use href="#i-gear"/></svg>Settings</a>
+      </nav>
+            <!-- toolbar -->
       <div class="an-bar">
         <div class="an-title">
           <span class="kicker">Admin · Website analytics</span>
@@ -253,6 +260,22 @@
     </div>
   </div>
 </section>
+<nav class="ap-bar" id="apBar" hidden aria-label="Admin navigation">
+  <a href="admin.html"><svg class="i"><use href="#i-home"/></svg><span>Dashboard</span></a>
+  <a href="analytics.html" class="on" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Analytics</span></a>
+  <button type="button" class="ap-plus" id="apPlus" aria-haspopup="true"><b>+</b><span>Quick Action</span></button>
+  <a href="admin.html#don"><svg class="i"><use href="#i-heart"/></svg><span>Donations</span></a>
+  <a href="admin.html#set"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></a>
+</nav>
+<div class="ap-sheet" id="apSheet" hidden>
+  <div class="ap-sheet-in" role="menu">
+    <a href="admin.html#q-add"><svg class="i"><use href="#i-receipt"/></svg>Add offline gift</a>
+    <a href="admin.html#q-reel"><svg class="i"><use href="#i-video"/></svg>Donation from a reel</a>
+    <a href="admin.html#q-pend"><svg class="i"><use href="#i-heart"/></svg>Check pending gifts</a>
+    <button type="button" data-q="refresh"><svg class="i"><use href="#i-arrow"/></svg>Refresh data</button>
+  </div>
+</div>
+
 
 <aside class="an-drawer" id="anDrawer" aria-hidden="true" aria-labelledby="anDTitle">
   <div class="an-dpanel" role="dialog" aria-modal="true">
@@ -316,5 +339,6 @@
 <script src="assets/site.js?v=20261216i"></script>
 <script src="assets/track.js?v=20261215b"></script>
 <script src="assets/analytics.js?v=20261215b"></script>
+<script src="assets/admin-nav.js?v=20261217a"></script>
 </body>
 </html>

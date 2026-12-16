@@ -2532,7 +2532,6 @@ body.ap-s-don .ap-hello{display:none}
 
 @media (max-width:899px){
   body.ap-on #sec-don{--k:calc(min(100vw,600px)/851)}
-  body.ap-s-don .ap-tabs{display:none}
   .dm-hero{margin:0 calc(-27*var(--k)) 0;padding:calc(126*var(--k)) calc(40*var(--k)) 0;height:calc(285*var(--k));box-sizing:border-box;border:0;border-radius:0;overflow:visible;background:radial-gradient(calc(700*var(--k)) calc(300*var(--k)) at 75% 10%,rgba(28,110,66,.55),transparent 70%),linear-gradient(180deg,#0b3020,#062418 88%,transparent)}
   .dm-hero::after{top:calc(78*var(--k));bottom:auto;width:calc(336*var(--k));height:calc(222*var(--k))}
   .dm-hero p{max-width:none}
@@ -2658,7 +2657,6 @@ body.ap-s-vis .ap-hello{display:none}
 
 @media (max-width:899px){
   body.ap-on .dm{--k:calc(min(100vw,600px)/851)}
-  body.ap-s-vis .ap-tabs{display:none}
   .vz-range{margin:calc(24*var(--k)) calc(-11*var(--k)) 0}
   .vz-ctas{flex-direction:row}
   .vz-ctas .dm-b{width:auto!important;padding:0 calc(36*var(--k))}
@@ -2726,7 +2724,36 @@ a.st-row:active,button.st-row:active{background:rgba(240,193,92,.14)}
   .st-chal{grid-template-columns:auto 1fr 1.2fr}.st-goal{grid-column:auto;padding:0 0 0 calc(28*var(--k));border-top:0;border-left:1px solid rgba(255,255,255,.09)}
 }
 @media (max-width:899px){
-  body.ap-s-set .ap-tabs{display:none}
   .st-prof,.st-chal,.st-list,.st-out{margin-left:calc(-5*var(--k));margin-right:calc(-5*var(--k))}
   .st-out{width:calc(100% + 10*var(--k))}
 }
+
+/* v28 · one admin navigation on every admin page */
+.ap-tabs a{flex:none;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;color:#e6efe9;font:600 .92rem var(--sans);text-decoration:none;white-space:nowrap}
+.ap-tabs a .i{width:19px;height:19px}
+.dm>.ap-tabs{margin:calc(22*var(--k)) 0 calc(4*var(--k))}
+.dm>.ap-tabs+.dm-ctas,.dm>.ap-tabs+.dm-tabs{margin-top:calc(22*var(--k))}
+@media (max-width:899px){
+  body.ap-on .ap-tabs a{flex:0 1 auto;gap:max(3px,calc(9*var(--k)));padding:0 calc(14*var(--k));font-size:max(9.5px,calc(19*var(--k)));font-weight:500}
+  body.ap-on .ap-tabs a .i{width:max(12px,calc(24*var(--k)));height:max(12px,calc(24*var(--k)))}
+  body.ap-on .dm>.ap-tabs{margin:calc(16*var(--k)) 0 calc(4*var(--k))}
+}
+@media (min-width:900px){.dm>.ap-tabs{display:inline-flex}}
+body[data-page=analytics].ap-on{--k:calc(min(100vw,600px)/851)}
+body[data-page=analytics].ap-on .an{padding-bottom:calc(150*var(--k) + 30px)}
+body[data-page=analytics] .an-nav{margin:0 0 18px}
+.ap-sheet-in a{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;background:rgba(255,255,255,.05);color:#fff;font:600 .95rem var(--sans);text-decoration:none}
+.ap-sheet-in a .i{width:20px;height:20px;color:#f0c15c}
+body.ap-on[data-page=analytics] .tabbar,body.ap-on[data-page=analytics] .ftr{display:none!important}
+/* analytics joins the admin emerald theme */
+body[data-page=analytics]{--b0:#03140d;--b1:#052016;--b2:#082c1e;--b3:#0c3b28;--b4:#125237;--muted:#b4cdbf;--dim:#7d9c8b;--line:rgba(229,182,90,.32);--line2:rgba(170,230,200,.12);background:#03140d}
+html:has(body[data-page=analytics]){background:#03140d}
+body[data-page=analytics] .ambient{background:radial-gradient(900px 600px at 50% 20%,rgba(30,120,76,.35),transparent 65%),linear-gradient(180deg,#062418,#03140d 70%)}
+body[data-page=analytics] #stars{opacity:.25}
+body[data-page=analytics] .topbar{background:linear-gradient(90deg,#03140d,#0a2c1e)}
+body[data-page=analytics] .hdr.scrolled,body[data-page=analytics] .dd{background:rgba(3,22,14,.96)}
+body[data-page=analytics] .glass{background:linear-gradient(180deg,rgba(12,64,40,.6),rgba(4,30,19,.88))}
+body[data-page=analytics] .an-card,body[data-page=analytics] .an-kpi{background:linear-gradient(180deg,rgba(14,70,44,.6),rgba(4,30,19,.88));border:1.5px solid rgba(90,205,140,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 40px -22px rgba(0,0,0,.7)}
+body[data-page=analytics] .an-tbl th{background:#072a1b}
+body[data-page=analytics] .an-dpanel{background:#05200f}
+body[data-page=analytics] .an-seg,body[data-page=analytics] .an-btn,body[data-page=analytics] .an-tabs{background:rgba(3,25,15,.6);border-color:rgba(90,205,140,.3)}

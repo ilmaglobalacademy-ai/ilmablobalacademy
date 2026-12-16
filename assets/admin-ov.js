@@ -26,6 +26,7 @@
   const SEC = { ov: "#sec-ov", vis: "#visitors", don: "#sec-don", con: "#sec-con", set: "#sec-set" };
   const show = (s, scroll) => {
     for (const [k, sel] of Object.entries(SEC)) { const el = $(sel); if (el) el.hidden = k !== s; }
+    { const tb = $("#apTabs"), host = $(SEC[s]), hero = host && $(":scope > .dm-hero", host); if (tb) { if (hero) hero.after(tb); else { const h = $(".ap-hello"); if (h && h.nextElementSibling !== tb) h.after(tb); } } }
     document.body.className = document.body.className.replace(/\bap-s-\w+/g, "").trim(); document.body.classList.add("ap-s-" + s);
     $$("#apTabs [data-s], #apBar [data-s]").forEach((b) => b.classList.toggle("on", b.dataset.s === s));
     const t = $(`#apTabs [data-s="${s}"]`); if (t) t.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
@@ -66,7 +67,9 @@
     clearInterval(st.timer); clearInterval(st.ltimer);
     if (!on) return;
     const s = (location.hash || "").slice(1);
-    show(SEC[s] ? s : "ov", false);
+    const qa = /^q-(add|reel|pend)$/.exec(s);
+    show(qa ? "don" : SEC[s] ? s : "ov", false);
+    if (qa) setTimeout(() => { if (qa[1] === "add") $("#addBtn").click(); else if (qa[1] === "reel") $("#reelBtn").click(); else { const p = $('#tabs [data-t="pending"]'); if (p) p.click(); } }, 700);
     loadLive();
     st.ltimer = setInterval(() => { if (!document.hidden && !$("#sec-ov").hidden) loadLive(); }, 10000);
     st.timer = setInterval(() => { if (!document.hidden && !$("#sec-ov").hidden) load(true); }, 60000);

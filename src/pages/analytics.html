@@ -3,7 +3,7 @@ title: Analytics · ILMA Global Academy
 desc: Private website analytics for ILMA Global Academy.
 search: Private analytics dashboard for a school website. Live visitors, visitors by IP, time on each page, scroll depth, countries, traffic sources, devices, hourly heatmap, donation funnel, click events and per-visitor journeys. Royal navy and gold design.
 robots: noindex
-scripts: assets/analytics.js?v=20261215b
+scripts: assets/analytics.js?v=20261215b assets/admin-nav.js?v=20261217a
 -->
 <section class="an" id="an">
   <div class="an-wrap">
@@ -15,7 +15,14 @@ scripts: assets/analytics.js?v=20261215b
     </div>
 
     <div id="anApp" hidden>
-      <!-- toolbar -->
+      <nav class="ap-tabs an-nav" aria-label="Admin sections">
+        <a href="admin.html"><svg class="i"><use href="#i-grid"/></svg>Overview</a>
+        <a href="admin.html#vis"><svg class="i"><use href="#i-users"/></svg>Visitors</a>
+        <a href="admin.html#don"><svg class="i"><use href="#i-heart"/></svg>Donations</a>
+        <a href="admin.html#con"><svg class="i"><use href="#i-layers"/></svg>Content</a>
+        <a href="admin.html#set"><svg class="i"><use href="#i-gear"/></svg>Settings</a>
+      </nav>
+            <!-- toolbar -->
       <div class="an-bar">
         <div class="an-title">
           <span class="kicker">Admin · Website analytics</span>
@@ -107,6 +114,22 @@ scripts: assets/analytics.js?v=20261215b
     </div>
   </div>
 </section>
+<nav class="ap-bar" id="apBar" hidden aria-label="Admin navigation">
+  <a href="admin.html"><svg class="i"><use href="#i-home"/></svg><span>Dashboard</span></a>
+  <a href="analytics.html" class="on" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Analytics</span></a>
+  <button type="button" class="ap-plus" id="apPlus" aria-haspopup="true"><b>+</b><span>Quick Action</span></button>
+  <a href="admin.html#don"><svg class="i"><use href="#i-heart"/></svg><span>Donations</span></a>
+  <a href="admin.html#set"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></a>
+</nav>
+<div class="ap-sheet" id="apSheet" hidden>
+  <div class="ap-sheet-in" role="menu">
+    <a href="admin.html#q-add"><svg class="i"><use href="#i-receipt"/></svg>Add offline gift</a>
+    <a href="admin.html#q-reel"><svg class="i"><use href="#i-video"/></svg>Donation from a reel</a>
+    <a href="admin.html#q-pend"><svg class="i"><use href="#i-heart"/></svg>Check pending gifts</a>
+    <button type="button" data-q="refresh"><svg class="i"><use href="#i-arrow"/></svg>Refresh data</button>
+  </div>
+</div>
+
 
 <aside class="an-drawer" id="anDrawer" aria-hidden="true" aria-labelledby="anDTitle">
   <div class="an-dpanel" role="dialog" aria-modal="true">
