@@ -71,7 +71,7 @@ def image_mat(name, path, estr=1.2):
     return m
 
 TEX = os.path.join(HERE, 'tex')
-ZS = float(os.environ.get('ILMA_ZS', '0.62'))
+ZS = float(os.environ.get('ILMA_ZS', '1.0'))
 ROOMS = [] if os.environ.get('ILMA_ROOMS', '0') == '0' else ['Room_class', 'Room_library', 'Room_office', 'Room_lounge']; ROOMC = [0]
 ROOM_PICK = ['Room_class', 'Room_class', 'Room_library', 'Room_class', 'Room_office', 'Room_class', 'Room_lounge'] if ROOMS else []
 for _rk in ROOMS:
@@ -755,6 +755,45 @@ if ZS < 1:
 for (b_, cx_, y_, cz_, mw_, mh_, mat_, fc_, nm_) in TEXTS:
     if ZS < 1 and 0 <= cx_ <= 200 and -3 < y_ < 60: cz_ *= ZS
     text3d(b_, cx_, y_, cz_, mw_, mh_, mat_, fc_, name=nm_)
+
+# ---------------------------------------------------------------- bow-fronted corner blocks (round front under the side domes)
+# The front of each corner block curves outward like the reference: the ends meet the wings at y = 0,
+# the middle comes forward by BOW feet. Everything on the block bends with it; domes, trees, people and
+# planters move as a whole, so nothing floats or cuts into the curved wall.
+BOW = float(os.environ.get('ILMA_BOW', '8.0'))
+def bow_block(x0, x1, s, D=56.0):
+    import bmesh
+    xm, hw = (x0 + x1) / 2, (x1 - x0) / 2; R = (hw * hw + s * s) / (2 * s)
+    def off(x): x = min(max(x, x0), x1); return s - (R - math.sqrt(R * R - (x - xm) ** 2))
+    def dy(x, y): return -off(x) if y < 0 else (-off(x) * (1 - y / D) if y < D else 0.0)
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in list(scene.objects):
+        if o.type not in ('MESH', 'CURVE', 'FONT'): continue
+        bb = [o.matrix_world @ Vector(v) for v in o.bound_box]
+        xs_ = [v.x for v in bb]; ys_ = [v.y for v in bb]; zs_ = [v.z for v in bb]
+        if min(xs_) < x0 - 0.6 or max(xs_) > x1 + 0.6 or min(ys_) > D or max(ys_) < -14 or max(zs_) <= 0.35: continue
+        cn = (o.users_collection[0].name if o.users_collection else '').upper(); on = o.name.upper()
+        rigid = any(k in cn or k in on for k in ('DOME', 'TREE', 'PLANT', 'PALM', 'LANDSCAP', 'PEOPLE', 'PERSON', 'LAMP', 'FLOWER', 'SHRUB'))
+        cx_, cy_ = (min(xs_) + max(xs_)) / 2, (min(ys_) + max(ys_)) / 2
+        if rigid:
+            o.location.y += dy(cx_, cy_); continue
+        if o.type in ('CURVE', 'FONT'):        # bake text and tubes into meshes so they can bend
+            me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+            no = bpy.data.objects.new(o.name, me); no.matrix_world = o.matrix_world.copy()
+            for c in o.users_collection: c.objects.link(no)
+            bpy.data.objects.remove(o, do_unlink=True); o = no
+        if o.data.users > 1: o.data = o.data.copy()
+        bm = bmesh.new(); bm.from_mesh(o.data); M = o.matrix_world.copy(); bm.transform(M)
+        k = x0 + 0.75
+        while k < x1:                            # cut every 0.75 ft so flat faces can curve
+            geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+            bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(k, 0, 0), plane_no=(1, 0, 0))
+            k += 0.75
+        for v in bm.verts: v.co.y += dy(v.co.x, v.co.y)
+        bm.transform(M.inverted()); bm.to_mesh(o.data); bm.free(); o.data.update()
+if BOW > 0:
+    bow_block(0, 28, BOW); bow_block(172, 200, BOW)
 
 # ---------------------------------------------------------------- lights
 def light(kind, loc, energy, color, size=1.0, rot=None, spot=None):
