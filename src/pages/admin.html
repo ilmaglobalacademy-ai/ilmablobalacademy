@@ -3,7 +3,7 @@ title: Admin · ILMA Global Academy
 desc: Private admin dashboard for ILMA Global Academy donations.
 search: Private admin dashboard for a school fundraising site. Password login, donation KPIs, a filterable table of submitted gifts with verify, reject and delete actions, a form to add offline gifts, CSV export and a live leaderboard. Royal navy and gold design.
 robots: noindex
-scripts: assets/admin.js?v=20261216b
+scripts: assets/admin.js?v=20261216b assets/admin-ov.js?v=20261216b
 -->
 <section class="adm">
   <div class="wrap">
@@ -18,6 +18,41 @@ scripts: assets/admin.js?v=20261216b
     </form>
 
     <div id="dash" hidden>
+      <div class="ap-hello">
+        <div class="ap-hi"><span class="ap-badge"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#1a1405" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Admin Panel</span>
+          <h1>Assalamu Alaikum, Admin <span class="wave">👋</span></h1><p id="apSub">Here’s what’s happening with ILMA today.</p></div>
+      </div>
+      <nav class="ap-tabs" id="apTabs" aria-label="Admin sections">
+        <button type="button" data-s="ov" class="on"><svg class="i"><use href="#i-grid"/></svg>Overview</button>
+        <button type="button" data-s="vis"><svg class="i"><use href="#i-users"/></svg>Visitors</button>
+        <button type="button" data-s="don"><svg class="i"><use href="#i-heart"/></svg>Donations</button>
+        <button type="button" data-s="con"><svg class="i"><use href="#i-layers"/></svg>Content</button>
+        <button type="button" data-s="set"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+      </nav>
+
+      <section class="ap-sec" id="sec-ov" aria-label="Overview">
+        <div class="ap-kpis" id="apKpis"></div>
+        <div class="ap-card ap-trend">
+          <div class="ap-h"><h3><span class="ap-ic bars"><i></i><i></i><i></i></span>Traffic Trend</h3>
+            <div class="ap-sels"><label class="ap-sel"><select id="apMetric" aria-label="Metric"><option value="visitors">Visitors</option><option value="views">Page Views</option><option value="sessions">Sessions</option></select></label>
+            <label class="ap-sel"><select id="apRange" aria-label="Date range"><option value="today">Today</option><option value="7d" selected>Last 7 Days</option><option value="30d">Last 30 Days</option><option value="90d">Last 90 Days</option></select></label></div></div>
+          <div class="ap-chart" id="apChart"></div>
+        </div>
+        <div class="ap-two">
+          <div class="ap-card ap-live"><div class="ap-h"><h3><span class="ap-radar"><i></i></span>Live Now</h3></div>
+            <div class="ap-live-b"><div><b id="apOnline">0</b><span>Active visitors</span><small>(in last 5 minutes)</small></div><div class="ap-eq" id="apEq"></div></div></div>
+          <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-globe"/></svg>Top Countries</h3></div><div class="ap-cty" id="apCty"></div></div>
+        </div>
+        <div class="ap-two">
+          <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-link"/></svg>Traffic Sources</h3></div><div class="ap-src" id="apSrc"></div></div>
+          <div class="ap-card"><div class="ap-h"><h3><svg class="i" viewBox="0 0 24 24"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Donation Funnel</h3></div><div class="ap-fun" id="apFun"></div></div>
+        </div>
+        <div class="ap-card ap-pages"><div class="ap-h"><h3><svg class="i"><use href="#i-receipt"/></svg>Popular Pages</h3><a href="analytics.html" class="ap-go" aria-label="Open full analytics"><svg class="i"><use href="#i-chev"/></svg></a></div>
+          <div class="ap-tbl"><div class="ap-tr ap-th"><span>Page</span><span>Visitors</span><span>Views</span><span>Avg. time</span></div><div id="apPages"></div></div></div>
+        <p class="ap-upd" id="apUpd"></p>
+      </section>
+
+      <section class="ap-sec" id="sec-don" hidden aria-label="Donations">
       <div class="adm-top">
         <div><span class="kicker">Admin · Dashboard</span><h1>Donations</h1></div>
         <div class="ctas">
@@ -56,7 +91,9 @@ scripts: assets/admin.js?v=20261216b
         </div>
       </div>
 
-      <section class="vis" id="visitors" aria-labelledby="visTitle">
+      </section>
+
+      <section class="vis ap-sec" id="visitors" hidden aria-labelledby="visTitle">
         <div class="adm-top" style="margin-top:46px">
           <div><span class="kicker">Website · Analytics</span><h2 id="visTitle">Visitors</h2><a class="btn btn-gold" href="analytics.html" style="margin-top:12px">Open full analytics dashboard →</a></div>
           <div class="tabs" id="visRange" role="group" aria-label="Date range">
@@ -85,6 +122,45 @@ scripts: assets/admin.js?v=20261216b
         </div>
         <p class="vnote" id="vGeo"></p>
       </section>
+
+      <section class="ap-sec" id="sec-con" hidden aria-label="Content">
+        <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-video"/></svg>365-Day videos</h3><span class="ap-chip" id="apVidN"></span></div>
+          <div class="ap-vids" id="apVids"></div>
+          <p class="ap-note">To add a new day, send the video link, or add one line to <code>assets/config.js</code> under <code>journey</code>.</p></div>
+        <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-globe"/></svg>Website pages</h3></div>
+          <div class="ap-links">
+            <a href="index.html" target="_blank"><svg class="i"><use href="#i-home"/></svg>Home</a><a href="journey.html" target="_blank"><svg class="i"><use href="#i-cal"/></svg>365-Day Journey</a><a href="academics.html" target="_blank"><svg class="i"><use href="#i-book"/></svg>Academics</a>
+            <a href="donors.html" target="_blank"><svg class="i"><use href="#i-users"/></svg>Donor Wall</a><a href="donate.html" target="_blank"><svg class="i"><use href="#i-heart"/></svg>Donate</a><a href="about.html" target="_blank"><svg class="i"><use href="#i-info"/></svg>About</a>
+          </div></div>
+      </section>
+
+      <section class="ap-sec" id="sec-set" hidden aria-label="Settings">
+        <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-gear"/></svg>Account</h3></div>
+          <div class="ap-rows">
+            <div><span>Signed in as</span><b id="apUser">admin</b></div>
+            <div><span>Session</span><b>Ends after 12 hours or on log out</b></div>
+            <div><span>Challenge</span><b id="apDay">Day 0 of 365</b></div>
+          </div>
+          <div class="ap-btns"><a class="btn btn-ghost btn-sm" href="analytics.html">Full analytics</a><button class="btn btn-ghost btn-sm" type="button" id="apCsv">Export donations CSV</button><button class="btn btn-gold btn-sm" type="button" id="apOut">Log out</button></div></div>
+        <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-lock"/></svg>Privacy</h3></div>
+          <p class="ap-note" style="margin:0">IP addresses are stored masked. Your own visits are not counted while you are logged in. The admin password is kept only as a secure hash on the server.</p></div>
+      </section>
+    </div>
+
+    <nav class="ap-bar" id="apBar" hidden aria-label="Admin navigation">
+      <button type="button" data-s="ov" class="on"><svg class="i"><use href="#i-home"/></svg><span>Dashboard</span></button>
+      <a href="analytics.html"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Analytics</span></a>
+      <button type="button" class="ap-plus" id="apPlus" aria-haspopup="true"><b>+</b><span>Quick Action</span></button>
+      <button type="button" data-s="don"><svg class="i"><use href="#i-heart"/></svg><span>Donations</span></button>
+      <button type="button" data-s="set"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></button>
+    </nav>
+    <div class="ap-sheet" id="apSheet" hidden>
+      <div class="ap-sheet-in" role="menu">
+        <button type="button" data-q="add"><svg class="i"><use href="#i-receipt"/></svg>Add offline gift</button>
+        <button type="button" data-q="reel"><svg class="i"><use href="#i-video"/></svg>Donation from a reel</button>
+        <button type="button" data-q="pend"><svg class="i"><use href="#i-heart"/></svg>Check pending gifts</button>
+        <button type="button" data-q="refresh"><svg class="i"><use href="#i-arrow"/></svg>Refresh data</button>
+      </div>
     </div>
   </div>
 </section>
