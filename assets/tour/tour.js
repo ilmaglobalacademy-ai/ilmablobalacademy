@@ -174,7 +174,7 @@ const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> thr
 // AABBs in Blender plan coordinates [x0, x1, y0, y1]; circles [x, y, r].
 const PLACES = {
   campus: {   // phones / low quality: lighter model (simplified trees, palms, lettering)
-    url: (isTouch || LOW) ? 'assets/tour/campus_lite.glb?v=20261217e' : 'assets/tour/campus.glb?v=20261217e', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
+    url: (isTouch || LOW) ? 'assets/tour/campus_lite.glb?v=20261216w' : 'assets/tour/campus.glb?v=20261216w', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
     start: { p: [100, -276], yaw: 0 },
     bounds: [-106, 334, -280, 90],
     boxes: [
@@ -357,6 +357,32 @@ const TOUR = {
     { p: [0, 4], look: [0, 0, 5], t: 'Next: Teachers\' Office', d: 'The next room is the Teachers\' Office.', go: 'teachers' },
   ],
 };
+
+// ------------------------------------------------------------------ bigger campus: the main building is wider (one more wing
+// each side) and deeper (56 -> 84 ft), the football ground is 1.44 x 1.35 bigger. Same map as build.py (CMX / CMY);
+// the numbers above stay in the old layout and are mapped here once.
+const DXW = 37, DK = 1.5, FSX = 1 + DXW / 84, FSY = 1.35;
+const CMY = (y) => (y < -205 ? y - 130 * (FSY - 1) : y < -75 ? -75 + (y + 75) * FSY : y <= 0 ? y : y < 56 ? y * DK : y + 56 * (DK - 1));
+const CMX = (x, y) => {
+  if (y < -230) { if (x >= 72 && x <= 128) return x; if (x >= 16 && x < 72) return -21 + (x - 16) * 93 / 56; if (x > 128 && x <= 184) return 221 - (184 - x) * 93 / 56; }
+  return x < 16 ? x - DXW : x > 184 ? x + DXW : 100 + (x - 100) * FSX;
+};
+const CM = (p) => [CMX(p[0], p[1]), CMY(p[1]), ...p.slice(2)];
+const CMB = (b) => {
+  if (b[1] < -70 || b[0] > 270) {                  // side buildings move whole, they do not stretch
+    const cx = (b[0] + b[1]) / 2, cy = (b[2] + b[3]) / 2, [nx, ny] = CM([cx, cy]);
+    return [b[0] + nx - cx, b[1] + nx - cx, b[2] + ny - cy, b[3] + ny - cy];
+  }
+  const [x0, y0] = CM([b[0], b[2]]), [x1, y1] = CM([b[1], b[3]]); return [x0, x1, y0, y1];
+};
+{
+  const C = PLACES.campus;
+  C.start.p = CM(C.start.p); C.bounds = CMB(C.bounds); C.boxes = C.boxes.map(CMB); C.circles = C.circles.map(CM);
+  C.labels = C.labels.map(([n, x, y]) => [n, ...CM([x, y])]);
+  for (const pt of C.portals) { pt.at = CM(pt.at); if (pt.door) pt.door.c = CM(pt.door.c); }
+  for (const k in ARRIVE.campus) ARRIVE.campus[k].p = CM(ARRIVE.campus[k].p);
+  for (const st of TOUR.campus) { if (st.p) st.p = CM(st.p); if (st.look) st.look = CM(st.look); }
+}
 
 // ------------------------------------------------------------------ loading
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
@@ -842,7 +868,7 @@ function drawMapBase() {
   g.fillStyle = '#0a1a3c'; g.fillRect(0, 0, c.width, c.height);
   const [x0, x1, y0, y1] = P.bounds; let [a, b] = m2c(x0, y1); let [e, f] = m2c(x1, y0);
   g.fillStyle = player.place === 'campus' ? '#21452a' : '#d9d4ca'; g.fillRect(a, b, e - a, f - b);
-  if (player.place === 'campus') { [a, b] = m2c(26, -85); [e, f] = m2c(174, -195); g.fillStyle = '#3d8b3d'; g.fillRect(a, b, e - a, f - b); }
+  if (player.place === 'campus') { [a, b] = m2c(...CM([26, -85])); [e, f] = m2c(...CM([174, -195])); g.fillStyle = '#3d8b3d'; g.fillRect(a, b, e - a, f - b); }
   g.fillStyle = player.place === 'campus' ? '#efe6d2' : '#6b7f74';
   for (const [bx0, bx1, by0, by1] of P.boxes) { [a, b] = m2c(bx0, by1); [e, f] = m2c(bx1, by0); g.fillRect(a, b, e - a, f - b); }
   if (player.place === 'classroom') { [a, b] = m2c(-14.5, 32); [e, f] = m2c(14.5, 31); g.fillStyle = '#0f5a3a'; g.fillRect(a, b - 3, e - a, 6); }
