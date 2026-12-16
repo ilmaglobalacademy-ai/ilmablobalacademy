@@ -222,11 +222,171 @@ function exteriorMaterial(m, n) {                      // campus only
   if (n === 'Mullion_Dark' || n === 'Steel_Grey') { m.metalness = 0.75; m.roughness = 0.4; m.roughnessMap = brushed(); worldUV(m, 1.0); m.needsUpdate = true; return true; }
   return false;
 }
+
+// ------------------------------------------------------------------ Phase 5: nature (wind, flowers, water, trees, birds, clouds)
+const NAT = { t: { value: 0 } };
+// 43: leaves sway in the wind (whole crown slowly, leaf tips flutter faster); 41/44/45: each plant gets its own shade
+function foliage(m, o) {
+  const H0 = (o.h0 ?? 0).toFixed(2), H1 = (o.h1 ?? 30).toFixed(2), SW = (o.sway ?? 0.3).toFixed(3), FL = (o.flutter ?? 0.05).toFixed(3);
+  const VA = (o.vary ?? 0.15).toFixed(3), CL = (o.clump ?? 0).toFixed(3), AA = (o.altA ?? 0).toFixed(3);
+  const ALT = new THREE.Color(o.alt ?? 0xffffff); const AC = `vec3(${ALT.r.toFixed(3)}, ${ALT.g.toFixed(3)}, ${ALT.b.toFixed(3)})`;
+  if (o.rough != null) m.roughness = o.rough;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uT = NAT.t;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec3 vFW;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  {
+    #ifdef USE_INSTANCING
+      mat4 MW = modelMatrix * instanceMatrix;
+    #else
+      mat4 MW = modelMatrix;
+    #endif
+    vec3 fwp = (MW * vec4(transformed, 1.0)).xyz; vFW = fwp;
+    #ifdef USE_INSTANCING
+      vec3 org = (MW * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float hh = clamp((fwp.y - org.y - ${H0}) / (${H1} - ${H0}), 0.0, 1.0);
+    #else
+      float hh = clamp((fwp.y - ${H0}) / (${H1} - ${H0}), 0.0, 1.0);
+    #endif
+    float ph = dot(floor(fwp.xz / 6.0), vec2(1.7, 2.3));
+    vec3 d = vec3(sin(uT * 1.1 + ph) * 0.6 + sin(uT * 2.3 + ph * 1.7) * 0.25, 0.0, cos(uT * 0.9 + ph * 1.3) * 0.4) * ${SW} * hh * hh;
+    d += vec3(sin(uT * 6.0 + fwp.y * 1.3 + fwp.x * 0.9), 0.5 * sin(uT * 7.1 + fwp.z), cos(uT * 5.3 + fwp.z * 1.1)) * ${FL} * hh;
+    transformed += inverse(mat3(MW)) * d;
+  }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFW;' + NOISE_GLSL)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    float pv = h21(floor(vFW.xz / 9.0) + 0.37);                       // one value per plant
+    diffuseColor.rgb *= 1.0 + ${VA} * (pv - 0.5) * 2.0;
+    diffuseColor.rgb = mix(diffuseColor.rgb, ${AC} * (0.85 + 0.3 * pv), ${AA} * smoothstep(0.55, 0.85, h21(floor(vFW.xz / 2.5) + 4.1)));
+    diffuseColor.rgb *= 1.0 - ${CL} * (1.0 - vnoise(vFW.xz * 0.9 + vFW.y * 0.7) * 1.3);   // leaf clumps: darker gaps
+  }`);
+  };
+  m.customProgramCacheKey = () => 'fol' + [H0, H1, SW, FL, VA, CL, AA, AC].join('_');
+  m.needsUpdate = true;
+}
+// 46: water ripples (moving wave normals) with a sharp sky reflection
+function waterMat(m) {
+  m.roughness = 0.02; m.metalness = 0.1; m.envMapIntensity = 1.7; m.color.multiplyScalar(0.8);
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uT = NAT.t;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec3 vWW;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  {
+    vec2 p = vWW.xz; float t = uT;
+    vec2 g = vec2(cos(p.x * 0.9 + t * 1.6) * 0.9 + cos((p.x + p.y) * 1.7 - t * 2.1) * 0.5 + cos(p.x * 3.7 - p.y * 1.3 + t * 3.3) * 0.22,
+                  cos(p.y * 1.1 - t * 1.4) * 0.9 + cos((p.x - p.y) * 1.9 + t * 2.4) * 0.5 + cos(p.y * 4.1 + p.x * 0.7 - t * 3.0) * 0.22);
+    normal = normalize(normal + (viewMatrix * vec4(g.x, 0.0, g.y, 0.0)).xyz * 0.09);
+  }`);
+  };
+  m.customProgramCacheKey = () => 'water1'; m.needsUpdate = true;
+}
+// 41: palm trunk rings
+function palmTrunk(m) {
+  m.map = cvTex('trunk', (g) => {
+    g.fillStyle = '#8a6a48'; g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 16) {
+      const gr = g.createLinearGradient(0, y, 0, y + 16); gr.addColorStop(0, '#5e4630'); gr.addColorStop(0.25, '#a2805a'); gr.addColorStop(0.8, '#8b6a47'); gr.addColorStop(1, '#4e3a27');
+      g.fillStyle = gr; g.fillRect(0, y, 256, 16);
+    }
+    for (let i = 0; i < 900; i++) { const v = 70 + Math.random() * 90 | 0; g.fillStyle = `rgba(${v},${v * 0.8 | 0},${v * 0.6 | 0},0.25)`; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 6 + Math.random() * 8); }
+  });
+  m.bumpMap = m.map; m.bumpScale = 1.5; m.color.set(0xffffff); m.roughness = 0.9; worldUV(m, 0.5); m.needsUpdate = true;
+}
+function natureMaterial(m, n) {
+  if (n === 'Palm_Leaf') { foliage(m, { h0: 8, h1: 30, sway: 0.35, flutter: 0.06, vary: 0.16, alt: 0xa7b84c, altA: 0.35, rough: 0.7 }); return true; }
+  if (n === 'Palm_Trunk') { palmTrunk(m); return true; }
+  if (n === 'Shrub') { foliage(m, { h0: 0, h1: 5, sway: 0.06, flutter: 0.02, vary: 0.14, clump: 0.3, rough: 0.85 }); return true; }
+  if (n === 'Tree_Dark') { foliage(m, { h0: 4, h1: 30, sway: 0.3, flutter: 0.04, vary: 0.15, clump: 0.25, rough: 0.85 }); return true; }
+  if (n === 'Flower_Pink') { foliage(m, { h0: 0, h1: 3, sway: 0.05, flutter: 0.03, vary: 0.12, alt: 0xd2386c, altA: 0.6, rough: 0.6 }); return true; }
+  if (n === 'Flower_White') { foliage(m, { h0: 0, h1: 3, sway: 0.05, flutter: 0.03, vary: 0.08, alt: 0xffe58a, altA: 0.5, rough: 0.6 }); return true; }
+  if (n === 'Water') { waterMat(m); return true; }
+  return false;
+}
+// 42/47/48: shade trees around the campus wall, birds circling, slow moving clouds
+const natureGroup = new THREE.Group(); natureGroup.visible = false; let birds = [], clouds = null, natureBuilt = false;
+function buildNature() {
+  if (natureBuilt) return; natureBuilt = true;
+  const rnd = (() => { let a = 12345; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+  // trees: trunk + a lumpy crown, instanced (fewer on phones, none on low quality)
+  const NT = LOW ? 0 : isTouch ? 70 : 170;
+  if (NT) {
+    const b = PLACES.campus.bounds, cx = (b[0] + b[1]) / 2, spots = [];
+    const side = (x0, y0, x1, y1, nx, ny) => { const L = Math.hypot(x1 - x0, y1 - y0); for (let d = 0; d < L; d += 26) {
+      const f = d / L, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f; for (const row of [0, 1]) {
+        const o = 22 + row * 34 + rnd() * 14; const px = x + nx * o + (rnd() - 0.5) * 10, py = y + ny * o + (rnd() - 0.5) * 10;
+        if (ny < 0 && Math.abs(px - cx) < 90) continue;                       // keep the gate road clear
+        spots.push([px, py]); } } };
+    side(b[0], b[2], b[1], b[2], 0, -1); side(b[0], b[3], b[1], b[3], 0, 1); side(b[0], b[2], b[0], b[3], -1, 0); side(b[1], b[2], b[1], b[3], 1, 0);
+    while (spots.length > NT) spots.splice((rnd() * spots.length) | 0, 1);
+    const tg = new THREE.CylinderGeometry(0.55, 1.0, 1, 7); tg.translate(0, 0.5, 0);
+    const cg = new THREE.SphereGeometry(1, isTouch ? 14 : 22, isTouch ? 10 : 16); const pa = cg.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = 1 + 0.16 * Math.sin(v.x * 5.1 + v.y * 3.3) * Math.cos(v.z * 4.7 - v.y * 2.1) + 0.08 * Math.sin(v.x * 11 + v.z * 9); v.multiplyScalar(k); v.y *= 0.78; pa.setXYZ(i, v.x, v.y, v.z); }
+    cg.computeVertexNormals();
+    const tm = new THREE.MeshStandardMaterial({ color: 0x5b4432, roughness: 0.95 });
+    const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+    foliage(cm, { h0: -8, h1: 10, sway: 0.5, flutter: 0.05, vary: 0.12, clump: 0.38 });
+    const trunks = new THREE.InstancedMesh(tg, tm, spots.length), crowns = new THREE.InstancedMesh(cg, cm, spots.length * 3);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pp = new THREE.Vector3(), C = new THREE.Color();
+    spots.forEach(([x, y], i) => {
+      const h = 9 + rnd() * 7, r = 9 + rnd() * 6, w = B(x, y); Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
+      trunks.setMatrixAt(i, M.compose(Pp.set(w.x, 0, w.z), Q, S.set(1 + r * 0.04, h + r * 0.4, 1 + r * 0.04)));
+      for (let k = 0; k < 3; k++) {
+        const a = rnd() * 6.28, o = k === 0 ? 0 : r * 0.45;
+        const rr = r * (k === 0 ? 1 : 0.62 + rnd() * 0.15);
+        crowns.setMatrixAt(i * 3 + k, M.compose(Pp.set(w.x + Math.cos(a) * o, h + r * 0.55 + (k === 0 ? 0 : -r * 0.2 + rnd() * r * 0.3), w.z + Math.sin(a) * o), Q, S.set(rr, rr, rr)));
+        crowns.setColorAt(i * 3 + k, C.setHSL(0.24 + rnd() * 0.07, 0.42 + rnd() * 0.15, 0.2 + rnd() * 0.08));
+      }
+    });
+    for (const im of [trunks, crowns]) { im.castShadow = !isTouch; im.receiveShadow = true; im.frustumCulled = false; natureGroup.add(im); }
+  }
+  // birds: two small flocks gliding in wide circles, wings flapping now and then
+  const bm = new THREE.MeshBasicMaterial({ color: 0x2b2420, side: THREE.DoubleSide });
+  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.5, 2.2, 0.25, -0.1, 0, 0, -0.6, 0, 0, -0.6, 2.2, 0.25, -0.1, 1.0, 0.1, -0.9], 3));
+  const body = new THREE.ConeGeometry(0.22, 1.6, 5); body.rotateX(Math.PI / 2);
+  const b = PLACES.campus.bounds, ctr = B((b[0] + b[1]) / 2, (b[2] + b[3]) / 2);
+  for (let f = 0; f < 2; f++) for (let i = 0; i < (isTouch ? 5 : 8); i++) {
+    const g = new THREE.Group(), L = new THREE.Mesh(wg, bm), R = new THREE.Mesh(wg, bm); R.scale.x = -1; g.add(new THREE.Mesh(body, bm), L, R); g.scale.setScalar(1.3);
+    natureGroup.add(g);
+    birds.push({ g, L, R, f, rad: (f ? 260 : 170) + i * 6 + rnd() * 10, h: (f ? 150 : 110) + rnd() * 14, sp: (f ? -0.05 : 0.065) * (0.95 + rnd() * 0.1), ph: i * 0.035 + rnd() * 0.02, fl: rnd() * 6, cx: ctr.x + (f ? 80 : -60), cz: ctr.z + (f ? -60 : 40) });
+  }
+  // clouds: a big dome of soft, warm, slowly drifting cloud layer in front of the sky photo
+  const cmat = new THREE.ShaderMaterial({
+    uniforms: { uT: NAT.t }, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false,
+    vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float uT; varying vec3 vDir;' + NOISE_GLSL + `
+void main() {
+  float e = vDir.y; if (e < 0.03) discard;
+  vec2 uv = vDir.xz / (e + 0.12) * 1.4 + vec2(uT * 0.012, uT * 0.004);
+  float n = fbm(uv) * 0.62 + fbm(uv * 3.2 + 7.0) * 0.38;
+  float c = smoothstep(0.52, 0.8, n);
+  float a = c * smoothstep(0.03, 0.2, e) * 0.5;
+  vec3 col = mix(vec3(1.0, 0.72, 0.5), vec3(1.0, 0.92, 0.84), smoothstep(0.55, 0.9, n)) * 0.95;
+  gl_FragColor = vec4(col, a);
+}` });
+  clouds = new THREE.Mesh(new THREE.SphereGeometry(2400, 32, 16), cmat); clouds.renderOrder = -1; clouds.frustumCulled = false; natureGroup.add(clouds);
+  scene.add(natureGroup);
+}
+function updateNature(dt) {
+  NAT.t.value += dt;
+  if (!natureGroup.visible) return;
+  const t = NAT.t.value;
+  clouds.position.copy(camera.position);
+  for (const q of birds) {
+    const a = q.ph * 40 + t * q.sp, r = q.rad;
+    q.g.position.set(q.cx + Math.cos(a) * r, q.h + Math.sin(t * 0.4 + q.ph * 30) * 5, q.cz + Math.sin(a) * r);
+    q.g.rotation.y = q.sp > 0 ? -a : Math.PI - a; q.g.rotation.z = (q.sp > 0 ? 0.18 : -0.18);
+    const flap = Math.sin(t * 0.5 + q.fl) > 0.2 ? Math.sin(t * 11 + q.fl) * 0.7 : 0.12;   // flap bursts, then glide
+    q.L.rotation.z = flap; q.R.rotation.z = -flap;
+  }
+}
 // ground layers that sit a few centimetres above each other (draw order by depth offset, no flicker)
 const DECAL = { Field_A: 2, Field_B: 2, Line_White: 4, Paving: 1, Paving_Light: 2, Medallion: 3, Gold_Trim: 0, Court_Blue: 2, Court_Blue2: 3, Court_Green: 2, Court_Orange: 3, Road_Yellow: 3 };
 function upgradeMaterial(m, place) {
   const n = (m.name || '').replace(/\.\d+$/, '');
   if (place === 'campus' && exteriorMaterial(m, n)) return;
+  if (natureMaterial(m, n)) return;
   if (n === 'Lawn' || n === 'Shrub_Ground') pbr(m, 'grass', { tint: 0x8fd16a, scale: 0.09, ns: 0.8, blend: true, macro: 0.16, dry: 0.45 });
   else if (n === 'Field_A') pbr(m, 'grass', { tint: 0x86d45e, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
   else if (n === 'Field_B') pbr(m, 'grass', { tint: 0x6cbc4a, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
@@ -845,7 +1005,7 @@ async function go(place, opts = {}) {
   fade.style.opacity = 1; await wait(player.place ? 650 : 0);
   if (player.place && models[player.place]) scene.remove(models[player.place]);
   const root = await load(place, opts.progress);
-  if (place !== 'campus') { roomEnv(place, root); dressRoom(place, root); } else setupTufts(root);
+  if (place !== 'campus') { roomEnv(place, root); dressRoom(place, root); } else { setupTufts(root); buildNature(); }
   scene.add(root); scene.add(avatar);
   const P = PLACES[place]; player.place = place;
   const s = opts.at || P.start; player.pos.copy(B(s.p[0], s.p[1])); player.yaw = s.yaw ?? 0; player.pitch = -0.05;
@@ -853,7 +1013,7 @@ async function go(place, opts = {}) {
   scene.background = place === 'campus' ? SKYPHOTO : new THREE.Color(0xe9e4da);
   scene.backgroundIntensity = place === 'campus' ? 1.0 : 1; scene.backgroundRotation.set(0, SKYROT, 0); scene.environmentRotation.set(0, SKYROT, 0);
   scene.environment = place === 'campus' ? (skyEnv || envTex) : (ROOMENV[place] || envTex);
-  sun.castShadow = place === 'campus';
+  sun.castShadow = place === 'campus'; natureGroup.visible = place === 'campus';
   camera.near = place === 'campus' ? 1.0 : 0.3; camera.far = place === 'campus' ? 3000 : 600; camera.updateProjectionMatrix();
   bloom.strength = place === 'campus' ? 0.28 : 0.14; bloom.threshold = place === 'campus' ? 0.92 : 1.15; bloom.radius = 0.5;
   scene.fog = P.fog ? new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]) : null;
@@ -1116,7 +1276,7 @@ if (showFps) fpsEl.hidden = false;
 function frame() {
   if (gamePaused()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   const dt = Math.min(clock.getDelta(), 0.05);
-  updateTufts(dt);
+  updateTufts(dt); updateNature(dt);
   if (player.place) {
     if (auto) runAuto(dt);
     else if (entering) { /* scripted walk through the door */ }
