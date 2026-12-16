@@ -35,8 +35,8 @@ const QPICK = QLEVELS.includes(urlQ) ? urlQ : QLEVELS.includes(savedQ) ? savedQ 
 const Q = QPICK === 'auto' ? autoQuality() : QPICK;
 const HIGH = Q === 'high', LOW = Q === 'low';
 const QSET = {
-  low: { pr: 1, shadow: 1024, shadowType: THREE.PCFShadowMap, bloom: false, smaa: false },
-  medium: { pr: 1.25, shadow: 1024, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
+  low: { pr: isTouch ? 1.25 : 1, shadow: 1024, shadowType: THREE.PCFShadowMap, bloom: false, smaa: isTouch },   // phones: keep edges clean (cheap at this resolution)
+  medium: { pr: isTouch ? 1.6 : 1.25, shadow: 1024, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
   high: { pr: 1.5, shadow: 2048, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
 }[Q];
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -159,8 +159,8 @@ const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> thr
 // ------------------------------------------------------------------ places
 // AABBs in Blender plan coordinates [x0, x1, y0, y1]; circles [x, y, r].
 const PLACES = {
-  campus: {
-    url: 'assets/tour/campus.glb?v=20261217c', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
+  campus: {   // phones / low quality: lighter model (simplified trees, palms, lettering)
+    url: (isTouch || LOW) ? 'assets/tour/campus_lite.glb?v=20261217c' : 'assets/tour/campus.glb?v=20261217c', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
     start: { p: [100, -276], yaw: 0 },
     bounds: [-106, 334, -280, 90],
     boxes: [
@@ -363,7 +363,7 @@ function load(place, onProgress) {
           upgradeMaterial(m, place);
         }
         o.frustumCulled = true;
-        if (place === 'campus') { o.castShadow = true; o.receiveShadow = true; } else o.receiveShadow = true;
+        if (place === 'campus') { o.castShadow = !(isTouch && NOSHADOW.test(ms[0].name || '')); o.receiveShadow = true; } else o.receiveShadow = true;
       });
       models[place] = root; res(root);
     }, (e) => onProgress && e.total && onProgress(e.loaded / e.total), rej);
@@ -851,6 +851,7 @@ const hint = $('#hint'); const perf = { n: 0, t: 0, step: 0, fn: 0, ft: 0 };
 const fpsEl = $('#fps'); let showFps = new URLSearchParams(location.search).has('fps');
 if (showFps) fpsEl.hidden = false;
 function frame() {
+  if (gamePaused()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   const dt = Math.min(clock.getDelta(), 0.05);
   if (player.place) {
     if (auto) runAuto(dt);
@@ -912,7 +913,7 @@ function frame() {
     if (perf.t / perf.n > 1 / 35 && perf.step < 3) {
       perf.step++;
       if (perf.step === 1 && gtao && gtao.enabled) gtao.enabled = false;
-      else if (perf.step <= 2 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); composer.setPixelRatio(1); perf.step = 2; }
+      else if (perf.step <= 2 && renderer.getPixelRatio() > 1) { const pr = renderer.getPixelRatio() > 1.3 ? 1.25 : 1; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); perf.step = pr > 1 ? 1 : 2; }
       else { bloom.enabled = false; smaa.enabled = false; perf.step = 3; }
     }
     perf.n = 0; perf.t = 0;
@@ -926,7 +927,27 @@ function frame() {
   if (!showFps && perf.ft > 5) { perf.fn = 0; perf.ft = 0; }
   requestAnimationFrame(frame);
 }
+function fitView() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
+addEventListener('orientationchange', () => { setTimeout(fitView, 250); setTimeout(fitView, 700); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+
+
+// ------------------------------------------------------------------ phone game mode: fullscreen + landscape
+const NOSHADOW = /^(Letter|Flower|Shrub|Gold_Trim|Mullion|Steel_Grey|Garden_Light|Light_Strip|Tree_Dark)/;
+const portraitMQ = matchMedia('(orientation: portrait)');
+function gamePaused() { return isTouch && portraitMQ.matches && document.body.classList.contains('playing'); }
+async function gameMode() {
+  const el = document.documentElement;
+  try {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    }
+  } catch (e) {}
+  try { await screen.orientation.lock('landscape'); } catch (e) {}   // Android Chrome; iPhone shows the rotate screen instead
+  setTimeout(fitView, 300);
+}
+$('#rotate').addEventListener('click', gameMode);
 
 // ------------------------------------------------------------------ quality menu
 {
@@ -955,6 +976,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
     clearInterval(tipT); pbar.style.width = '100%'; ppct.textContent = '100%'; ptext.textContent = 'Concept visualisation of the planned campus · not yet built';
     const st = $('#start'); st.style.display = 'inline-flex';
     st.onclick = () => {
+      if (isTouch) { document.body.classList.add('playing'); gameMode(); }
       $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 650); canvas.focus();
       if (player.place === 'campus') { say('Welcome to ILMA Global Academy', 'Use Guided Tour, or walk around yourself. Walk to the main entrance to go inside: the mosque, a smart classroom and the offices.'); if (!at) setTimeout(startAuto, 1800); }
       else say(...INTRO[player.place], 8000);
