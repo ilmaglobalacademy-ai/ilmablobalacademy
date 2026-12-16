@@ -131,6 +131,10 @@ const publicView = () => {
   };
 };
 
+/* ---------- live 3D tour viewers: anonymous random tab ids only (no IP, nothing stored on disk) ---------- */
+const TOUR_TTL = 50e3, tourLive = new Map();
+const tourCount = () => { const now = Date.now(); for (const [k, t] of tourLive) if (now - t > TOUR_TTL) tourLive.delete(k); return tourLive.size; };
+
 /* ---------- routes ---------- */
 const server = http.createServer(async (req, res) => {
   try {
@@ -149,6 +153,16 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       if (authed(req)) return send(res, 200, { ok: true, admin: true });
       return send(res, 200, analytics.track(req, b, ip));
+    }
+
+    // 3D tour heartbeat: every open tour tab pings about every 20 s; the answer is how many are watching right now
+    if (req.method === "GET" && p === "/api/tour/live") return send(res, 200, { watching: tourCount() });
+    if (req.method === "POST" && p === "/api/tour/ping") {
+      if (limited("tour:" + ip, 600, 3600e3)) return send(res, 429, { watching: tourCount() });
+      const b = await readBody(req);
+      const sid = String(b.sid || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 24);
+      if (sid.length >= 8) { if (b.bye) tourLive.delete(sid); else if (tourLive.has(sid) || tourLive.size < 20000) tourLive.set(sid, Date.now()); }
+      return send(res, 200, { watching: tourCount() });
     }
 
     // donor submits a gift after paying by UPI
@@ -192,7 +206,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === "GET" && p.startsWith("/api/admin/analytics")) {
         const q = Object.fromEntries(url.searchParams);
         if (p === "/api/admin/analytics") return send(res, 200, analytics.report(q));
-        if (p === "/api/admin/analytics/live") return send(res, 200, analytics.live());
+        if (p === "/api/admin/analytics/live") return send(res, 200, { ...analytics.live(), tour: tourCount() });
         if (p === "/api/admin/analytics/visitor") { const v = analytics.visitor(String(q.v || "")); return v ? send(res, 200, v) : send(res, 404, { error: "Visitor not found." }); }
         if (p === "/api/admin/analytics/export") {
           res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="ilma-visits-${new Date().toISOString().slice(0, 10)}.csv"`, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });

@@ -36,8 +36,8 @@ const Q = QPICK === 'auto' ? autoQuality() : QPICK;
 const HIGH = Q === 'high', LOW = Q === 'low';
 const QSET = {
   low: { pr: isTouch ? 1.25 : 1, shadow: 1024, shadowType: THREE.PCFShadowMap, bloom: false, smaa: isTouch },   // phones: keep edges clean (cheap at this resolution)
-  medium: { pr: isTouch ? 1.6 : 1.25, shadow: 1024, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
-  high: { pr: 1.5, shadow: 2048, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
+  medium: { pr: isTouch ? 1.6 : 1.25, shadow: isTouch ? 1024 : 2048, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
+  high: { pr: 1.5, shadow: 4096, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
 }[Q];
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, QSET.pr));
@@ -55,16 +55,16 @@ scene.environment = envTex;
 const SKYPHOTO = new THREE.TextureLoader().load('assets/tour/tex/sky.webp', (t) => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; });
 let skyEnv = null;
 new RGBELoader().setDataType(THREE.FloatType).load('assets/tour/tex/sky_env.hdr', (t) => {
-  const d = t.image.data; for (let i = 0; i < d.length; i++) if (d[i] > 4) d[i] = 4;   // tame the sun disc: no glare on grazing surfaces
+  const d = t.image.data; alignSky(t); for (let i = 0; i < d.length; i++) if (d[i] > 4) d[i] = 4;   // tame the sun disc: no glare on grazing surfaces
   t.mapping = THREE.EquirectangularReflectionMapping; skyEnv = pmrem.fromEquirectangular(t).texture; t.dispose(); if (player.place === 'campus') scene.environment = skyEnv; });
 
 // ------------------------------------------------------------------ post-processing
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 let gtao = null;
-if (HIGH) {
+if (HIGH || (Q === 'medium' && !isTouch)) {
   gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
-  gtao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12 });
+  gtao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: HIGH ? 12 : 8 });
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
   gtao.blendIntensity = 0.85; composer.addPass(gtao);
 }
@@ -150,8 +150,22 @@ const SKY = skyTexture('#1d2d5c', '#c97c4a', '#f3c27e');
 const hemi = new THREE.HemisphereLight(0xffe2b8, 0x2a3a2a, 1.1);
 const sun = new THREE.DirectionalLight(0xffc48a, 1.6); sun.position.set(-300, 220, 260);
 sun.shadow.mapSize.set(QSET.shadow, QSET.shadow); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.8; sun.shadow.radius = 4;
-Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 900 });
+const SHW = HIGH ? 130 : 90;                       // half-size of the shadow box that follows the player
+Object.assign(sun.shadow.camera, { left: -SHW, right: SHW, top: SHW, bottom: -SHW, near: 10, far: 900 });
 const SUNDIR = sun.position.clone().normalize();
+// Phase 2 (11-12): the sun light keeps its direction (front-left of the building, low golden sun); the sky photo
+// is turned so its sun sits in that same direction, and the light colour follows the low evening sun.
+const SUN_AZ = Math.atan2(260, -300), SUN_EL = THREE.MathUtils.degToRad(17);
+let SKYROT = 2.2;
+sun.position.set(Math.cos(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), Math.sin(SUN_AZ) * Math.cos(SUN_EL)).multiplyScalar(420);
+SUNDIR.copy(sun.position).normalize();
+function alignSky(t) {                             // find the sun disc in the HDR and rotate the sky so it matches the light
+  const d = t.image.data, w = t.image.width, h = t.image.height; let best = -1, bi = 0;
+  for (let i = 0; i < w * h; i++) { const L = d[i * 4] * 0.2126 + d[i * 4 + 1] * 0.7152 + d[i * 4 + 2] * 0.0722; if (L > best) { best = L; bi = i; } }
+  const u = ((bi % w) + 0.5) / w;
+  SKYROT = (u - 0.5) * Math.PI * 2 - SUN_AZ;
+  if (player.place === 'campus') { scene.backgroundRotation.set(0, SKYROT, 0); scene.environmentRotation.set(0, SKYROT, 0); }
+}
 scene.add(hemi, sun, sun.target);
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> three
@@ -583,19 +597,20 @@ async function go(place, opts = {}) {
   fade.style.opacity = 1; await wait(player.place ? 650 : 0);
   if (player.place && models[player.place]) scene.remove(models[player.place]);
   const root = await load(place, opts.progress);
+  if (place !== 'campus') { roomEnv(place, root); dressRoom(place, root); }
   scene.add(root); scene.add(avatar);
   const P = PLACES[place]; player.place = place;
   const s = opts.at || P.start; player.pos.copy(B(s.p[0], s.p[1])); player.yaw = s.yaw ?? 0; player.pitch = -0.05;
   anim.lastPos.copy(player.pos); anim.face = player.yaw + Math.PI; anim.speed = 0;
   scene.background = place === 'campus' ? SKYPHOTO : new THREE.Color(0xe9e4da);
-  scene.backgroundIntensity = place === 'campus' ? 1.0 : 1; scene.backgroundRotation.set(0, 2.2, 0); scene.environmentRotation.set(0, 2.2, 0);
-  scene.environment = place === 'campus' && skyEnv ? skyEnv : envTex;
+  scene.backgroundIntensity = place === 'campus' ? 1.0 : 1; scene.backgroundRotation.set(0, SKYROT, 0); scene.environmentRotation.set(0, SKYROT, 0);
+  scene.environment = place === 'campus' ? (skyEnv || envTex) : (ROOMENV[place] || envTex);
   sun.castShadow = place === 'campus';
   camera.near = place === 'campus' ? 1.0 : 0.3; camera.far = place === 'campus' ? 3000 : 600; camera.updateProjectionMatrix();
   bloom.strength = place === 'campus' ? 0.28 : 0.14; bloom.threshold = place === 'campus' ? 0.92 : 1.15; bloom.radius = 0.5;
   scene.fog = P.fog ? new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]) : null;
   renderer.toneMappingExposure = P.exposure;
-  hemi.intensity = place === 'campus' ? 1.0 : 0.45; sun.intensity = place === 'campus' ? 1.5 : 0.25;
+  hemi.intensity = place === 'campus' ? 1.0 : 0.45; sun.intensity = place === 'campus' ? 1.15 : 0.25;
   $('#bPlace').value = place;
   buildDoors(place); drawMapBase(); fade.style.opacity = 0; trimMemory(place);
   if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
@@ -900,7 +915,7 @@ function frame() {
     drawMap();
   }
   if (player.place === 'campus') {                 // keep the shadow map centred on the player
-    const tx = 180 / sun.shadow.mapSize.x * 4;           // snap step (a few texels)
+    const tx = 2 * SHW / sun.shadow.mapSize.x * 4;           // snap step (a few texels)
     sun.target.position.set(Math.round(player.pos.x / tx) * tx, 0, Math.round(player.pos.z / tx) * tx);
     sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 420);
   }
@@ -932,6 +947,60 @@ addEventListener('orientationchange', () => { setTimeout(fitView, 250); setTimeo
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 
 
+// ------------------------------------------------------------------ Phase 2: indoor light
+// 15: each room gets its own reflection/ambient probe, captured from the room itself (walls, ceiling lights, windows)
+const ROOMENV = {};
+function roomEnv(place, root) {
+  if (ROOMENV[place]) return;
+  const P = PLACES[place], b = P.bounds, c = B((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, place === 'mosque' ? 14 : 6);
+  const tmp = new THREE.Scene(); tmp.background = new THREE.Color(0xd8d2c6);
+  tmp.add(new THREE.HemisphereLight(0xfff3e4, 0x8d8476, 1.4));
+  const old = root.position.clone(); root.position.sub(c); tmp.add(root);    // fromScene captures from the origin
+  ROOMENV[place] = pmrem.fromScene(tmp, 0.03, 0.3, 600).texture;
+  tmp.remove(root); root.position.copy(old);
+}
+function warmLights(root, place) {                  // 17: colour temperature of the ceiling panels / coves / lanterns
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      const n = (m.name || '').replace(/\.\d+$/, '');
+      if (n === 'Panel_Light') m.emissive.set(0xfff4e8);            // ~4500 K neutral-warm white
+      else if (n === 'Cove') m.emissive.set(0xffd6a0);              // ~3000 K warm cove strip
+      else if (n === 'Lantern_Glow') { m.emissive.set(0xffbf6e); m.emissiveIntensity = Math.max(m.emissiveIntensity, 1.6); }
+      else if (place === 'mosque' && (n === 'Dome_Inner' || n === 'Stained_Glass')) m.emissiveIntensity = Math.max(m.emissiveIntensity, 1.3);
+    }
+  });
+}
+function glowTex(draw) { const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function dressRoom(place, root) {
+  if (root.userData.dressed) return; root.userData.dressed = true;
+  warmLights(root, place);
+  if (place === 'classroom') {                      // 16: afternoon sun through the west windows: light shafts + sun patches
+    const beamT = glowTex((g) => { const gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, 'rgba(255,214,150,0.9)'); gr.addColorStop(1, 'rgba(255,214,150,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const e = g.createLinearGradient(0, 0, 0, 128); e.addColorStop(0, 'rgba(0,0,0,1)'); e.addColorStop(0.25, 'rgba(0,0,0,0)'); e.addColorStop(0.75, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,1)');
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = e; g.fillRect(0, 0, 128, 128); });
+    const patchT = glowTex((g) => { g.filter = 'blur(6px)'; g.fillStyle = 'rgba(255,220,160,1)'; g.fillRect(16, 16, 96, 96); });
+    const beamM = new THREE.MeshBasicMaterial({ map: beamT, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const patchM = new THREE.MeshBasicMaterial({ map: patchT, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const g = new THREE.Group(); g.name = 'SunShafts';
+    const dir = new THREE.Vector3(1, -0.62, 0.18).normalize(), L = 15;
+    for (const zc of [-5.5, -12.5, -19.5, -26.5]) {
+      for (const yy of [4.2, 7.0, 9.8]) {                         // a soft sheet of light from each pane, three layers high
+        const geo = new THREE.PlaneGeometry(L, 4.6); geo.translate(L / 2, 0, 0);
+        const m = new THREE.Mesh(geo, beamM); m.position.set(-19.4, yy, zc);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir); m.rotateX(Math.PI / 2); m.renderOrder = 5; g.add(m);
+      }
+      const t = (0 - 7.0) / dir.y, hit = new THREE.Vector3(-19.4, 7.0, zc).addScaledVector(dir, t);   // where the middle ray meets the floor
+      const pg = new THREE.PlaneGeometry(8.5, 4.6); pg.rotateX(-Math.PI / 2);
+      const pm = new THREE.Mesh(pg, patchM); pm.position.set(Math.min(hit.x, -4), 0.04, hit.z); pm.renderOrder = 4; g.add(pm);
+    }
+    root.add(g);
+  }
+  if (place === 'mosque') {                         // 18: warm glow from the existing gold-ring chandelier under the dome
+    const L1 = new THREE.PointLight(0xffd29a, 2600, 120, 1.6); L1.position.set(0, 33, -32); root.add(L1);
+  }
+}
+
 // ------------------------------------------------------------------ phone game mode: fullscreen + landscape
 const NOSHADOW = /^(Letter|Flower|Shrub|Gold_Trim|Mullion|Steel_Grey|Garden_Light|Light_Strip|Tree_Dark)/;
 const portraitMQ = matchMedia('(orientation: portrait)');
@@ -948,6 +1017,28 @@ async function gameMode() {
   setTimeout(fitView, 300);
 }
 $('#rotate').addEventListener('click', gameMode);
+
+// ------------------------------------------------------------------ live viewers: "12 watching live"
+// Each open tour tab sends an anonymous heartbeat (a random tab id, nothing else) about every 20 s.
+{
+  const el = $('#live'), span = el.querySelector('span');
+  const sid = ((crypto.randomUUID && crypto.randomUUID()) || (Math.random().toString(36).slice(2) + Date.now().toString(36))).replace(/-/g, '').slice(0, 24);
+  let timer = null;
+  const show = (n) => {
+    if (!(n >= 1)) return; el.hidden = false;
+    span.innerHTML = n === 1 ? '<b>1</b> watching live (you)' : '<b>' + n.toLocaleString('en-IN') + '</b> watching live';
+  };
+  const ping = (bye) => {
+    const body = JSON.stringify({ sid, bye: bye ? 1 : 0 });
+    if (bye) { if (navigator.sendBeacon) navigator.sendBeacon('api/tour/ping', new Blob([body], { type: 'text/plain' })); return; }
+    fetch('api/tour/ping', { method: 'POST', body, headers: { 'Content-Type': 'text/plain' } }).then((r) => (r.ok ? r.json() : null)).then((j) => j && show(j.watching)).catch(() => {});
+  };
+  const start = () => { if (timer) return; ping(); timer = setInterval(ping, 20000); };
+  const stop = () => { clearInterval(timer); timer = null; ping(true); };
+  document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? stop() : start()));
+  addEventListener('pagehide', () => ping(true));
+  if (location.protocol !== 'file:') start();
+}
 
 // ------------------------------------------------------------------ quality menu
 {

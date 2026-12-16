@@ -60,6 +60,11 @@ select.btn{padding-right:14px}select.btn option{background:#0a1a3c;color:#f3ecdc
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(248,221,152,.8);z-index:4;pointer-events:none}
 @media (max-width:720px){#help{display:none}#bQ{max-width:44px;padding-left:12px;padding-right:12px;color:transparent;text-shadow:0 0 0 var(--ink)}#fps{top:auto;bottom:206px}.brand b{font-size:14px}.btn{padding:8px 11px;font-size:12px}#map{width:120px;height:120px;bottom:70px}#caption{bottom:200px}.cv{bottom:8px;left:8px;right:8px;text-align:center}}
 body.touch #joy{display:block}
+#live{position:fixed;left:14px;top:72px;z-index:6;display:flex;align-items:center;gap:8px;padding:7px 13px;font:600 12px Inter,sans-serif;color:var(--ink)}
+#live[hidden]{display:none}#live b{color:var(--gold-l);font-weight:700}
+#live i{width:8px;height:8px;border-radius:50%;background:#ff4d4d;animation:lp 1.6s infinite}
+@keyframes lp{0%{box-shadow:0 0 0 0 rgba(255,77,77,.65)}70%{box-shadow:0 0 0 8px rgba(255,77,77,0)}100%{box-shadow:0 0 0 0 rgba(255,77,77,0)}}
+#fps{top:116px}
 #rotate{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:30px;background:radial-gradient(ellipse at center,#0d2250,#040c22 70%)}
 #rotate .ph{width:58px;height:96px;border:3px solid var(--gold);border-radius:12px;position:relative;animation:rot 2.2s ease-in-out infinite}
 #rotate .ph:after{content:"";position:absolute;left:50%;bottom:6px;width:10px;height:3px;margin-left:-5px;border-radius:3px;background:var(--gold)}
@@ -80,7 +85,7 @@ body.touch #joy{display:block}
 #map{width:92px;height:92px;right:max(10px,env(safe-area-inset-right));bottom:10px}
 #caption{bottom:36px;max-width:min(460px,calc(100% - 300px));padding:8px 14px}#caption h3{font-size:15px}#caption p{font-size:12px}
 .cv{left:50%;right:auto;transform:translateX(-50%);bottom:6px;font-size:10px;padding:4px 10px;white-space:nowrap}
-#act{bottom:84px}#fps{top:52px;left:10px}
+#act{bottom:84px}#fps{top:90px;left:10px}#live{top:52px;left:10px;padding:5px 10px;font-size:11px}
 }
 </style>
 <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.min.js","three/addons/":"./assets/vendor/three/addons/"}}</script>
@@ -120,6 +125,7 @@ body.touch #joy{display:block}
 <div id="fade"></div>
 <div id="rotate" role="dialog" aria-label="Turn your phone sideways"><div class="ph"></div><h2>Turn your phone sideways</h2><p>The 3D campus tour plays in landscape, like a game. Rotate your phone, or tap here for full screen.</p></div>
 <div id="fps" class="glass" hidden></div>
+<div id="live" class="glass" hidden aria-live="polite"><i></i><span></span></div>
 <div id="load">
   <img src="assets/emblem.png" alt="">
   <h1>ILMA Global Academy</h1>
@@ -131,7 +137,7 @@ body.touch #joy{display:block}
   <button class="btn gold" id="start">Start the tour</button>
 </div>
 <noscript><p style="padding:30px">The virtual tour needs JavaScript and WebGL.</p></noscript>
-<script type="module" src="assets/tour/tour.js?v=20261217h1"></script>
+<script type="module" src="assets/tour/tour.js?v=20261217i1"></script>
 <script src="assets/track.js?v=20261215b" defer></script>
 </body>
 </html>
