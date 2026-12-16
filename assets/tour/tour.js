@@ -528,27 +528,31 @@ const PLACES = {
     ],
   },
   lobby: {
-    url: 'assets/tour/lobby.glb?v=20261216L', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    url: 'assets/tour/lobby.glb?v=20261216P', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3], yaw: 0 },
-    bounds: [-9.4, 49.4, 0.6, 93.4],                                              // corridor + the indoor passage to the masjid
+    bounds: [-9.4, 99.4, 0.6, 93.4],                                              // corridor + the indoor passage to the masjid (3 classrooms on it)
     boxes: [
-      [9.4, 51, 0, 48.9], [9.4, 51, 60.1, 95],                                      // right side: rooms (only the passage is open)
-      [21.5, 22.5, 48, 49.6], [21.5, 22.5, 59.4, 61], [33.5, 34.5, 48, 49.6], [33.5, 34.5, 59.4, 61],   // passage arch piers
+      [9.4, 101, 0, 48.9], [9.4, 101, 60.1, 95],                                    // right side: rooms (only the passage is open)
+      ...[22, 34, 54, 74, 94].flatMap((x) => [[x - 0.5, x + 0.5, 48, 49.6], [x - 0.5, x + 0.5, 59.4, 61]]),   // passage arch piers
       [-10, -6.4, 76, 82.2], [-10, -6.4, 84, 90.2],                                // lounge sofas by the garden windows
       [8.2, 10, 1.5, 6.3], [9.1, 10, 7, 13.4],                                     // lit planter, lift
       [-10, -6.2, 2.3, 17.5], [-6.3, -4.75, 15.2, 16.7],                           // staircase, directory pillar
     ],
     circles: [[-5, 79.1, 1.15], [-5, 87.1, 1.15], [-8.1, 75.2, 0.5], [-8.1, 83.2, 0.5],
       [-5.3, 2.0, 0.9], [6.8, 1.9, 0.9], [-8.2, 91.8, 0.8], [8.2, 91.8, 0.8], [-8.6, 91.6, 0.8], [-8.6, 17.6, 0.5],
-      [-9.0, 42.9, 0.6], [-9.0, 58.9, 0.6], [-9.0, 74.9, 0.6], [9.0, 16, 0.6], [9.0, 47, 0.6], [9.0, 62.5, 0.6], [16, 49.9, 0.7], [16, 59.1, 0.7], [46, 49.9, 0.7], [46, 59.1, 0.7]],
-    labels: [['Founder', -6.5, 35], ['Guest', -6.5, 51], ['Teachers', -6.5, 67], ['B-101', 6.5, 31.25], ['Masjid', 6.5, 54.5], ['B-102', 6.5, 77.75]],
+      [-9.0, 42.9, 0.6], [-9.0, 58.9, 0.6], [-9.0, 74.9, 0.6], [9.0, 16, 0.6], [9.0, 47, 0.6], [9.0, 62.5, 0.6], [16, 49.9, 0.7], [16, 59.1, 0.7], [96, 49.9, 0.7], [96, 59.1, 0.7],
+      ...[35.3, 52.7, 55.3, 72.7, 75.3, 92.7].map((x) => [x, 49.5, 0.6])],
+    labels: [['Founder', -6.5, 35], ['Guest', -6.5, 51], ['Teachers', -6.5, 67], ['B-101', 6.5, 31.25], ['Masjid', 6.5, 54.5], ['B-102', 6.5, 77.75], ['B-103', 44, 40], ['B-104', 64, 40], ['B-105', 84, 40], ['Masjid', 97, 54.5]],
     portals: [
       { at: [0, 1.6], r: 3.0, to: 'campus', text: 'Go back out to the campus', back: true },
       { at: [-8.4, 35], r: 3.0, to: 'owner', text: "Enter the Founder & Chairman's Office", door: { c: [-9.38, 35], w: 4.6, h: 7.6, n: [1, 0], kind: 'slide' } },
       { at: [-8.4, 67], r: 3.0, to: 'teachers', text: "Enter the Teachers' Office", door: { c: [-9.38, 67], w: 4.6, h: 7.6, n: [1, 0], kind: 'slide' } },
       { at: [8.4, 31.25], r: 3.0, to: 'classroom', text: 'Enter Classroom B-101', door: { c: [9.38, 31.25], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
       { at: [8.4, 77.75], r: 3.0, to: 'classroom', text: 'Enter Classroom B-102', door: { c: [9.38, 77.75], w: 4.6, h: 7.6, n: [-1, 0], kind: 'slide' } },
-      { at: [47.4, 54.5], r: 3.4, to: 'mosque', text: 'Enter the Masjid (indoor passage)', door: { c: [49.88, 54.5], w: 7, h: 8.8, n: [-1, 0], kind: 'swing' } },
+      { at: [27, 50.3], r: 2.4, to: 'classroom', text: 'Enter Classroom B-101 (side door)', door: { c: [27, 48.72], w: 3.8, h: 7.6, n: [0, 1], kind: 'swing' } },
+      { at: [27, 58.7], r: 2.4, to: 'classroom', text: 'Enter Classroom B-102 (side door)', door: { c: [27, 60.28], w: 3.8, h: 7.6, n: [0, -1], kind: 'swing' } },
+      ...[['B-103', 44], ['B-104', 64], ['B-105', 84]].map(([c, x]) => ({ at: [x, 50.3], r: 2.8, to: 'classroom', text: 'Enter Classroom ' + c, door: { c: [x, 48.62], w: 4.6, h: 7.6, n: [0, 1], kind: 'slide' } })),
+      { at: [97.4, 54.5], r: 3.4, to: 'mosque', text: 'Enter the Masjid (indoor passage)', door: { c: [99.88, 54.5], w: 7, h: 8.8, n: [-1, 0], kind: 'swing' } },
     ],
   },
 };
@@ -556,13 +560,13 @@ const PLACES = {
 const ARRIVE = {
   campus: { lobby: { p: [-20, -17], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI } },
   mosque: { lobby: { p: [-36, 7], yaw: 0 }, classroom: { p: [36, 7], yaw: 0 } },
-  lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 31.25], yaw: Math.PI / 2 }, mosque: { p: [44, 54.5], yaw: Math.PI / 2 } },
+  lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 31.25], yaw: Math.PI / 2 }, mosque: { p: [94, 54.5], yaw: Math.PI / 2 } },
   teachers: { owner: { p: [0, 3.5], yaw: 0 } },
   owner: { teachers: { p: [0, 3.5], yaw: 0 } },
 };
 const NAMES = { lobby: 'Academic Wing – B', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office" };
 const INTRO = {
-  lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B. On the left are the Founder & Chairman\'s Office, the Guest Room and the Teachers\' Office; on the right are two large classrooms, B-101 and B-102, and between them an indoor passage straight to the Masjid.'],
+  lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B. On the left are the Founder & Chairman\'s Office, the Guest Room and the Teachers\' Office; on the right are two large classrooms, B-101 and B-102, and between them an indoor passage to the Masjid, with doors into B-101 and B-102 and three more classrooms, B-103, B-104 and B-105, one after another.'],
   mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
   classroom: ['Smart Classroom', 'Walk between the desks. The door behind you leads back to the Wing B corridor.'],
   teachers: ["Teachers' Office", 'The staff meeting room. The door behind you leads back to the corridor; the left door goes to the Founder\'s Office.'],
@@ -610,6 +614,7 @@ const TOUR = {
     { p: [0, 12] },
     { p: [2, 31.25], look: [12, 31.25, 5], t: 'Classroom B-101', d: 'On the right, the large smart classrooms B-101 and B-102 behind glass fronts with arched green signs.' },
     { p: [2, 54.5], look: [40, 54.5, 5], t: 'Way to the Masjid', d: 'Between the classrooms, a lit arcade leads indoors straight to the Masjid, so students walk from class to prayer without going outside.' },
+    { p: [36, 56.5], look: [64, 42, 4], t: 'Classrooms on the passage', d: 'Along the passage are doors into B-101 and B-102, then three more classrooms one after another: B-103, B-104 and B-105, and the Masjid door at the end.' },
     { p: [-2, 51], look: [-14, 51, 4.5], t: 'Guest Room', d: 'On the left, a guest room for parents and visitors: sofas, a picture window onto the campus and the ILMA arch.' },
     { p: [-2, 35], look: [-12, 35, 4.5], t: 'Founder & Chairman\'s Office', d: 'The first room on the left is the office of the Founder & Chairman.' },
     { p: [-6.2, 35], look: [-12, 35, 5], t: 'Founder & Chairman\'s Office', d: 'Let us step inside.', go: 'owner' },
