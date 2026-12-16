@@ -30,6 +30,7 @@ window.ILMA = {
   // 365 Journey: add one line per video you post.
   // { day: 1, title: "Why I started", url: "https://youtube.com/..." }
   journey: [
-    // { day: 1, title: "Day 1: Why I am building this school", url: "" },
+    { day: 1, title: "Day 1: I Have a Dream", url: "https://youtube.com/shorts/zpDoGtLYqNk" },
+    { day: 2, title: "Day 2: Ek Eent, Ek Safar", url: "https://youtube.com/shorts/ikFIwDOB-ng" },
   ]
 };
