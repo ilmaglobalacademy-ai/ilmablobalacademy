@@ -445,7 +445,7 @@ const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> thr
 // AABBs in Blender plan coordinates [x0, x1, y0, y1]; circles [x, y, r].
 const PLACES = {
   campus: {   // phones / low quality: lighter model (simplified trees, palms, lettering)
-    url: (isTouch || LOW) ? 'assets/tour/campus_lite.glb?v=20261216w' : 'assets/tour/campus.glb?v=20261216w', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
+    url: (isTouch || LOW) ? 'assets/tour/campus_lite.glb?v=20261216y' : 'assets/tour/campus.glb?v=20261216y', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
     start: { p: [100, -276], yaw: 0 },
     bounds: [-106, 334, -280, 90],
     boxes: [
@@ -630,13 +630,13 @@ const TOUR = {
   ],
 };
 
-// ------------------------------------------------------------------ bigger campus: the main building is wider (one more wing
-// each side) and deeper (56 -> 84 ft), the football ground is 1.44 x 1.35 bigger. Same map as build.py (CMX / CMY);
+// ------------------------------------------------------------------ bigger campus: the main building is wider (a wide extra wing,
+// 84 ft, each side) and deeper (56 -> 84 ft), the football ground is 1.44 x 1.35 bigger. Same map as build.py (CMX / CMY);
 // the numbers above stay in the old layout and are mapped here once.
-const DXW = 37, DK = 1.5, FSX = 1 + DXW / 84, FSY = 1.35;
+const DXW = 84, DK = 1.5, FSX = 1 + DXW / 84, FSY = 1.7;
 const CMY = (y) => (y < -205 ? y - 130 * (FSY - 1) : y < -75 ? -75 + (y + 75) * FSY : y <= 0 ? y : y < 56 ? y * DK : y + 56 * (DK - 1));
 const CMX = (x, y) => {
-  if (y < -230) { if (x >= 72 && x <= 128) return x; if (x >= 16 && x < 72) return -21 + (x - 16) * 93 / 56; if (x > 128 && x <= 184) return 221 - (184 - x) * 93 / 56; }
+  if (y < -230) { if (x >= 72 && x <= 128) return x; if (x >= 16 && x < 72) return 16 - DXW + (x - 16) * (56 + DXW) / 56; if (x > 128 && x <= 184) return 184 + DXW - (184 - x) * (56 + DXW) / 56; }
   return x < 16 ? x - DXW : x > 184 ? x + DXW : 100 + (x - 100) * FSX;
 };
 const CM = (p) => [CMX(p[0], p[1]), CMY(p[1]), ...p.slice(2)];
