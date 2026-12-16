@@ -504,20 +504,64 @@ def ogee_panel(xc, w, z0, zt, yf, sgn, tex='Lattice'):
     lathe('Gold_Trim', [(0, 0.35), (0.5, 0.35), (1.2, 0.12), (1.8, 0)], (xc, yo, zt + 0.2), 10, smooth=True)
 
 def pier(a, b, H, fy, by, kiosk):
+    """Lattice tower (part 3, matched to the reference): projecting stone pilasters framing a recessed
+    green lattice panel with a pointed top, crown cornice + parapet, and on the main towers a set-back
+    stair-room kiosk with its own cornice, glow window and mast."""
     set_group('Main Building', f'Lattice Tower {a}-{b}')
+    W = b - a; xc = (a + b) / 2
+    pw = max(1.5, min(2.6, W * 0.17))             # pilaster width
+    pd = 1.6 if kiosk else 1.0                    # how far the pilasters stand out of the face
     box('Stone_White', a, b, fy, by, 0, H)
     for sgn, yf in [(-1, fy), (1, by)]:
-      with part('FACADE_PANELS', 'FACADE_PANEL_LATTICE'):
-        ogee_panel((a + b) / 2, (b - a) - 1.9, 2.5, H - 3.2, yf, sgn)
-        lx0, lx1 = (yf - 0.32, yf - 0.28) if sgn < 0 else (yf + 0.28, yf + 0.32)
-        box('Light_Strip', a + 0.2, a + 0.42, lx0, lx1, 1, H - 2); box('Light_Strip', b - 0.42, b - 0.2, lx0, lx1, 1, H - 2)
-    box('Stone_Cream', a - 0.3, b + 0.3, fy - 0.3, by + 0.3, H, 0.8)
-    box('Gold_Trim', a - 0.35, b + 0.35, fy - 0.35, fy - 0.3, H + 0.2, 0.3)
-    for xx in (a + 0.6, b - 0.6): box('Stone_Cream', xx - 0.45, xx + 0.45, fy - 0.2, fy + 0.7, H + 0.8, 2.2)
-    if kiosk:
-        box('Stone_White', a + 0.6, b - 0.6, fy + 2, fy + 8, H + 0.8, 4.5)
-        box('Interior_Warm', a + 1.0, b - 1.0, fy + 1.9, fy + 2, H + 1.5, 2.6)
-        box('Gold_Trim', a + 0.3, b - 0.3, fy + 1.7, fy + 8.3, H + 5.3, 0.5)
+        yo = yf + sgn * pd
+        ya, yb = (yo, yf) if sgn < 0 else (yf, yo)
+        with part('FACADE_PANELS', 'FACADE_TOWER_PILASTERS'):
+            for (p0, p1) in ((a, a + pw), (b - pw, b)):
+                box('Stone_White', p0, p1, ya, yb, 0, H + 0.4)
+                box('Stone_Cream', p0 - 0.15, p1 + 0.15, ya - 0.15 * (sgn < 0), yb + 0.15 * (sgn > 0), 0, 1.6)       # plinth
+                box('Stone_Cream', p0 - 0.2, p1 + 0.2, ya - 0.2 * (sgn < 0), yb + 0.2 * (sgn > 0), H - 3.2, 0.7)  # capital band
+                pm = (p0 + p1) / 2; ly = yo + sgn * 0.06
+                for zl in ((H - 6.5,) + ((13.0,) if kiosk else ())):                                          # wall sconces
+                    box('Mullion_Dark', pm - 0.28, pm + 0.28, min(ly, yo), max(ly, yo) + 0.0, zl, 1.5)
+                    box('Light_Strip', pm - 0.18, pm + 0.18, ly - 0.05 if sgn < 0 else ly, ly if sgn < 0 else ly + 0.05, zl + 0.2, 1.1)
+            # inner reveal (lit edge) between pilasters and the recessed panel
+            box('Light_Strip', a + pw, a + pw + 0.12, ya, yb, 1.6, H - 5.5); box('Light_Strip', b - pw - 0.12, b - pw, ya, yb, 1.6, H - 5.5)
+        with part('FACADE_PANELS', 'FACADE_PANEL_LATTICE'):
+            pwid = W - 2 * pw - 1.4
+            zb = 9.5 if (kiosk and sgn < 0) else 2.5
+            ogee_panel(xc, pwid, zb, H - 5.2, yf, sgn)
+            if kiosk and sgn < 0:                     # lit glazed base under the panel (as in the reference)
+                box('Stone_Cream', a + pw, b - pw, yf - 0.5, yf, 7.9, 0.9)
+                box('Interior_Warm', a + pw + 0.5, b - pw - 0.5, yf - 0.12, yf - 0.02, 0.4, 7.3)
+                for k in range(4):
+                    xm = a + pw + 0.5 + (W - 2 * pw - 1.0) * k / 3
+                    box('Mullion_Dark', xm - 0.08, xm + 0.08, yf - 0.2, yf - 0.1, 0.4, 7.3)
+            box('Gold_Trim', a + pw, b - pw, min(yf, yo), max(yf, yo), H - 4.3, 0.18)
+    # crown: projecting cornice, gold line, light strip, solid parapet
+    with part('FACADE_PANELS', 'FACADE_TOWER_CROWN'):
+        cf = fy - pd - 0.6; cb = by + pd + 0.6
+        box('Stone_Cream', a - 0.6, b + 0.6, cf, cb, H + 0.4, 1.0)
+        box('Gold_Trim', a - 0.65, b + 0.65, cf - 0.05, cf, H + 0.55, 0.25)
+        box('Light_Strip', a - 0.55, b + 0.55, cf - 0.08, cf - 0.03, H + 0.2, 0.15)
+        for (x0, x1, y0, y1) in ((a - 0.6, b + 0.6, cf, cf + 0.7), (a - 0.6, b + 0.6, cb - 0.7, cb),
+                                 (a - 0.6, a + 0.1, cf, cb), (b - 0.1, b + 0.6, cf, cb)):
+            box('Stone_White', x0, x1, y0, y1, H + 1.4, 2.8)
+        box('Stone_Cream', a - 0.75, b + 0.75, cf - 0.15, cf + 0.85, H + 4.2, 0.4)
+        box('Roof_Grey', a + 0.1, b - 0.1, cf + 0.7, cb - 0.7, H + 1.4, 0.1)
+    if kiosk:                                         # rooftop stair room, set back from the front
+        set_group('Main Building', f'Tower Kiosk {a}-{b}')
+        k0, k1 = a + 1.4, b - 1.4; ky0, ky1 = fy + 3.0, fy + 13.0; kz = H + 1.5; kh = 8.5
+        box('Stone_White', k0, k1, ky0, ky1, kz, kh)
+        box('Stone_Cream', k0 - 0.5, k1 + 0.5, ky0 - 0.5, ky1 + 0.5, kz + kh, 0.7)
+        box('Gold_Trim', k0 - 0.55, k1 + 0.55, ky0 - 0.55, ky0 - 0.5, kz + kh + 0.15, 0.25)
+        for (x0, x1, y0, y1) in ((k0 - 0.5, k1 + 0.5, ky0 - 0.5, ky0), (k0 - 0.5, k1 + 0.5, ky1, ky1 + 0.5),
+                                 (k0 - 0.5, k0, ky0 - 0.5, ky1 + 0.5), (k1, k1 + 0.5, ky0 - 0.5, ky1 + 0.5)):
+            box('Stone_White', x0, x1, y0, y1, kz + kh + 0.7, 1.4)
+        box('Interior_Warm', xc - 2.2, xc + 2.2, ky0 - 0.08, ky0, kz + 0.3, 6.2)          # glowing door / window
+        box('Mullion_Dark', xc - 2.4, xc + 2.4, ky0 - 0.14, ky0 - 0.06, kz + 6.5, 0.25)
+        box('Light_Strip', xc - 0.25, xc + 0.25, ky0 - 0.2, ky0 - 0.12, kz + 7.0, 0.6)
+        box('Steel_Grey', xc + 1.5, xc + 1.75, ky1 - 2.0, ky1 - 1.75, kz + kh + 0.7, 7.0)   # mast
+        lathe('Light_Strip', [(0, 0.0), (0.01, 0.22), (0.22, 0.3), (0.45, 0)], (xc + 1.625, ky1 - 1.875, kz + kh + 7.7), 8, smooth=True)   # beacon (no crossbar)
 
 pier(4, 14, 62, 6.0, 54.0, False); pier(186, 196, 62, 6.0, 54.0, False)
 pier(50, 59, 64, 4.0, 56.0, False); pier(141, 150, 64, 4.0, 56.0, False)
