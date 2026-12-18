@@ -20,7 +20,10 @@ random.seed(21)
 _box = box
 def box(m, x0, x1, y0, y1, z0, h, name=None): return _box(m, x0, x1, y0, y1, z0, z0 + h, name)   # height-based, like build.py
 T = lambda f: os.path.join(TEX, f)
-imat('Marble_Light', T('marble_light.png'), 0, 0.06); imat('Marble_Green', T('marble_green.png'), 0, 0.15)
+imat('Marble_Light', T('marble_light.png'), 0, 0.06)
+imat('P7LobbyMarble', T('p7_marble_lobby.png'), 0, 0.05); M['P7LobbyMarble'].node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = 0.8
+imat('P7Medallion', T('p7_lobby_medallion.png'), 0.15, 0.1); imat('P7Reception', T('p7_reception.png'), 0.35, 0.3)
+mat('Crystal', (0.95, 0.97, 1.0), 0.02, 0, (1.0, 0.9, 0.75), 2.0); mat('Leather_Green', (0.03, 0.2, 0.11), 0.55); imat('Marble_Green', T('marble_green.png'), 0, 0.15)
 imat('Gold_Lattice', T('gold_lattice.png'), 2.0, 0.3); imat('Wing_Sign', T('wingsign_w.png'), 0.9, 0.3)
 imat('Lobby_TV', T('lobby_tv.png'), 1.4, 0.1); imat('ILMA_Panel', T('ilma_panel_v.png'), 0.5, 0.3)
 imat('Door_Band', T('door_band.png'), 0.4, 0.3); imat('Class_View', T('room_class.png'), 1.1, 0.3)
@@ -59,7 +62,10 @@ def plant_pot(x, y, s=1.0, name='PLANT'):
 
 # ------------------------------------------------------------- shell
 CUR[0] = '01_SHELL'
-floor_quad('Marble_Light', -W, W, 0, D, 0, 5, 'FLOOR_MARBLE')
+floor_quad('P7LobbyMarble', -W, W, 0, D, 0, 2.5, 'FLOOR_MARBLE')
+_c = [(math.cos(2 * math.pi * k / 72), math.sin(2 * math.pi * k / 72)) for k in range(72)]
+quad('P7Medallion', [(3.2 * u, 9.6 + 3.2 * v, 0.016) for (u, v) in _c], [(0.5 + 0.5 * u, 0.5 + 0.5 * v) for (u, v) in _c], 'FLOOR_ENTRANCE_MEDALLION')
+torus('Gold', 0, 9.6, 0.012, 3.22, 0.045, 'FLOOR_MEDALLION_GOLD_RING')
 for x in (-3.6, 3.3): box('Marble_Green', x, x + 0.3, 1.5, D - 1.5, 0, 0.012, 'FLOOR_GREEN_INLAY')
 for y in (1.5, 20, 40, 60, 80, D - 1.5): box('Marble_Green', -3.6, 3.6, y - 0.15, y + 0.15, 0, 0.012, 'FLOOR_GREEN_INLAY')
 _l = [0.0] + [v for r in LEFT for v in r[:2]] + [WIN0]
@@ -92,6 +98,13 @@ for y in (12, 26, 40, 54, 68, 82):
     box('Ceiling', -3.6, 3.6, y - 2.4, y + 2.4, H - 0.55, 0.5, 'CEILING_TRAY_FRAME')
     quad('Gold_Lattice', [(-3.0, y - 1.9, H - 0.56), (3.0, y - 1.9, H - 0.56), (3.0, y + 1.9, H - 0.56), (-3.0, y + 1.9, H - 0.56)], ((0, 0), (2, 0), (2, 1.3), (0, 1.3)), 'CEILING_GOLD_LATTICE')
     for (x0, x1, y0, y1) in [(-3.65, 3.65, y - 2.45, y - 2.35), (-3.65, 3.65, y + 2.35, y + 2.45)]: box('Cove', x0, x1, y0, y1, H - 0.62, 0.08, 'TRAY_COVE')
+    zp = H - 2.3
+    torus('Gold', 0, y, zp, 1.35, 0.07, 'PENDANT_GOLD_RING'); torus('Gold_Glow', 0, y, zp - 0.08, 1.28, 0.04, 'PENDANT_LED_RING')
+    torus('Gold', 0, y, zp + 0.45, 0.85, 0.05, 'PENDANT_GOLD_RING_TOP'); torus('Gold_Glow', 0, y, zp + 0.39, 0.8, 0.03, 'PENDANT_LED_RING')
+    for k in range(3):
+        a = 2 * math.pi * k / 3; tube('Steel', [(1.35 * math.cos(a), y + 1.35 * math.sin(a), zp), (0.15 * math.cos(a), y + 0.15 * math.sin(a), H - 0.56)], 0.012, 'PENDANT_CABLE')
+    for k in range(18):
+        a = 2 * math.pi * k / 18; sphere('Crystal', 1.33 * math.cos(a), y + 1.33 * math.sin(a), zp - 0.28 - (k % 2) * 0.14, 0.055, 'PENDANT_CRYSTAL', 1, 1, 2.0)
 # pilasters along both walls
 CUR[0] = '03_PILASTERS'
 for y in range(4, int(D), 12):
@@ -127,7 +140,7 @@ for sx in (-1, 1):                                       # gold lattice quarter-
     tube('Gold_Glow', [(sx * (6.2 + 3.7 * math.sin(math.pi / 2 * t / 12)), YS - 0.3, 8.0 + 1.6 * (1 - math.cos(math.pi / 2 * t / 12))) for t in range(0, 13)], 0.05, 'ARCH_GLOW_EDGE')
 box('Ceiling', -4.45, W, YS - 0.4, YS + 0.4, 9.55, 1.45, 'ARCH_BULKHEAD')
 tube('Steel', [(-8.0, YS - 0.15, 9.6), (-8.0, YS - 0.15, H + 9.0)], 0.03, 'SIGN_HANGER'); tube('Steel', [(-5.0, YS - 0.15, 9.6), (-5.0, YS - 0.15, H)], 0.03, 'SIGN_HANGER')
-plant_pot(-5.3, 2.0, 1.0, 'ENTRANCE_PALM'); plant_pot(6.8, 1.9, 1.05, 'ENTRANCE_PALM')
+plant_pot(-5.3, 2.0, 1.0, 'ENTRANCE_PALM')
 
 # ------------------------------------------------------------- staircase to the 1st floor (left)
 CUR[0] = '04b_STAIRCASE'
@@ -177,6 +190,14 @@ while y < 24.9: box('Wood_Slat', -W + 0.08, -W + 0.38, y, y + 0.22, 0, 9.6, 'WOO
 box('Cove', -W + 0.1, -W + 0.4, 17.85, 18.0, 0, 9.6, 'SLAT_EDGE_LIGHT'); box('Cove', -W + 0.1, -W + 0.4, 25.0, 25.15, 0, 9.6, 'SLAT_EDGE_LIGHT')
 box('Black_Frame', -W + 0.4, -W + 0.55, 19.1, 23.9, 4.4, 2.9, 'TV_BEZEL')
 xplane('Lobby_TV', -W + 0.57, 19.25, 23.75, 4.55, 7.15, 1, 'TV_SCREEN_ILMA')
+quad('Rug', [(-9.55, 18.5, 0.02), (-4.9, 18.5, 0.02), (-4.9, 24.5, 0.02), (-9.55, 24.5, 0.02)], ((0, 0), (1, 0), (1, 1), (0, 1)), 'WAITING_RUG')
+SXF = -7.0
+box('Sofa_Cream', SXF, SXF + 2.2, 19.4, 23.6, 0.35, 1.1, 'WAITING_SOFA_BASE'); box('Sofa_Cream', SXF + 1.6, SXF + 2.3, 19.4, 23.6, 1.45, 1.6, 'WAITING_SOFA_BACK')
+for yy in (18.95, 23.6): box('Sofa_Cream', SXF, SXF + 2.3, yy, yy + 0.45, 0.35, 1.55, 'WAITING_SOFA_ARM')
+for k in range(2):
+    box('Sofa_Cream', SXF + 0.1, SXF + 1.7, 19.5 + k * 2.05, 21.45 + k * 2.05, 1.45, 0.35, 'WAITING_SOFA_CUSHION')
+    pc = box('Cushion_Green', SXF + 1.25, SXF + 1.6, 20.0 + k * 2.05, 21.1 + k * 2.05, 1.75, 1.1, 'WAITING_SOFA_PILLOW'); pc.rotation_euler = (0, math.radians(14), 0)
+for (lx, ly) in [(SXF + 0.15, 19.1), (SXF + 2.15, 19.1), (SXF + 0.15, 23.9), (SXF + 2.15, 23.9)]: cyl('Gold', lx, ly, 0, 0.35, 0.06, 8, 'WAITING_SOFA_LEG')
 cyl('Gold', -8.6, 17.6, 0, 2.4, 0.35, 16, 'LAMP_TABLE'); cyl('Lantern_Glow' if 'Lantern_Glow' in M else 'Cove', -8.6, 17.6, 2.9, 3.8, 0.55, 20, 'TABLE_LAMP_SHADE')
 for (y0, n) in [(76.5, 2), (84.5, 2)]:
     L = n * 2.6
@@ -199,8 +220,16 @@ CUR[0] = '06_RIGHT_WALL'
 box('Green_Wall', W - 0.15, W, 1.2, 6.5, 0, 9.6, 'GREEN_FEATURE_WALL')
 xplane('ILMA_Panel', W - 0.17, 2.5, 5.25, 2.6, 9.0, -1, 'ILMA_LOGO_PANEL')
 box('Gold_Glow', W - 0.2, W - 0.15, 1.1, 1.2, 0, 9.6, 'FEATURE_WALL_GOLD_EDGE'); box('Gold_Glow', W - 0.2, W - 0.15, 6.5, 6.6, 0, 9.6, 'FEATURE_WALL_GOLD_EDGE')
-box('Marble_Beige', W - 1.8, W - 0.15, 1.5, 6.3, 0, 2.2, 'LIT_PLANTER_BOX'); box('Cove', W - 1.84, W - 1.8, 1.5, 6.3, 0.1, 0.12, 'PLANTER_FLOOR_GLOW')
-for k in range(4): leafy(W - 1.0, 2.1 + k * 1.2, 2.6, 0.65, 14, 'PLANTER_PLANT')
+RX0 = 5.9
+box('Green_Wall', RX0, RX0 + 1.4, 1.6, 6.2, 0.18, 3.45, 'RECEPTION_DESK_BODY'); box('Gold_Glow', RX0 - 0.05, RX0 + 1.4, 1.55, 6.25, 0.0, 0.18, 'RECEPTION_TOE_LIGHT')
+xplane('P7Reception', RX0 - 0.02, 1.75, 6.05, 1.95, 3.1, -1, 'RECEPTION_FRONT_PANEL')
+box('Marble_Light', RX0 - 0.2, RX0 + 1.6, 1.45, 6.35, 3.62, 0.14, 'RECEPTION_TOP_MARBLE'); box('Gold', RX0 - 0.22, RX0 - 0.18, 1.45, 6.35, 3.6, 0.17, 'RECEPTION_TOP_GOLD_EDGE')
+box('Green_Wall', RX0 + 1.4, W - 0.4, 1.6, 6.2, 0, 2.5, 'RECEPTION_WORK_BASE'); box('Desk_Top', RX0 + 1.4, W - 0.4, 1.55, 6.25, 2.5, 0.1, 'RECEPTION_WORK_TOP')
+box('Black_Frame', RX0 + 1.75, RX0 + 1.85, 3.0, 4.6, 2.95, 1.05, 'RECEPTION_MONITOR'); xplane('Lobby_TV', RX0 + 1.87, 3.05, 4.55, 3.0, 3.95, 1, 'RECEPTION_MONITOR_SCREEN')
+box('Black_Frame', RX0 + 1.85, RX0 + 2.0, 3.7, 3.9, 2.6, 0.4, 'RECEPTION_MONITOR_STAND')
+cyl('Steel', RX0 + 3.0, 3.9, 0, 1.6, 0.08, 10, 'RECEPTION_CHAIR_POST'); box('Leather_Green', RX0 + 2.6, RX0 + 3.5, 3.45, 4.35, 1.6, 0.35, 'RECEPTION_CHAIR_SEAT'); box('Leather_Green', RX0 + 3.4, RX0 + 3.6, 3.45, 4.35, 1.95, 1.7, 'RECEPTION_CHAIR_BACK')
+for y_ in (2.0, 5.8): cyl('Pot_White', RX0 + 0.6, y_, 3.76, 4.1, 0.2, 12, 'RECEPTION_PLANT_POT'); leafy(RX0 + 0.6, y_, 4.4, 0.32, 10, 'RECEPTION_PLANT')
+box('Gold', RX0 + 0.4, RX0 + 0.9, 3.6, 4.2, 3.76, 0.05, 'RECEPTION_BELL_BASE'); sphere('Gold', RX0 + 0.65, 3.9, 3.85, 0.13, 'RECEPTION_BELL', 1, 1, 0.7)
 # lift: green marble surround, gold doors with ILMA, gold lattice side panels, lift sign
 CUR[0] = '06b_LIFT'
 box('Marble_Green', W - 0.9, W, 7.0, 13.4, 0, 9.6, 'LIFT_GREEN_MARBLE_SURROUND')
@@ -548,7 +577,7 @@ w = bpy.data.worlds.new('World'); scene.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.95, 0.85, 0.7, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.5
 
 CUR[0] = '10_CAMERAS'
-camdefs = {'passage': ((-6.0, 54.5, 5.4), (50, 54.5, 5.0), 74), 'passage2': ((30.0, 57.5, 5.4), (70, 47, 4.0), 74), 'room103': ((44, 50.5, 5.2), (44, 30, 4.0), 70), 'merged': ((-6.0, 20.0, 5.6), (30, 32, 4.0), 74), 'entrance': ((0, -4.0, 5.2), (0, 90, 6.0), 80), 'rightside': ((-6.0, 14.5, 5.6), (9.5, 60, 5.6), 72), 'leftside': ((6.0, 23.0, 5.6), (-9.5, 66, 5.6), 72), 'guest': ((4.0, 51.0, 5.2), (-24, 51.0, 4.2), 66), 'class101': ((-4.0, 51.75, 5.0), (34, 51.75, 5.4), 62), 'corridor': ((4.5, 20, 5.4), (-4, 56, 4.0), 74), 'lounge': ((5.5, 36, 5.6), (-9, 12, 3.5), 74),
+camdefs = {'passage': ((-6.0, 54.5, 5.4), (50, 54.5, 5.0), 74), 'passage2': ((30.0, 57.5, 5.4), (70, 47, 4.0), 74), 'room103': ((44, 50.5, 5.2), (44, 30, 4.0), 70), 'merged': ((-6.0, 20.0, 5.6), (30, 32, 4.0), 74), 'entrance': ((0, -4.0, 5.2), (0, 90, 6.0), 80), 'reception': ((-4.0, 13.0, 5.6), (8.0, 2.5, 3.2), 72), 'rightside': ((-6.0, 14.5, 5.6), (9.5, 60, 5.6), 72), 'leftside': ((6.0, 23.0, 5.6), (-9.5, 66, 5.6), 72), 'guest': ((4.0, 51.0, 5.2), (-24, 51.0, 4.2), 66), 'class101': ((-4.0, 51.75, 5.0), (34, 51.75, 5.4), 62), 'corridor': ((4.5, 20, 5.4), (-4, 56, 4.0), 74), 'lounge': ((5.5, 36, 5.6), (-9, 12, 3.5), 74),
            'doorview': ((0, -9, 4.8), (0, 30, 4.8), 40), 'founder': ((-4.5, 11, 5.4), (10, 22, 4.6), 70), 'stairs': ((3.5, 1.0, 5.6), (-9, 12, 7.0), 74), 'lift': ((-3, 4, 5.4), (10, 10.2, 5.0), 64)}
 camobs = {}
 for nm, (e, t, f) in camdefs.items():

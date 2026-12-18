@@ -7,14 +7,20 @@ exec(_src[:_src.index('# -------------------------------------------------------
 _i = _src.index('def leafy('); exec(_src[_i:_src.index('\n\n', _i)])
 random.seed(11)
 T = lambda f: os.path.join(TEX, f)
-imat('Marble_Light', T('marble_light.png'), 0, 0.08); imat('Marble_Green', T('marble_green.png'), 0, 0.2)
-imat('Gold_Lattice', T('gold_lattice.png'), 2.4, 0.3); imat('Dome_Inner', T('dome_inner.png'), 0.55, 0.35)
+imat('Marble_Light', T('p7_marble_white.png'), 0, 0.05); M['Marble_Light'].node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = 0.8; imat('Marble_Green', T('marble_green.png'), 0, 0.2)
+imat('Gold_Lattice', T('gold_lattice.png'), 2.4, 0.3); imat('Dome_Inner', T('p7_dome.png'), 0.55, 0.35)
 imat('Allah_Panel', T('allah_panel.png'), 0.5, 0.3); imat('Muhammad_Panel', T('muhammad_panel.png'), 0.5, 0.3)
 imat('ILMA_Mosque_Panel', T('ilma_mosque_panel.png'), 0.5, 0.3); imat('Calli_Band', T('calli_band.png'), 0.8, 0.3)
-imat('Stained_Glass', T('stained_glass.png'), 2.2, 0.1); imat('Carpet', T('carpet_saff.png'), 0, 0.95)
+imat('Stained_Glass', T('stained_glass.png'), 2.2, 0.1); imat('Carpet', T('p7_carpet.png'), 0, 0.97)
 imat('Arabesque', T('arabesque_panel.png'), 0.6, 0.3)
 mat('Marble_White', (0.92, 0.90, 0.86), 0.18, coat=0.4); mat('Walnut', (0.30, 0.16, 0.07), 0.35, coat=0.5)
 mat('Lantern_Glow', (1, 0.85, 0.55), 0.3, 0, (1.0, 0.75, 0.4), 10.0)
+imat('P7Mihrab', T('p7_mihrab.png'), 0.35, 0.15)
+mat('Crystal', (0.95, 0.97, 1.0), 0.02, 0, (1.0, 0.9, 0.75), 2.2)
+mat('Mushaf_Maroon', (0.32, 0.04, 0.05), 0.45); mat('Mushaf_Navy', (0.03, 0.07, 0.22), 0.45); mat('Mushaf_Tan', (0.55, 0.38, 0.2), 0.5)
+def crystal(x, y, z, r, name):
+    me = bpy.data.meshes.new(name); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=r); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me); ob.data.materials.append(M['Crystal']); ob.location = (x, y, z); ob.scale = (1, 1, 2.1); return link(ob)
 W, D, H = 30.0, 40.0, 26.0        # hall half-width, depth, ceiling height
 CX, CY, R = 0.0, 20.0, 15.0        # dome centre and radius
 ZD = 37.0                          # springing of the dome (top of the drum)
@@ -80,10 +86,11 @@ for x in (-24, -20, 20, 24):
 # ------------------------------------------------------------- drum, dome, chandelier
 CUR[0] = '03_DRUM_AND_DOME'
 def band(m, r, z0, z1, rep, name, n=96):
+    fl = -1 if m == 'Calli_Band' else 1                # seen from inside, u must decrease with the angle to read correctly
     for k in range(n):
         a0 = 2 * math.pi * k / n; a1 = 2 * math.pi * (k + 1) / n
         p = lambda a, z: (CX + r * math.cos(a), CY + r * math.sin(a), z)
-        quad(m, [p(a0, z0), p(a1, z0), p(a1, z1), p(a0, z1)], ((rep * k / n, 0), (rep * (k + 1) / n, 0), (rep * (k + 1) / n, 1), (rep * k / n, 1)), name)
+        quad(m, [p(a0, z0), p(a1, z0), p(a1, z1), p(a0, z1)], ((fl * rep * k / n, 0), (fl * rep * (k + 1) / n, 0), (fl * rep * (k + 1) / n, 1), (fl * rep * k / n, 1)), name)
 band('Marble_White', R, H, ZD, 1, 'DRUM_WALL')
 band('Calli_Band', R - 0.08, ZD - 2.0, ZD - 0.4, 3, 'DRUM_CALLIGRAPHY_BAND')
 band('Calli_Band', R - 0.08, H + 0.2, H + 1.4, 4, 'DRUM_LOWER_CALLIGRAPHY_BAND')
@@ -126,6 +133,13 @@ for i, (rr, z) in enumerate(RINGS):
     torus('Gold_Glow', CX, CY, z - hb / 2 - 0.08, rr - 0.08, 0.07, f'CHANDELIER_RING_{i + 1}_LED')
     for k in range(8):
         a = 2 * math.pi * k / 8; tube('Steel', [(CX + rr * math.cos(a), CY + rr * math.sin(a), z + hb / 2), (CX + 0.3 * math.cos(a), CY + 0.3 * math.sin(a), TOP - 0.6)], 0.018, 'CHANDELIER_CABLE')
+for i, (rr, z) in enumerate(RINGS):
+    hb = 0.95 - i * 0.1; nd = int(rr * 9)
+    for k in range(nd):
+        a = 2 * math.pi * (k + 0.5 * (i % 2)) / nd; lo = (k % 3) * 0.22
+        crystal(CX + (rr - 0.05) * math.cos(a), CY + (rr - 0.05) * math.sin(a), z - hb / 2 - 0.42 - lo, 0.1 if k % 3 else 0.13, 'CHANDELIER_CRYSTAL')
+for k in range(12):
+    a = 2 * math.pi * k / 12; crystal(CX + 0.6 * math.cos(a), CY + 0.6 * math.sin(a), 9.9 - (k % 2) * 0.35, 0.12, 'CHANDELIER_CRYSTAL')
 cyl('Gold', CX, CY, 9.8, 10.6, 0.35, 16, 'CHANDELIER_FINIAL'); sphere('Gold_Glow', CX, CY, 9.6, 0.3, 'CHANDELIER_DROP')
 
 # ------------------------------------------------------------- piers and big arches around the dome square
@@ -175,7 +189,7 @@ yplane('Allah_Panel', -2.2, 2.2, 13.2, 17.4, YQ - 0.2, 'MIHRAB_ALLAH_MEDALLION')
 NW_, NT, ND = 5.6, 11.0, -0.09
 npts = ogee(NW_, 0, NT, 16)
 for (u, v) in [(0, 0)]: pass
-quad('Marble_White', [(u, YQ + ND, v) for (u, v) in npts], [(0, 0)] * len(npts), 'MIHRAB_NICHE_BACK')
+quad('P7Mihrab', [(u, YQ + ND, v) for (u, v) in npts], [((u + NW_ / 2) / NW_, v / NT) for (u, v) in npts], 'MIHRAB_NICHE_BACK')
 dpts = ogee(3.0, 0.05, 7.6, 12)
 quad('Gold_Lattice', [(u, YQ + ND - 0.05, v) for (u, v) in dpts], [((u + 1.5) / 1.5, v / 1.5) for (u, v) in dpts], 'MIHRAB_LATTICE_DOOR')
 tube('Gold', [(u, YQ + ND - 0.1, v) for (u, v) in dpts[2:] + dpts[:2]], 0.07, 'MIHRAB_DOOR_FRAME')
@@ -201,10 +215,14 @@ for sx in (-1, 1):
     pa = ogee(pw + 2.4, 0, pz1 + 2.5, 16)
     tube('Gold_Glow', [(xc + u, YQ - 0.1, v) for (u, v) in pa[2:]], 0.06, 'PANEL_ARCH_GLOW')
     # low Quran shelves under the panels
-    box('Walnut', xc - 3.2, xc + 3.2, YQ - 1.3, YQ, 0, 2.6, 'QURAN_SHELF_CABINET'); box('Gold', xc - 3.22, xc + 3.22, YQ - 1.32, YQ - 1.28, 0.05, 2.6, 'QURAN_SHELF_GOLD_EDGE')
+    box('Walnut', xc - 3.2, xc + 3.2, YQ - 0.4, YQ, 0, 2.6, 'QURAN_SHELF_CABINET'); box('Walnut', xc - 3.2, xc + 3.2, YQ - 1.3, YQ, 2.45, 2.6, 'QURAN_SHELF_TOP'); box('Walnut', xc - 3.2, xc + 3.2, YQ - 1.3, YQ, 1.33, 1.43, 'QURAN_SHELF_MID')
+    for ex in (xc - 3.2, xc + 3.1): box('Walnut', ex, ex + 0.1, YQ - 1.3, YQ, 0, 2.6, 'QURAN_SHELF_SIDE')
+    box('Walnut', xc - 3.2, xc + 3.2, YQ - 1.3, YQ, 0, 0.25, 'QURAN_SHELF_PLINTH')
+    for (gx0, gx1, gz0, gz1) in [(xc - 3.22, xc + 3.22, 2.5, 2.62), (xc - 3.22, xc + 3.22, 0.18, 0.28), (xc - 3.22, xc - 3.1, 0.18, 2.62), (xc + 3.1, xc + 3.22, 0.18, 2.62), (xc - 3.22, xc + 3.22, 1.33, 1.43)]:
+        box('Gold', gx0, gx1, YQ - 1.34, YQ - 1.28, gz0, gz1, 'QURAN_SHELF_GOLD_EDGE')
     for zz in (0.3, 1.45):
         x = xc - 3.0
-        while x < xc + 2.9: box('Book_Green', x, x + 0.22, YQ - 1.1, YQ - 0.4, zz, zz + 0.95, 'QURAN'); box('Gold', x, x + 0.22, YQ - 1.11, YQ - 1.1, zz + 0.3, zz + 0.6, 'QURAN_GOLD_SPINE'); x += 0.26
+        while x < xc + 2.9: box(random.choice(('Book_Green', 'Book_Green', 'Mushaf_Maroon', 'Mushaf_Navy', 'Mushaf_Tan')), x, x + 0.22, YQ - 1.1, YQ - 0.4, zz, zz + random.uniform(0.8, 0.95), 'QURAN'); box('Gold', x, x + 0.22, YQ - 1.11, YQ - 1.1, zz + 0.3, zz + 0.6, 'QURAN_GOLD_SPINE'); x += 0.26
     box('Cove', xc - 3.1, xc + 3.1, YQ - 1.3, YQ - 1.2, 2.45, 2.55, 'QURAN_SHELF_LIGHT')
     for px in (sx * 13.2, sx * 26.0): plant_pot(px, YQ - 1.6, 1.05, 'QIBLA_PLANT')
     for lx in (sx * 14.6, sx * 27.0):
@@ -283,10 +301,43 @@ for ob in list(bpy.data.objects):
         else: ob.data.energy *= S * S; ob.data.shadow_soft_size *= S
 W, D, H, CX, CY, R, ZD = W * S, D * S, H * S, CX * S, CY * S, R * S, ZD * S
 
+CUR[0] = '12_QURAN_REHALS'
+imat('P7Quran', T('p7_quran_open.png'), 0.25, 0.6); imat('P7Cover', T('p7_mushaf_cover.png'), 0, 0.45)
+def rehal(rx, ry, name='REHAL'):
+    for sg in (-1, 1):
+        b = box('Walnut', rx - 0.55, rx + 0.55, ry - 0.03, ry + 0.03, 0.0, 1.55, name + '_BOARD'); b.rotation_euler = (math.radians(sg * 34), 0, 0); b.location = (rx, ry, 0.62)
+    quad('P7Cover', [(rx - 0.72, ry - 0.42, 0.93), (rx + 0.72, ry - 0.42, 0.93), (rx + 0.72, ry + 0.36, 1.53), (rx - 0.72, ry + 0.36, 1.53)], ((0, 0), (1, 0), (1, 1), (0, 1)), name + '_MUSHAF_COVER')
+    quad('P7Quran', [(rx - 0.66, ry - 0.4, 0.965), (rx + 0.66, ry - 0.4, 0.965), (rx + 0.66, ry + 0.33, 1.53), (rx - 0.66, ry + 0.33, 1.53)], ((0, 0), (1, 0), (1, 1), (0, 1)), name + '_OPEN_MUSHAF')
+    box('Green_Deep', rx - 0.75, rx + 0.75, ry - 2.2, ry - 0.9, 0.0, 0.28, name + '_FLOOR_CUSHION'); box('Gold', rx - 0.76, rx + 0.76, ry - 2.21, ry - 0.89, 0.26, 0.29, name + '_CUSHION_PIPING')
+REHALS = [(sx * xc, 139.2) for sx in (-1, 1) for xc in (73.0, 78.2)]
+for (rx, ry) in REHALS: rehal(rx, ry)
+
+CUR[0] = '13_WUDU_AREA'
+imat('P7Wudu', T('p7_wudu_tiles.png'), 0, 0.12); imat('P7WuduSign', T('p7_wudu_sign.png'), 0.7, 0.3)
+mat('Water', (0.55, 0.78, 0.85), 0.02, 0, (0.4, 0.7, 0.8), 0.4, 0.55); mat('Towel', (0.95, 0.95, 0.92), 0.95)
+WX0, WX1 = -92.0, -66.0
+quad('P7Wudu', [(WX1, 0.03, 0), (WX0, 0.03, 0), (WX0, 0.03, 8.5), (WX1, 0.03, 8.5)], ((0, 0), ((WX1 - WX0) / 4, 0), ((WX1 - WX0) / 4, 8.5 / 4), (0, 8.5 / 4)), 'WUDU_TILE_WALL')
+box('Gold', WX0, WX1, 0, 0.1, 8.5, 8.7, 'WUDU_TILE_GOLD_EDGE')
+for (x0, x1) in [(WX0 - 0.6, WX0), (WX1, WX1 + 0.6)]: box('Marble_White', x0, x1, 0, 6.0, 0, 9.0, 'WUDU_MARBLE_SCREEN'); box('Gold', x0 - 0.02, x1 + 0.02, 5.9, 6.02, 0, 9.0, 'WUDU_SCREEN_GOLD_EDGE')
+box('Marble_Green', WX0 + 0.4, WX1 - 0.4, 0.03, 1.65, 0, 0.9, 'WUDU_TROUGH_BASE'); box('Marble_White', WX0 + 0.4, WX1 - 0.4, 1.6, 1.85, 0, 1.25, 'WUDU_TROUGH_LIP')
+quad('Water', [(WX0 + 0.45, 0.1, 1.05), (WX1 - 0.45, 0.1, 1.05), (WX1 - 0.45, 1.6, 1.05), (WX0 + 0.45, 1.6, 1.05)], [(0, 0)] * 4, 'WUDU_WATER')
+box('Steel', WX0 + 0.4, WX1 - 0.4, 2.0, 2.25, 0, 0.02, 'WUDU_DRAIN_GRATE')
+tube('Steel', [(WX0 + 0.6, 0.2, 4.3), (WX1 - 0.6, 0.2, 4.3)], 0.05, 'WUDU_TOWEL_RAIL')
+for i in range(8):
+    x = WX0 + 2.5 + i * 3.0
+    tube('Steel', [(x, 0.03, 2.85), (x, 0.55, 2.85), (x, 0.62, 2.55)], 0.06, 'WUDU_TAP'); box('Steel', x - 0.18, x + 0.18, 0.2, 0.32, 2.98, 3.06, 'WUDU_TAP_HANDLE')
+    if i in (1, 4, 6): tube('Water', [(x, 0.62, 2.5), (x, 0.62, 1.06)], 0.035, 'WUDU_WATER_STREAM')
+    cyl('Marble_White', x, 2.8, 0, 1.2, 0.38, 20, 'WUDU_STOOL'); cyl('Green_Deep', x, 2.8, 1.2, 1.3, 0.4, 20, 'WUDU_STOOL_TOP')
+    if i % 2 == 0: box('Towel', x - 0.5, x + 0.5, 0.12, 0.3, 3.3, 4.35, 'WUDU_TOWEL')
+quad('P7WuduSign', [(-74.0, 0.12, 9.4), (-84.0, 0.12, 9.4), (-84.0, 0.12, 12.4), (-74.0, 0.12, 12.4)], ((0, 0), (1, 0), (1, 1), (0, 1)), 'WUDU_SIGN')
+box('Gold', -84.2, -73.8, 0, 0.1, 9.2, 12.6, 'WUDU_SIGN_FRAME'); box('Cove', WX0 + 0.5, WX1 - 0.5, 0.1, 0.25, 8.3, 8.42, 'WUDU_LED_STRIP')
+light('AREA', (-79, 3.5, 11), 900, (1.0, 0.9, 0.75), 8, (0, 0, 0))
+
 CUR[0] = '11_CAMERAS'
 camdefs = {'front': ((0, 1.2, 5.6), (0, 40, 22.0), 92), 'dome': ((0, 7, 4.0), (0, 23, 40), 96),
            'side': ((-21, 5, 6.5), (8, 33, 12.0), 84), 'mihrab': ((0, 18, 6.0), (0, 40, 9.5), 78)}
 camdefs = {k: ((e[0] * S, e[1] * S, e[2] if k != 'dome' else e[2]), (t[0] * S, t[1] * S, t[2] * S), f) for k, (e, t, f) in camdefs.items()}
+camdefs['wudu'] = ((-79, 16, 6.5), (-79, 0, 4.0), 70); camdefs['rehal'] = ((-75.6, 133.5, 5.0), (-75.6, 143, 1.5), 60)
 camobs = {}
 for nm, (e, t, f) in camdefs.items():
     cd = bpy.data.cameras.new(nm); cd.sensor_fit = 'HORIZONTAL'; cd.angle = math.radians(f); cd.clip_end = 800
