@@ -480,13 +480,15 @@ const PLACES = {
     portals: [{ at: [0, 1.6], r: 3.2, to: 'lobby', text: 'Back to the Wing B corridor', back: true }],
   },
   mosque: {
-    url: 'assets/tour/mosque.glb?v=20261216h', eye: 5.4, fog: null, exposure: 0.7, envI: 0.5,
+    url: 'assets/tour/mosque.glb?v=20261218p7b', eye: 5.4, fog: null, exposure: 0.7, envI: 0.5,
     start: { p: [0, 5], yaw: 0 },
     bounds: [-107.2, 107.2, 0.8, 141.6],
     boxes: [
       ...[-59.4, 59.4].flatMap((x) => [14.4, 129.6].map((y) => [x - 5.3, x + 5.3, y - 5.3, y + 5.3])),  // piers
       [-79, -72.2, 142.2, 144.6], [72.2, 79, 142.2, 144.6],                                          // Qur'an shelves
       [30.3, 33.2, 121.6, 129.8],                                                                    // minbar
+      [-92.7, -65.3, 0, 3.4],                                                                        // wudu area
+      ...[-78.2, -73, 73, 78.2].map((x) => [x - 0.85, x + 0.85, 136.8, 139.8]),                     // rehals + floor cushions
     ],
     circles: [[-47.5, 138.2, 0.8], [47.5, 138.2, 0.8], [-93.6, 138.2, 0.8], [93.6, 138.2, 0.8]],
     labels: [],
@@ -528,18 +530,18 @@ const PLACES = {
     ],
   },
   lobby: {
-    url: 'assets/tour/lobby.glb?v=20261216P', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    url: 'assets/tour/lobby.glb?v=20261218p7', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3], yaw: 0 },
     bounds: [-9.4, 99.4, 0.6, 93.4],                                              // corridor + the indoor passage to the masjid (3 classrooms on it)
     boxes: [
       [9.4, 101, 0, 48.9], [9.4, 101, 60.1, 95],                                    // right side: rooms (only the passage is open)
       ...[22, 34, 54, 74, 94].flatMap((x) => [[x - 0.5, x + 0.5, 48, 49.6], [x - 0.5, x + 0.5, 59.4, 61]]),   // passage arch piers
       [-10, -6.4, 76, 82.2], [-10, -6.4, 84, 90.2],                                // lounge sofas by the garden windows
-      [8.2, 10, 1.5, 6.3], [9.1, 10, 7, 13.4],                                     // lit planter, lift
+      [5.6, 10, 1.4, 6.4], [9.1, 10, 7, 13.4], [-7.1, -4.6, 18.9, 24.1],          // reception desk, lift, waiting sofa
       [-10, -6.2, 2.3, 17.5], [-6.3, -4.75, 15.2, 16.7],                           // staircase, directory pillar
     ],
     circles: [[-5, 79.1, 1.15], [-5, 87.1, 1.15], [-8.1, 75.2, 0.5], [-8.1, 83.2, 0.5],
-      [-5.3, 2.0, 0.9], [6.8, 1.9, 0.9], [-8.2, 91.8, 0.8], [8.2, 91.8, 0.8], [-8.6, 91.6, 0.8], [-8.6, 17.6, 0.5],
+      [-5.3, 2.0, 0.9], [-8.2, 91.8, 0.8], [8.2, 91.8, 0.8], [-8.6, 91.6, 0.8], [-8.6, 17.6, 0.5],
       [-9.0, 42.9, 0.6], [-9.0, 58.9, 0.6], [-9.0, 74.9, 0.6], [9.0, 16, 0.6], [9.0, 47, 0.6], [9.0, 62.5, 0.6], [16, 49.9, 0.7], [16, 59.1, 0.7], [96, 49.9, 0.7], [96, 59.1, 0.7],
       ...[35.3, 52.7, 55.3, 72.7, 75.3, 92.7].map((x) => [x, 49.5, 0.6])],
     labels: [['Founder', -6.5, 35], ['Guest', -6.5, 51], ['Teachers', -6.5, 67], ['B-101', 6.5, 31.25], ['Masjid', 6.5, 54.5], ['B-102', 6.5, 77.75], ['B-103', 44, 40], ['B-104', 64, 40], ['B-105', 84, 40], ['Masjid', 97, 54.5]],
@@ -566,8 +568,8 @@ const ARRIVE = {
 };
 const NAMES = { lobby: 'Academic Wing – B', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office" };
 const INTRO = {
-  lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B. On the left are the Founder & Chairman\'s Office, the Guest Room and the Teachers\' Office; on the right are two large classrooms, B-101 and B-102, and between them an indoor passage to the Masjid, with doors into B-101 and B-102 and three more classrooms, B-103, B-104 and B-105, one after another.'],
-  mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
+  lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B, with the reception desk on the right. On the left are the Founder & Chairman\'s Office, the Guest Room and the Teachers\' Office; on the right are two large classrooms, B-101 and B-102, and between them an indoor passage to the Masjid, with doors into B-101 and B-102 and three more classrooms, B-103, B-104 and B-105, one after another.'],
+  mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar, Qur'an stands by the qibla wall and a wudu area by the entrance. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
   classroom: ['Smart Classroom', 'Walk between the desks. The door behind you leads back to the Wing B corridor.'],
   teachers: ["Teachers' Office", 'The staff meeting room. The door behind you leads back to the corridor; the left door goes to the Founder\'s Office.'],
   owner: ["Founder & Chairman's Office", 'The office of the founder. The door behind you leads back to the corridor; the right door goes to the Teachers\' Office.'],
@@ -1282,6 +1284,7 @@ function frame() {
   if (gamePaused()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   const dt = Math.min(clock.getDelta(), 0.05);
   updateTufts(dt); updateNature(dt);
+  { const tt = performance.now() / 1000; for (const w of TWINKLE) w.m.opacity = 0.15 + 0.75 * Math.pow(Math.max(0, Math.sin(tt * w.sp + w.ph)), 3); }
   for (const f of SPIN) if (f.parent && f.parent.parent && f.parent.parent.visible !== false) f.rotation.y += dt * f.userData.spd;
   if (player.place) {
     if (auto) runAuto(dt);
@@ -1387,6 +1390,25 @@ function warmLights(root, place) {                  // 17: colour temperature of
   });
 }
 function glowTex(draw) { const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const TWINKLE = [];                                  // P7-65: crystal drops that sparkle
+function chandelierSparkle(root) {
+  const S = 3.6, CY = 20, RINGS = [[6.2, 21.0], [4.9, 17.4], [3.7, 14.6], [2.5, 12.4], [1.4, 11.0]];
+  const tex = glowTex((g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,236,190,0.9)'); r.addColorStop(1, 'rgba(255,210,140,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128); g.fillStyle = 'rgba(255,250,235,0.9)'; g.fillRect(62, 4, 4, 120); g.fillRect(4, 62, 120, 4); });
+  const groups = [[], [], [], []];
+  RINGS.forEach(([rr, z], i) => {
+    const hb = 0.95 - i * 0.1, nd = Math.floor(rr * 9);
+    for (let k = 0; k < nd; k++) {
+      const a = 2 * Math.PI * (k + 0.5 * (i % 2)) / nd, lo = (k % 3) * 0.22;
+      groups[(k * 7 + i) % 4].push((rr - 0.05) * Math.cos(a) * S, (z - hb / 2 - 0.42 - lo) * S, -(CY + (rr - 0.05) * Math.sin(a)) * S);
+    }
+  });
+  groups.forEach((arr, j) => {
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    const m = new THREE.PointsMaterial({ map: tex, size: 2.4, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    root.add(new THREE.Points(geo, m)); TWINKLE.push({ m, ph: j * 1.7, sp: 2.1 + j * 0.45 });
+  });
+}
 const SPIN = [];                                     // P6-56: ceiling fans that turn
 function ceilingFans(root, spots) {
   const bladeM = new THREE.MeshStandardMaterial({ color: 0x6b4426, roughness: 0.45 });
@@ -1432,7 +1454,8 @@ function dressRoom(place, root) {
     root.add(g);
     ceilingFans(root, [[-6, 7], [6, 7], [-6, 27], [6, 27]]);
   }
-  if (place === 'mosque') {                         // 18: warm glow from the existing gold-ring chandelier under the dome
+  if (place === 'mosque') {
+    chandelierSparkle(root);                         // 18: warm glow from the existing gold-ring chandelier under the dome
     const L1 = new THREE.PointLight(0xffd29a, 10000, 270, 1.6); L1.position.set(0, 75, -72); root.add(L1);
   }
 }
