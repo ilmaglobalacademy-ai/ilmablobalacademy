@@ -1462,7 +1462,7 @@ $('#rotate').addEventListener('click', gameMode);
   let timer = null;
   const show = (n) => {
     if (!(n >= 1)) return; el.hidden = false;
-    span.innerHTML = n === 1 ? '<b>1</b> watching live (you)' : '<b>' + n.toLocaleString('en-IN') + '</b> watching live';
+    span.innerHTML = '<b>' + n.toLocaleString('en-IN') + '</b> watching live';
   };
   const ping = (bye) => {
     const body = JSON.stringify({ sid, bye: bye ? 1 : 0 });
