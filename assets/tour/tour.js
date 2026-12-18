@@ -463,7 +463,11 @@ const PLACES = {
     circles: [[100, -30, 7.0]],
     labels: [['Main Building', 100, 28], ['Wing B', -20, -12], ['Library', -90, -16], ['Science', -90, -102], ['Medical', -90, -187], ['Digital', 304, -16], ['Dining', 304, -229], ['Field', 100, -140]],
     portals: [{ at: [100, -10], r: 9, to: 'mosque', text: 'Enter the main building (mosque under the dome)', door: { c: [100, 0.2], w: 12, h: 9.35, n: [0, -1], z0: 0.16, kind: 'swing' } },
-      { at: [-20, -13], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [-20, -6.05], w: 6.4, h: 7.18, n: [0, -1], z0: 1.0, kind: 'swing' } }],
+      { at: [-20, -13], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [-20, -6.05], w: 6.4, h: 7.18, n: [0, -1], z0: 1.0, kind: 'swing' } },
+      { at: [-90, -46], bc: [-90, -16], r: 4.5, to: 'library', text: 'Enter the Library', door: { c: [-90, -40.05], w: 7, h: 8.4, n: [0, -1], z0: 1.2, kind: 'swing' } },
+      { at: [-90, -128], r: 4.5, to: 'science', text: 'Enter the Science Lab', door: { c: [-90, -125.05], w: 7, h: 8.4, n: [0, -1], z0: 1.2, kind: 'swing' } },
+      { at: [304, -46], bc: [304, -16], r: 4.5, to: 'computer', text: 'Enter the Computer Lab (Digital Skills & AI)', door: { c: [304, -40.05], w: 7, h: 8.4, n: [0, -1], z0: 1.2, kind: 'swing' } },
+      { at: [304, -258], bc: [304, -229.5], r: 4.5, to: 'dining', text: 'Enter the Dining Hall', door: { c: [304, -252.05], w: 7, h: 8.4, n: [0, -1], z0: 1.2, kind: 'swing' } }],
   },
   classroom: {
     url: 'assets/tour/classroom.glb?v=20261218p6', eye: 5.2, fog: null, exposure: 0.9, envI: 0.6,
@@ -499,7 +503,7 @@ const PLACES = {
     ],
   },
   teachers: {
-    url: 'assets/tour/teachers.glb?v=20261214b', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    url: 'assets/tour/teachers.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3.2], yaw: 0 },
     bounds: [-19.4, 19.4, 0.5, 32.2],
     boxes: [
@@ -514,13 +518,14 @@ const PLACES = {
     ],
   },
   owner: {
-    url: 'assets/tour/owner.glb?v=20261214b', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    url: 'assets/tour/owner.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3.2], yaw: 0 },
     bounds: [-21.4, 21.4, 0.5, 28.4],
     boxes: [
       [-10, 10, 16.5, 20.6], [-1.6, 1.6, 21.2, 23.8],                       // executive desk + chair
       [-9, -5, 7, 11], [5, 9, 7, 11], [-21.8, -18.5, 4, 13],                 // armchairs, sofa
       [19, 22, 13, 27],                                                       // workstation
+      [-21.6, -15.4, 0, 2.2],                                                 // filing cabinet + trophies
     ],
     circles: [[0, 9, 2.7], [17.4, 20.6, 1.2], [-19.5, 16.5, 1], [19.5, 3.5, 0.9]],
     labels: [],
@@ -529,8 +534,60 @@ const PLACES = {
       { at: [14, 1.6], r: 3.0, to: 'teachers', text: "Go to the Teachers' Office" },
     ],
   },
+  library: {
+    url: 'assets/tour/library.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    start: { p: [0, 4], yaw: 0 },
+    bounds: [-19.2, 19.2, 1, 31],
+    boxes: [
+      [-18.2, -3.6, 30.5, 32], [3.6, 18.2, 30.5, 32], [18.5, 20, 2.4, 28.2],              // wall bookcases
+      [-13.4, -10.6, 12.3, 22.7],                                                          // island bookcase
+      ...[-1.5, 8.5].flatMap((x) => [9, 16.5, 24].map((y) => [x - 3.7, x + 3.7, y - 3.2, y + 3.2])),   // reading tables + chairs
+      [9.7, 17.3, 2.7, 7.3], [-19.6, -14, 3.6, 10.2],                                      // librarian desk, reading corner
+    ],
+    circles: [[-14.6, 3.6, 0.6], [-18.8, 10.6, 0.5], [18.6, 30.4, 0.8], [-18.6, 30.4, 0.8]],
+    labels: [],
+    portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
+  },
+  science: {
+    url: 'assets/tour/science.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    start: { p: [0, 4], yaw: 0 },
+    bounds: [-19.2, 19.2, 1, 31],
+    boxes: [
+      ...[-8, 8].flatMap((x) => [9, 15.5, 22].map((y) => [x - 6.1, x + 6.1, y - 1.8, y + 1.8])),   // lab benches
+      [-5.1, 5.1, 25.7, 28.5], [12.3, 19.8, 28.2, 32],                                     // demonstration bench, fume hood
+      [18.1, 20, 3, 11], [18.1, 20, 18, 26],                                               // chemical cabinets
+    ],
+    circles: [[-18.4, 1.6, 0.6], [-18.6, 30.4, 0.8]],
+    labels: [],
+    portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
+  },
+  computer: {
+    url: 'assets/tour/computer.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    start: { p: [0, 4], yaw: 0 },
+    bounds: [-19.2, 19.2, 1, 31],
+    boxes: [
+      ...[8, 13.5, 19, 24].flatMap((y) => [[-17.6, -2.1, y - 1.25, y + 1.25], [2.1, 17.6, y - 1.25, y + 1.25]]),   // PC rows
+      [-16.2, -9.8, 27, 31.2], [16.4, 19.8, 27.4, 30.8],                                   // teacher desk, network rack
+    ],
+    circles: [[-18.4, 1.6, 0.6], [-18.6, 30.4, 0.8]],
+    labels: [],
+    portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
+  },
+  dining: {
+    url: 'assets/tour/dining.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    start: { p: [0, 4], yaw: 0 },
+    bounds: [-19.2, 19.2, 1, 31],
+    boxes: [
+      ...[-12, 0, 12].map((x) => [x - 3.6, x + 3.6, 6.4, 21.6]),                             // tables + benches
+      [-15.3, 15.3, 23.6, 32], [15.2, 17.8, 24.6, 26.8],                                   // serving counter + kitchen, tray stand
+      [17.6, 20, 2.8, 7.2], [18, 20, 9.4, 17.6],                                           // water cooler, hand-wash counter
+    ],
+    circles: [[19.1, 19, 0.6], [-18.4, 1.6, 0.6], [-18.6, 22.6, 0.8]],
+    labels: [],
+    portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
+  },
   lobby: {
-    url: 'assets/tour/lobby.glb?v=20261218p7', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    url: 'assets/tour/lobby.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3], yaw: 0 },
     bounds: [-9.4, 99.4, 0.6, 93.4],                                              // corridor + the indoor passage to the masjid (3 classrooms on it)
     boxes: [
@@ -543,7 +600,8 @@ const PLACES = {
     circles: [[-5, 79.1, 1.15], [-5, 87.1, 1.15], [-8.1, 75.2, 0.5], [-8.1, 83.2, 0.5],
       [-5.3, 2.0, 0.9], [-8.2, 91.8, 0.8], [8.2, 91.8, 0.8], [-8.6, 91.6, 0.8], [-8.6, 17.6, 0.5],
       [-9.0, 42.9, 0.6], [-9.0, 58.9, 0.6], [-9.0, 74.9, 0.6], [9.0, 16, 0.6], [9.0, 47, 0.6], [9.0, 62.5, 0.6], [16, 49.9, 0.7], [16, 59.1, 0.7], [96, 49.9, 0.7], [96, 59.1, 0.7],
-      ...[35.3, 52.7, 55.3, 72.7, 75.3, 92.7].map((x) => [x, 49.5, 0.6])],
+      ...[35.3, 52.7, 55.3, 72.7, 75.3, 92.7].map((x) => [x, 49.5, 0.6]),
+      [53.5, 59.7, 0.55], [77.5, 59.7, 0.55], [-6.4, 93, 0.55]],                   // dustbins
     labels: [['Founder', -6.5, 35], ['Guest', -6.5, 51], ['Teachers', -6.5, 67], ['B-101', 6.5, 31.25], ['Masjid', 6.5, 54.5], ['B-102', 6.5, 77.75], ['B-103', 44, 40], ['B-104', 64, 40], ['B-105', 84, 40], ['Masjid', 97, 54.5]],
     portals: [
       { at: [0, 1.6], r: 3.0, to: 'campus', text: 'Go back out to the campus', back: true },
@@ -560,19 +618,26 @@ const PLACES = {
 };
 // where you arrive when you come back to a place through a door
 const ARRIVE = {
-  campus: { lobby: { p: [-20, -17], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI } },
+  campus: { lobby: { p: [-20, -17], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI },
+    library: { p: [-90, -48], bc: [-90, -16], yaw: Math.PI }, science: { p: [-90, -129.5], yaw: Math.PI },
+    computer: { p: [304, -48], bc: [304, -16], yaw: Math.PI }, dining: { p: [304, -260], bc: [304, -229.5], yaw: Math.PI } },
   mosque: { lobby: { p: [-36, 7], yaw: 0 }, classroom: { p: [36, 7], yaw: 0 } },
   lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 31.25], yaw: Math.PI / 2 }, mosque: { p: [94, 54.5], yaw: Math.PI / 2 } },
   teachers: { owner: { p: [0, 3.5], yaw: 0 } },
   owner: { teachers: { p: [0, 3.5], yaw: 0 } },
 };
-const NAMES = { lobby: 'Academic Wing – B', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office" };
+const NAMES = { lobby: 'Academic Wing – B', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office",
+  library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
 const INTRO = {
   lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B, with the reception desk on the right. On the left are the Founder & Chairman\'s Office, the Guest Room and the Teachers\' Office; on the right are two large classrooms, B-101 and B-102, and between them an indoor passage to the Masjid, with doors into B-101 and B-102 and three more classrooms, B-103, B-104 and B-105, one after another.'],
-  mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar, Qur'an stands by the qibla wall and a wudu area by the entrance. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
+  mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar, Qur\'an stands by the qibla wall and a wudu area by the entrance. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
   classroom: ['Smart Classroom', 'Walk between the desks. The door behind you leads back to the Wing B corridor.'],
   teachers: ["Teachers' Office", 'The staff meeting room. The door behind you leads back to the corridor; the left door goes to the Founder\'s Office.'],
-  owner: ["Founder & Chairman's Office", 'The office of the founder. The door behind you leads back to the corridor; the right door goes to the Teachers\' Office.'],
+  owner: ["Founder & Chairman's Office", 'The office of the founder: an executive desk, a three-screen workstation, filing cabinets and concept certificates. The door behind you leads back to the corridor; the right door goes to the Teachers\' Office.'],
+  library: ['Library', 'Reading tables with green lamps, tall bookshelves, a reading corner by the windows and the first word revealed in the Qur\'an: Iqra. The door behind you leads back to the campus.'],
+  science: ['Science Lab', 'Lab benches with sinks, microscopes, beakers and burners, a periodic table, safety rules and a fume hood. The door behind you leads back to the campus.'],
+  computer: ['Computer Lab', 'The Digital Skills & AI Center: rows of PCs with coding lessons, a projector screen and a network rack. The door behind you leads back to the campus.'],
+  dining: ['Dining Hall', 'Long tables with meal trays, a serving counter with an open kitchen, a halal menu board, drinking water and hand-wash basins. The door behind you leads back to the campus.'],
 };
 function arriveAt(to, from) { const a = ARRIVE[to]; if (!a) return {}; const v = a[from] || a.any; return v ? { at: v } : {}; }
 
@@ -635,6 +700,42 @@ const TOUR = {
     { p: [-12, 14.2], look: [0, 9, 2], t: 'Guest Lounge', d: 'Armchairs and a sofa for guests and parents, by windows overlooking the campus.' },
     { p: [0, 4], look: [0, 0, 5], t: 'Next: Teachers\' Office', d: 'The next room is the Teachers\' Office.', go: 'teachers' },
   ],
+  library: [
+    { p: [0, 4], look: [0, 32, 6], t: 'Library', d: 'Tall bookshelves, reading tables with green lamps and the word Iqra (Read), from the first verses revealed in the Qur\'an (96:1).' },
+    { p: [3.4, 4.2] },
+    { p: [3.4, 13] },
+    { p: [3.4, 20], look: [20, 15, 5], t: 'Bookshelves', d: 'Lit shelves for every subject, with the librarian\'s desk by the door.' },
+    { p: [-7.5, 20] },
+    { p: [-7.5, 8], look: [-17, 6, 2], t: 'Reading Corner', d: 'Bean bags, a floor lamp and a globe by the windows for quiet reading.' },
+    { p: [-7.5, 4] },
+    { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned library. Help us build it.', end: true },
+  ],
+  science: [
+    { p: [0, 4], look: [0, 32, 6], t: 'Science Lab', d: 'Black-top lab benches with sinks and gas taps, microscopes, beakers and Bunsen burners.' },
+    { p: [0, 12.3] },
+    { p: [0, 12.3], look: [-8, 15.5, 3], t: 'Lab Benches', d: 'Each bench has a sink, glassware, a microscope and stools for group experiments.' },
+    { p: [0, 24.2], look: [0, 32, 6], t: 'Periodic Table', d: 'The periodic table of the elements, lab safety rules and the demonstration bench.' },
+    { p: [10, 24.2], look: [16, 30, 5], t: 'Fume Hood', d: 'A fume hood for safe experiments, with chemical storage on the right wall.' },
+    { p: [0, 24.2] },
+    { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned science lab. Help us build it.', end: true },
+  ],
+  computer: [
+    { p: [0, 4], look: [0, 32, 6], t: 'Computer Lab', d: 'The Digital Skills & AI Center: rows of PCs with tidy cable trays, keyboards and mice.' },
+    { p: [0, 16.2] },
+    { p: [0, 16.2], look: [-10, 13.5, 3.6], t: 'Coding Lessons', d: 'Students learn block coding first, then Python.' },
+    { p: [0, 26.5], look: [0, 32, 6.5], t: 'Projector Screen', d: 'Lesson 1: What is Artificial Intelligence? Technology with good manners (adab).' },
+    { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned computer lab. Help us build it.', end: true },
+  ],
+  dining: [
+    { p: [0, 4], look: [0, 32, 5], t: 'Dining Hall', d: 'Long tables and benches, meal trays and a serving counter with an open kitchen.' },
+    { p: [6, 4] },
+    { p: [6, 22.6] },
+    { p: [6, 22.6], look: [0, 32, 7.5], t: 'Halal Menu', d: 'A halal menu board with the sunnah of eating: say Bismillah, eat with your right hand and eat from what is nearer to you (Sahih al-Bukhari 5376).' },
+    { p: [17, 22.6] },
+    { p: [17, 12], look: [20, 13.5, 4], t: 'Water and Hand-wash', d: 'Drinking water and hand-wash basins before and after meals.' },
+    { p: [17, 4] },
+    { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned dining hall. Help us build it.', end: true },
+  ],
 };
 
 // ------------------------------------------------------------------ bigger campus: the main building is wider (a wide extra wing,
@@ -658,8 +759,9 @@ const CMB = (b) => {
   const C = PLACES.campus;
   C.start.p = CM(C.start.p); C.bounds = CMB(C.bounds); C.boxes = C.boxes.map(CMB); C.circles = C.circles.map(CM);
   C.labels = C.labels.map(([n, x, y]) => [n, ...CM([x, y])]);
-  for (const pt of C.portals) { pt.at = CM(pt.at); if (pt.door) pt.door.c = CM(pt.door.c); }
-  for (const k in ARRIVE.campus) ARRIVE.campus[k].p = CM(ARRIVE.campus[k].p);
+  const SH = (p, bc) => { if (!bc) return CM(p); const [nx, ny] = CM(bc); return [p[0] + nx - bc[0], p[1] + ny - bc[1], ...p.slice(2)]; };
+  for (const pt of C.portals) { pt.at = SH(pt.at, pt.bc); if (pt.door) pt.door.c = SH(pt.door.c, pt.bc); }
+  for (const k in ARRIVE.campus) ARRIVE.campus[k].p = SH(ARRIVE.campus[k].p, ARRIVE.campus[k].bc);
   for (const st of TOUR.campus) { if (st.p) st.p = CM(st.p); if (st.look) st.look = CM(st.look); }
 }
 
