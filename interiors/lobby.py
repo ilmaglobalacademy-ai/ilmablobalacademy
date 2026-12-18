@@ -32,6 +32,13 @@ mat('Glass_Green', (0.08, 0.35, 0.18), 0.05, 0, (0.1, 0.45, 0.22), 0.25, 0.45)
 for c in ('B-101', 'B-102', 'B-103', 'B-104', 'B-105', 'owner', 'teachers', 'guest'): imat('Arch_' + c, T(f'archsign_{c}.png'), 0.8, 0.3)
 for c in ('B-101', 'B-102', 'B-103', 'B-104', 'B-105'): imat('Plaque_' + c, T(f'plaque_{c}.png'), 0.6, 0.3)
 imat('Rug', T('rug.png'), 0, 0.9)
+imat('P8Exit', T('p8_exit.png'), 1.6, 0.3); imat('P8Washroom', T('p8_washroom.png'), 0.5, 0.35)
+mat('Bin_Green', (0.05, 0.35, 0.18), 0.4); mat('Steel_Bin', (0.70, 0.71, 0.72), 0.28, 1.0); mat('Red_Paint', (0.75, 0.04, 0.03), 0.3); mat('Door_Wood', (0.36, 0.22, 0.12), 0.4, coat=0.3)
+def dustbin(x, y, tag):
+    cyl('Bin_Green', x, y, 0, 1.55, 0.42, 16, tag); cyl('Steel_Bin', x, y, 1.55, 1.68, 0.45, 16, tag + '_LID'); box('Gold', x - 0.2, x + 0.2, y - 0.43, y - 0.41, 0.9, 0.18, tag + '_LABEL') if False else None
+def extinguisher(x, y, tag, wall='+x'):
+    cyl('Red_Paint', x, y, 2.2, 3.9, 0.24, 16, tag); sphere('Red_Paint', x, y, 3.9, 0.24, tag + '_TOP', 1, 1, 0.6)
+    cyl('Black_Frame', x, y, 4.0, 4.25, 0.07, 8, tag + '_VALVE')
 for c in ('B-101w', 'B-102w', 'masjid', 'masjid_door'): imat('Arch_' + c, T(f'archsign_{c}.png'), 0.8, 0.3)
 imat('Plaque_MASJID', T('plaque_masjid.png'), 0.6, 0.3); imat('Arabesque', T('arabesque_panel.png'), 0.6, 0.3)
 mat('Lantern_Glow', (1, 0.85, 0.55), 0.3, 0, (1.0, 0.75, 0.4), 8.0)
@@ -44,6 +51,7 @@ mat('Glass_Clear', (0.85, 0.9, 0.92), 0.03, 0, None, 0, 0.12)
 W, D, H = 10.0, 94.0, 11.0
 RIGHT = [(17.5, 45.0, 'B-101'), (48.5, 60.5, 'MASJID'), (64.0, 91.5, 'B-102')]
 PASS_L = 90.0                                         # length of the indoor passage to the masjid
+FACIL = [(40.7, 47.3), (61.8, 66.2)]                 # Phase 8: notice board + washroom door on the passage's north wall
 PROOMS = [(34.0, 54.0, 'B-103'), (54.0, 74.0, 'B-104'), (74.0, 94.0, 'B-105')]   # classrooms one after another on the passage (right side)
 PDOOR = (25.0, 29.0)                                  # doors from the passage into B-101 (right) and B-102 (left)
 LEFT = [(29.0, 41.0, 'owner', 25.4), (45.0, 57.0, 'guest', 41.4), (61.0, 73.0, 'teachers', 57.4)]   # (front y0, y1, key, sign-wall start)
@@ -361,14 +369,14 @@ def masjid_passage(y0, y1):
             box('Marble_Green', a0, a1, yw if sgn > 0 else yw - 0.1, yw + 0.1 if sgn > 0 else yw, 0, 0.7, tag + '_SKIRTING')
         k = 0; xc = W + 4.5
         while xc < X1 - 3:
-            busy = (PDOOR[0] - 2.2 < xc < PDOOR[1] + 2.2) or (sgn > 0 and PROOMS[0][0] - 1.8 < xc < PROOMS[-1][1] + 1.8)
+            busy = (PDOOR[0] - 2.2 < xc < PDOOR[1] + 2.2) or (sgn > 0 and PROOMS[0][0] - 1.8 < xc < PROOMS[-1][1] + 1.8) or (sgn < 0 and any(f0 - 1.8 < xc < f1 + 1.8 for (f0, f1) in FACIL))
             if busy: xc += 6.0; continue
             pts = ogee(3.2, 1.0, 8.6, 14)
             for pp in (pts, list(reversed(pts))):
                 quad('Arabesque', [(xc + u, yw + sgn * 0.03, v) for (u, v) in pp], [((u + 1.6) / 3.2, (v - 1.0) / 7.6) for (u, v) in pp], tag + '_NICHE_ARABESQUE')
             tube('Gold_Glow', [(xc + u, yw + sgn * 0.06, v) for (u, v) in pts[2:] + pts[:2]], 0.05, tag + '_NICHE_GOLD_GLOW')
             lx = xc + 3.0
-            if lx < X1 - 3 and not (PDOOR[0] - 0.6 < lx < PDOOR[1] + 0.6) and not (sgn > 0 and PROOMS[0][0] - 0.6 < lx < PROOMS[-1][1] + 0.6):
+            if lx < X1 - 3 and not (PDOOR[0] - 0.6 < lx < PDOOR[1] + 0.6) and not (sgn > 0 and PROOMS[0][0] - 0.6 < lx < PROOMS[-1][1] + 0.6) and not (sgn < 0 and any(f0 - 0.6 < lx < f1 + 0.6 for (f0, f1) in FACIL)):
                 box('Gold', lx - 0.35, lx + 0.35, yw + sgn * 0.05, yw + sgn * 0.55, 6.6, 0.15, tag + '_LANTERN_BRACKET')
                 box('Lantern_Glow', lx - 0.28, lx + 0.28, yw + sgn * 0.12, yw + sgn * 0.5, 6.75, 1.3, tag + '_WALL_LANTERN')
                 box('Gold', lx - 0.35, lx + 0.35, yw + sgn * 0.05, yw + sgn * 0.55, 8.05, 0.15, tag + '_LANTERN_CAP')
@@ -424,6 +432,15 @@ for (a0, a1, code) in PROOMS:
     for ob in set(bpy.data.objects) - before:
         if ob.parent is None and ob is not piv: ob.parent = piv
     for xp in (a0 + 1.3, a1 - 1.3): plant_pot(xp, PY0 + 1.0, 0.55, 'PASSAGE_ROOM_PLANT')
+# Phase 8: on the passage's north wall - notice board, washroom door + sign, dustbins, fire extinguisher
+CUR[0] = '06f_PASSAGE_FACILITIES'
+YN = RIGHT[1][1]                                         # north wall of the passage (y = 60.5), facing -y
+box('Cork_Edge', 40.7, 47.3, YN - 0.12, YN, 3.4, 4.4, 'PASSAGE_NOTICE_BOARD_FRAME'); yplane('P6Notice', 40.9, 47.1, 3.6, 7.6, YN - 0.13, 'PASSAGE_NOTICE_BOARD')
+box('Frame_Wood', 61.8, 66.2, YN - 0.2, YN, 0, 7.8, 'WASHROOM_DOOR_FRAME'); box('Door_Wood', 62.1, 65.9, YN - 0.24, YN - 0.18, 0, 7.5, 'WASHROOM_DOOR')
+box('Steel_Bin', 62.5, 62.65, YN - 0.36, YN - 0.24, 3.4, 0.15, 'WASHROOM_DOOR_HANDLE'); box('Steel_Bin', 62.5, 62.65, YN - 0.36, YN - 0.24, 3.4, 0.15, 'WASHROOM_DOOR_HANDLE') if False else None
+box('Gold', 62.0, 66.0, YN - 0.12, YN, 8.0, 2.3, 'WASHROOM_SIGN_FRAME'); yplane('P8Washroom', 62.1, 65.9, 8.08, 10.2, YN - 0.14, 'WASHROOM_SIGN')
+for (bx, tg) in [(53.5, 'PASSAGE_DUSTBIN_A'), (77.5, 'PASSAGE_DUSTBIN_B')]: dustbin(bx, YN - 0.8, tg)
+extinguisher(36.2, YN - 0.35, 'PASSAGE_FIRE_EXTINGUISHER'); box('Red_Paint', 35.7, 36.7, YN - 0.06, YN, 4.5, 0.5, 'EXTINGUISHER_SIGN')
 for (yy, s_) in [(60.9, 1), (76.4, 1)]: box('Black_Frame', W - 0.35, W - 0.1, yy - 0.95, yy - 0.75, 7.6, 0.9, 'WALL_SCONCE') if False else None
 
 
@@ -545,7 +562,10 @@ box('Wall_White', -W, W, D, D + 0.4, 9.0, 2.0, 'FAR_TRANSOM')
 box('Glass_Clear', -W, W, D - 0.05, D + 0.05, 0, 9.0, 'FAR_GLASS_WALL')
 for xx in (-W, -6, -2.2, 2.2, 6, W): box('Black_Frame', xx - 0.1, xx + 0.1, D - 0.12, D + 0.12, 0, 9.0, 'FAR_MULLION')
 quad('Outside', [(W + 6, D + 10, -1), (-W - 6, D + 10, -1), (-W - 6, D + 10, 14), (W + 6, D + 10, 14)], ((0, 0), (1, 0), (1, 1), (0, 1)), 'GARDEN_VIEW_FAR_END')
-box('Green_Wall', -2.4, 2.4, D - 0.4, D - 0.1, 9.1, 0.8, 'FAR_EXIT_SIGN'); box('Gold', -2.5, 2.5, D - 0.42, D - 0.38, 9.05, 0.05, 'FAR_EXIT_SIGN_GOLD')
+box('Green_Wall', -2.2, 2.2, D - 0.4, D - 0.1, 9.1, 1.8, 'FAR_EXIT_SIGN_BOX'); yplane('P8Exit', -2.0, 2.0, 9.2, 10.8, D - 0.42, 'FIRE_EXIT_SIGN')
+box('Gold', -2.3, 2.3, D - 0.44, D - 0.38, 9.02, 0.06, 'FAR_EXIT_SIGN_GOLD')
+# Phase 8: corridor safety + facilities (dustbins, extinguishers) at the far end
+dustbin(-6.4, D - 1.0, 'FAR_END_DUSTBIN'); extinguisher(W - 0.35, D - 1.4, 'FAR_END_FIRE_EXTINGUISHER')
 for sx in (-1, 1): plant_pot(sx * 8.2, D - 2.2, 0.9, 'FAR_PALM')
 
 # ------------------------------------------------------------- lights
@@ -578,7 +598,7 @@ w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.95, 0.85, 0.7
 
 CUR[0] = '10_CAMERAS'
 camdefs = {'passage': ((-6.0, 54.5, 5.4), (50, 54.5, 5.0), 74), 'passage2': ((30.0, 57.5, 5.4), (70, 47, 4.0), 74), 'room103': ((44, 50.5, 5.2), (44, 30, 4.0), 70), 'merged': ((-6.0, 20.0, 5.6), (30, 32, 4.0), 74), 'entrance': ((0, -4.0, 5.2), (0, 90, 6.0), 80), 'reception': ((-4.0, 13.0, 5.6), (8.0, 2.5, 3.2), 72), 'rightside': ((-6.0, 14.5, 5.6), (9.5, 60, 5.6), 72), 'leftside': ((6.0, 23.0, 5.6), (-9.5, 66, 5.6), 72), 'guest': ((4.0, 51.0, 5.2), (-24, 51.0, 4.2), 66), 'class101': ((-4.0, 51.75, 5.0), (34, 51.75, 5.4), 62), 'corridor': ((4.5, 20, 5.4), (-4, 56, 4.0), 74), 'lounge': ((5.5, 36, 5.6), (-9, 12, 3.5), 74),
-           'doorview': ((0, -9, 4.8), (0, 30, 4.8), 40), 'founder': ((-4.5, 11, 5.4), (10, 22, 4.6), 70), 'stairs': ((3.5, 1.0, 5.6), (-9, 12, 7.0), 74), 'lift': ((-3, 4, 5.4), (10, 10.2, 5.0), 64)}
+           'doorview': ((0, -9, 4.8), (0, 30, 4.8), 40), 'founder': ((-4.5, 11, 5.4), (10, 22, 4.6), 70), 'stairs': ((3.5, 1.0, 5.6), (-9, 12, 7.0), 74), 'lift': ((-3, 4, 5.4), (10, 10.2, 5.0), 64), 'facil': ((38, 50.5, 5.4), (56, 60.5, 5.4), 76), 'farend': ((0, 78, 5.4), (0, 94, 8.4), 60)}
 camobs = {}
 for nm, (e, t, f) in camdefs.items():
     cd = bpy.data.cameras.new(nm); cd.sensor_fit = 'HORIZONTAL'; cd.angle = math.radians(f); cd.clip_end = 300
