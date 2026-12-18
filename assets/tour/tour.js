@@ -466,7 +466,7 @@ const PLACES = {
       { at: [-20, -13], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [-20, -6.05], w: 6.4, h: 7.18, n: [0, -1], z0: 1.0, kind: 'swing' } }],
   },
   classroom: {
-    url: 'assets/tour/classroom.glb?v=20261216c', eye: 5.2, fog: null, exposure: 0.9, envI: 0.6,
+    url: 'assets/tour/classroom.glb?v=20261218p6', eye: 5.2, fog: null, exposure: 0.9, envI: 0.6,
     start: { p: [0, 5.5], yaw: 0 },
     bounds: [-19, 19, 1, 31],
     boxes: [
@@ -1282,6 +1282,7 @@ function frame() {
   if (gamePaused()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   const dt = Math.min(clock.getDelta(), 0.05);
   updateTufts(dt); updateNature(dt);
+  for (const f of SPIN) if (f.parent && f.parent.parent && f.parent.parent.visible !== false) f.rotation.y += dt * f.userData.spd;
   if (player.place) {
     if (auto) runAuto(dt);
     else if (entering) { /* scripted walk through the door */ }
@@ -1386,6 +1387,26 @@ function warmLights(root, place) {                  // 17: colour temperature of
   });
 }
 function glowTex(draw) { const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const SPIN = [];                                     // P6-56: ceiling fans that turn
+function ceilingFans(root, spots) {
+  const bladeM = new THREE.MeshStandardMaterial({ color: 0x6b4426, roughness: 0.45 });
+  const metalM = new THREE.MeshStandardMaterial({ color: 0xd9b46a, roughness: 0.3, metalness: 0.9 });
+  const whiteM = new THREE.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.35 });
+  const bladeG = new THREE.BoxGeometry(2.1, 0.04, 0.5); bladeG.translate(1.35, 0, 0);
+  for (const [bx, by] of spots) {
+    const g = new THREE.Group(); g.name = 'CeilingFan'; g.position.set(bx, 0, -by);
+    const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.22, 20), metalM); canopy.position.y = 11.88; g.add(canopy);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 10), metalM); rod.position.y = 11.25; g.add(rod);
+    const rot = new THREE.Group(); rot.position.y = 10.62; rot.userData.spd = 4.2 + Math.random() * 0.8;
+    const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.34, 24), whiteM); rot.add(motor);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 8, 32), metalM); rim.rotation.x = Math.PI / 2; rim.position.y = -0.1; rot.add(rim);
+    for (let k = 0; k < 3; k++) {
+      const arm = new THREE.Group(); arm.rotation.y = k * Math.PI * 2 / 3;
+      const b = new THREE.Mesh(bladeG, bladeM); b.rotation.x = 0.16; b.position.y = -0.05; arm.add(b); rot.add(arm);
+    }
+    g.add(rot); root.add(g); SPIN.push(rot);
+  }
+}
 function dressRoom(place, root) {
   if (root.userData.dressed) return; root.userData.dressed = true;
   warmLights(root, place);
@@ -1409,6 +1430,7 @@ function dressRoom(place, root) {
       const pm = new THREE.Mesh(pg, patchM); pm.position.set(Math.min(hit.x, -4), 0.04, hit.z); pm.renderOrder = 4; g.add(pm);
     }
     root.add(g);
+    ceilingFans(root, [[-6, 7], [6, 7], [-6, 27], [6, 27]]);
   }
   if (place === 'mosque') {                         // 18: warm glow from the existing gold-ring chandelier under the dome
     const L1 = new THREE.PointLight(0xffd29a, 10000, 270, 1.6); L1.position.set(0, 75, -72); root.add(L1);
