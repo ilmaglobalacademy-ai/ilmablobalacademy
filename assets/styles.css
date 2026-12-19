@@ -1470,6 +1470,9 @@ body[data-page=donate] .ftr{background:linear-gradient(180deg,rgba(3,20,13,.3),#
 .dn-trust svg{flex:none;width:calc(48*var(--u));height:calc(48*var(--u));padding:calc(8*var(--u));border-radius:50%;color:#f0c15c;background:rgba(0,0,0,.25)}
 .dn-trust b{display:block;font:700 max(7.5px,calc(18.5*var(--u)))/1.2 var(--sans)}
 .dn-trust span{display:block;font-size:max(7px,calc(17*var(--u)));color:#dde9e2;line-height:1.2}
+.dn-note{display:flex;align-items:flex-start;gap:calc(12*var(--u));margin:calc(18*var(--u)) 0 0;padding:calc(14*var(--u)) calc(18*var(--u));border-radius:calc(18*var(--u));border:max(1px,calc(2*var(--u))) dashed rgba(240,193,92,.55);background:rgba(240,193,92,.08);font-size:max(11px,calc(17*var(--u)));line-height:1.45;color:#e8efe9}
+.dn-note svg{flex:none;width:calc(26*var(--u));height:calc(26*var(--u));margin-top:2px;color:#f0c15c}
+.dn-note b{color:#f0c15c}
 
 /* steps 2-4 */
 .dn-card{border-radius:calc(28*var(--u));padding:clamp(18px,calc(36*var(--u)),36px);margin-top:calc(10*var(--u))}
