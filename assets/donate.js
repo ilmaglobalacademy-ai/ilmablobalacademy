@@ -192,7 +192,7 @@
     $("#qrBig").innerHTML = qrSvg(url);
     $(".dv-s3 h3").textContent = "Pay " + X.inr(amount) + " with UPI";
     qrSaved = false;
-    $(".dv-s3 .sub").textContent = isMobile ? (linkPay ? "Tap your app below. The amount and your name are already filled in." : "Tap your app: the QR is saved to your phone and the app opens. Then tap Scan and pick the QR from your gallery.") : "Scan the QR code with any UPI app on your phone. The amount and your name are already filled in.";
+    $(".dv-s3 .sub").textContent = isMobile ? "Scan this QR with any UPI app. Paying from this phone? Tap Save QR, then in your UPI app tap Scan and pick it from your gallery." : "Scan the QR code with any UPI app on your phone. The amount and your name are already filled in.";
     $$(".dv-paybtns [data-app]").forEach((a) => { a.href = linkPay ? appUrl(a.dataset.app, url) : "#"; a.onclick = (e) => { e.preventDefault(); openApp(a.dataset.app, url); }; });
     $$(".dv-steps3").forEach((o) => { o.hidden = !isMobile || linkPay; });
     $$("[data-save-qr]").forEach((b) => { b.hidden = !isMobile; b.onclick = () => saveQr().then((ok) => X.toast(ok ? "QR saved to your phone" : "Long-press the QR to save it")); });
