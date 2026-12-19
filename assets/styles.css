@@ -3252,3 +3252,14 @@ body:not([data-page=admin]):not([data-page=analytics]) .ftr{background:linear-gr
 .dn > .dn-wiz::before{left:calc(-60*var(--m));top:calc(-40*var(--m));width:calc(260*var(--m));height:calc(260*var(--m));background:radial-gradient(circle,rgba(90,220,120,.45),transparent 70%)}
 .dn > .dn-wiz::after{right:calc(-60*var(--m));top:calc(380*var(--m));width:calc(280*var(--m));height:calc(320*var(--m));background:radial-gradient(circle,rgba(110,230,130,.4),transparent 70%)}
 .dv-track .hx-ring > div{background:none}
+
+/* v17: horizontal donate banner (text left, wide campus image right) */
+.dv-hero{height:calc(430*var(--m))}
+.dv-art{left:calc(330*var(--m)) !important;top:calc(70*var(--m)) !important;width:calc(522*var(--m)) !important;height:calc(360*var(--m)) !important}
+.dv-art img{object-fit:cover;object-position:50% 0}
+.dv-copy{top:calc(110*var(--m));width:calc(330*var(--m)) !important}
+.dv-copy h1 .a{font-size:calc(36*var(--m)) !important}
+.dv-copy h1 .b,.dv-copy h1 .c{font-size:calc(48*var(--m)) !important}
+.dv-div{margin:calc(10*var(--m)) 0 calc(10*var(--m)) !important;width:calc(230*var(--m)) !important}
+.dv-copy p{font-size:calc(19*var(--m)) !important;line-height:calc(25*var(--m)) !important;width:calc(300*var(--m))}
+.dv-leafl{display:none}
