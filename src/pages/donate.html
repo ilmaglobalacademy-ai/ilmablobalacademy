@@ -2,7 +2,7 @@
 title: Donate · ILMA Global Academy
 desc: Donate to build ILMA Global Academy. Choose a way to give and an amount, add your name and country, and pay instantly by UPI with any app: Google Pay, PhonePe, Paytm or BHIM.
 search: Donation page of a school fundraising site in emerald green and gold. Campus concept image, live progress ring in rupees with donor count and days left, five amount cards from ₹10 to ₹1,000, a list of UPI apps, a custom amount field and a Donate Now button that leads to name, country and a UPI QR code. Trust notes and an FAQ.
-scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219c
+scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219e
 -->
 <div class="dn">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&display=swap">
@@ -52,12 +52,13 @@ scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219c
       <span class="err" id="errAmt">Please choose or enter an amount of at least ₹1.</span>
       <div class="dv-pay">
         <h3><svg class="i"><use href="#i-shield"/></svg>Secure &amp; <span class="g">Trusted Payment Methods</span></h3>
+        <p class="dv-tap">Tap your app to pay directly</p>
         <div class="dv-logos">
-          <span class="lg lgupi" title="UPI"><b>UPI</b><i aria-hidden="true"></i></span>
-          <span class="lg gp" title="Google Pay"><b class="G">G</b><span>Pay</span></span>
-          <span class="lg ptm" title="Paytm"><b>pay</b><i>tm</i></span>
-          <span class="lg pp" title="PhonePe"><b>पे</b><small>PhonePe</small></span>
-          <span class="lg bank" title="Any bank UPI app"><svg class="i"><use href="#i-build"/></svg><small>Any Bank<br>UPI App</small></span>
+          <button type="button" class="lg lgupi" data-app="upi" aria-label="Pay with UPI (any app)"><b>UPI</b><i aria-hidden="true"></i></button>
+          <button type="button" class="lg gp" data-app="gpay" aria-label="Pay with Google Pay"><b class="G">G</b><span>Pay</span></button>
+          <button type="button" class="lg ptm" data-app="paytm" aria-label="Pay with Paytm"><b>pay</b><i>tm</i></button>
+          <button type="button" class="lg pp" data-app="phonepe" aria-label="Pay with PhonePe"><b>पे</b><small>PhonePe</small></button>
+          <button type="button" class="lg bank" data-app="upi" aria-label="Pay with any bank UPI app"><svg class="i"><use href="#i-build"/></svg><small>Any Bank<br>UPI App</small></button>
         </div>
       </div>
       <p class="dv-lock"><svg class="i"><use href="#i-lock"/></svg>Your donation is 100% secure and goes straight to the academy</p>
@@ -75,7 +76,7 @@ scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219c
     <div class="pane dn-card dv-s2" data-step="2">
       <div class="dv-sum">
         <span class="ic"><svg class="i"><use href="#i-handheart"/></svg></span>
-        <p><span>Your donation</span><b id="s2Amt">₹100</b></p>
+        <p><span>Your donation</span><b id="s2Amt">₹100</b><em id="s2Via" hidden></em></p>
         <button type="button" class="dv-chg" data-next="1">Change</button>
       </div>
       <h3>Tell us who you are</h3>
@@ -99,7 +100,7 @@ scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219c
         </div>
       </details>
       <label class="dv-sw"><input type="checkbox" id="pub" checked><span class="t" aria-hidden="true"></span><span class="l"><b>Show my name on the Donor Wall</b><small>Turn off to give anonymously</small></span></label>
-      <button class="dn-go dv-next" type="button" data-next="3"><span>Continue to Pay <b id="s2Pay">₹100</b></span><svg class="i chev"><use href="#i-arrow"/></svg></button>
+      <button class="dn-go dv-next" type="button" data-next="3"><span id="s2Btn">Continue to Pay <b id="s2Pay">₹100</b></span><svg class="i chev"><use href="#i-arrow"/></svg></button>
       <button class="dv-back" type="button" data-next="1"><svg class="i"><use href="#i-back"/></svg>Back</button>
       <p class="dv-safe"><svg class="i"><use href="#i-lock"/></svg>We never ask for your UPI PIN, OTP or bank details.</p>
     </div>
@@ -115,7 +116,7 @@ scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219c
           <div class="sum" id="sum"></div>
           <div class="upi"><span id="upiTxt"></span><button class="copy" type="button" data-copy-upi>Copy</button></div>
           <a class="btn btn-gold btn-block" id="upiLink" href="#">Open UPI app <svg class="i"><use href="#i-arrow"/></svg></a>
-          <div class="apps"><span>GOOGLE PAY</span><span>PHONEPE</span><span>PAYTM</span><span>BHIM</span><span>ANY UPI</span></div>
+          <div class="apps dv-apps"><a href="#" data-app="gpay">Google Pay</a><a href="#" data-app="phonepe">PhonePe</a><a href="#" data-app="paytm">Paytm</a><a href="#" data-app="upi">BHIM / Any UPI</a></div>
         </div>
       </div>
       <div class="field" style="margin-top:22px"><label for="utr">UPI reference / UTR <span class="opt-l">(optional, helps us match your gift)</span></label><input class="input num" id="utr" inputmode="numeric" placeholder="12-digit reference from your UPI app" maxlength="22"></div>
