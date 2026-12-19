@@ -3163,3 +3163,25 @@ body:not([data-page=admin]):not([data-page=analytics]) .ftr{background:linear-gr
 .dv-apps a:active{transform:scale(.97)}
 @media (max-width:680px){.dv-s3 .pay{display:flex;flex-direction:column-reverse;gap:16px}.dv-s3 .pay .qr{width:min(220px,70%);margin:0 auto}}
 @media (max-width:680px){.dv-s3 .pay > div{display:flex;flex-direction:column;gap:10px;width:100%}.dv-s3 #upiLink{order:-2;height:56px;font-size:1.1rem}.dv-s3 .dv-apps{order:-1;margin-top:0}.dv-s3 .pay .sum,.dv-s3 .pay .upi{width:100%;margin:0}}
+/* v14: 5 UPI app buttons right above the QR (pay step) */
+.dv-ptxt{margin:14px 0 8px;text-align:center;font:600 .78rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#a9c8b5}
+.dv-paybtns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.dv-paybtns .pb{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px 9px;border-radius:16px;background:#fff;text-decoration:none;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 -2px 0 rgba(0,0,0,.08);transition:transform .15s}
+.dv-paybtns .pb:active{transform:scale(.95)}
+.dv-paybtns .pb:hover{transform:translateY(-2px)}
+.dv-paybtns .pb:focus-visible{outline:2px solid #f0c15c;outline-offset:2px}
+.dv-paybtns i{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;font:800 normal 1.1rem Arial,sans-serif;color:#fff}
+.dv-paybtns span{font:700 .68rem/1.1 var(--sans);color:#1d2b24;text-align:center;white-space:nowrap}
+.dv-paybtns .pp i{background:#5f259f;border-radius:50%}
+.dv-paybtns .ptm i{background:#fff;border:1.5px solid #e3edf5;font:800 italic .72rem Arial,sans-serif;color:#00baf2;letter-spacing:-.02em}
+.dv-paybtns .ptm i b{color:#002e6e}
+.dv-paybtns .gp i{background:#fff;border:1.5px solid #e6e6e6;font:700 1.35rem Arial,sans-serif;color:transparent;background-image:conic-gradient(from -45deg,#ea4335 0 25%,#4285f4 0 50%,#34a853 0 75%,#fbbc05 0);-webkit-background-clip:text;background-clip:text}
+.dv-paybtns .bhim i{background:linear-gradient(135deg,#f47920 0 50%,#097939 50% 100%)}
+.dv-paybtns .navi i{background:#0c1a2b;color:#2bd47d}
+.dv-or2{display:flex;align-items:center;gap:10px;margin:16px 0 12px;font-size:.78rem;color:#a9c8b5}
+.dv-or2::before,.dv-or2::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.18)}
+.dv-s3 .pay{margin-top:0}
+@media (max-width:680px){.dv-s3 .pay{flex-direction:column}}
+@media (max-width:360px){.dv-paybtns{gap:5px}.dv-paybtns i{width:34px;height:34px}.dv-paybtns span{font-size:.6rem}}
+.dv-logos span.lg{cursor:default}
+.dv-paybtns .ptm i{white-space:nowrap;font-size:.66rem;width:44px}.dv-paybtns .gp span{font-size:.62rem}

@@ -24,21 +24,20 @@
   /* ---------- open a UPI app directly ---------- */
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
   const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
-  const APPS = { gpay: "Google Pay", phonepe: "PhonePe", paytm: "Paytm", upi: "your UPI app" };
   const appUrl = (app, url) => {
     const q = url.slice(url.indexOf("?"));
     if (app === "gpay") return (isIOS ? "gpay://upi/pay" : "tez://upi/pay") + q;
     if (app === "phonepe") return "phonepe://pay" + q;
     if (app === "paytm") return "paytmmp://pay" + q;
+    // BHIM and Navi open through the standard UPI link (Android lists them in the UPI app chooser)
     return url;
   };
-  let chosenApp = "";
   const openApp = (app, url) => {
     if (!isMobile) { X.toast("Scan the QR code with your phone to pay"); return; }
     const t = Date.now();
     location.href = appUrl(app, url);
     // app not installed: fall back to the system UPI chooser
-    if (app !== "upi") setTimeout(() => { if (!document.hidden && Date.now() - t < 2500) location.href = url; }, 1600);
+    if (app === "gpay" || app === "phonepe" || app === "paytm") setTimeout(() => { if (!document.hidden && Date.now() - t < 2500) location.href = url; }, 1600);
   };
   $("#upiTxt").textContent = $("#upiTxt2").textContent = upiId;
   $$("[data-copy-upi]").forEach((b) => b.addEventListener("click", () => {
@@ -117,13 +116,6 @@
   $("#city").addEventListener("input", syncCountry);
   $("#geoEdit").addEventListener("click", () => { more.open = true; ct.focus(); });
   more.addEventListener("toggle", () => $("#geoEdit").setAttribute("aria-expanded", more.open));
-  $$(".dv-logos [data-app]").forEach((b) => b.addEventListener("click", () => {
-    if (!(amount >= 1)) { $("#errAmt").classList.add("on"); amtIn.focus(); return; }
-    chosenApp = b.dataset.app;
-    $$(".dv-logos [data-app]").forEach((x) => x.classList.toggle("on", x === b));
-    go(2);
-    setTimeout(() => $("#nm").focus({ preventScroll: true }), 400);
-  }));
   $("#nm").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $('[data-next="3"]').click(); } });
 
   /* ---------- steps ---------- */
@@ -135,8 +127,7 @@
     stepLis.forEach((li, i) => { li.classList.toggle("on", i + 1 === n); li.classList.toggle("done", i + 1 < n); });
     if (n === 2) {
       $("#s2Amt").textContent = X.inr(amount);
-      $("#s2Btn").innerHTML = chosenApp && chosenApp !== "upi" ? "Pay <b>" + X.inr(amount) + "</b> with " + APPS[chosenApp] : "Continue to Pay <b>" + X.inr(amount) + "</b>";
-      $("#s2Via").hidden = !chosenApp; $("#s2Via").textContent = chosenApp ? "via " + (chosenApp === "upi" ? "UPI" : APPS[chosenApp]) : "";
+      $("#s2Pay").textContent = X.inr(amount);
     }
     if (n === 3) buildPay();
     if (scroll) $("#wiz").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -163,12 +154,9 @@
     receipt = { purpose: purpose(), name, country: c, city, contact: $("#ph").value.trim(), public: $("#pub").checked, amount, note };
     const url = upiUrl(amount, note);
     $("#qrBig").innerHTML = qrSvg(url);
-    $(".dv-s3 h3").textContent = isMobile ? (chosenApp && chosenApp !== "upi" ? "Pay with " + APPS[chosenApp] : "Pay with any UPI app") : "Scan & pay with UPI";
-    $(".dv-s3 .sub").textContent = isMobile ? "Tap below to open your app. The amount and your name are already filled in. Or scan the QR from another phone." : "Open any UPI app on your phone and scan. The amount and your name are already filled in.";
-    $("#upiLink").href = isMobile ? appUrl(chosenApp || "upi", url) : url;
-    $("#upiLink").firstChild.textContent = chosenApp && chosenApp !== "upi" ? "Open " + APPS[chosenApp] + " " : "Open UPI app ";
-    $$(".dv-apps [data-app]").forEach((a) => { a.href = appUrl(a.dataset.app, url); a.onclick = (e) => { e.preventDefault(); openApp(a.dataset.app, url); }; });
-    if (chosenApp && isMobile) openApp(chosenApp, url);
+    $(".dv-s3 h3").textContent = "Pay " + X.inr(amount) + " with UPI";
+    $(".dv-s3 .sub").textContent = isMobile ? "Tap your app below. The amount and your name are already filled in." : "Scan the QR code with any UPI app on your phone. The amount and your name are already filled in.";
+    $$(".dv-paybtns [data-app]").forEach((a) => { a.href = appUrl(a.dataset.app, url); a.onclick = (e) => { e.preventDefault(); openApp(a.dataset.app, url); }; });
     $("#sum").innerHTML = rows(receipt);
     $("#warnIntl").classList.toggle("on", !!ct.value && ct.value !== "IN");
   }

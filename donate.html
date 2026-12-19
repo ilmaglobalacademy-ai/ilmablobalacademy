@@ -198,13 +198,12 @@
       <span class="err" id="errAmt">Please choose or enter an amount of at least ₹1.</span>
       <div class="dv-pay">
         <h3><svg class="i"><use href="#i-shield"/></svg>Secure &amp; <span class="g">Trusted Payment Methods</span></h3>
-        <p class="dv-tap">Tap your app to pay directly</p>
         <div class="dv-logos">
-          <button type="button" class="lg lgupi" data-app="upi" aria-label="Pay with UPI (any app)"><b>UPI</b><i aria-hidden="true"></i></button>
-          <button type="button" class="lg gp" data-app="gpay" aria-label="Pay with Google Pay"><b class="G">G</b><span>Pay</span></button>
-          <button type="button" class="lg ptm" data-app="paytm" aria-label="Pay with Paytm"><b>pay</b><i>tm</i></button>
-          <button type="button" class="lg pp" data-app="phonepe" aria-label="Pay with PhonePe"><b>पे</b><small>PhonePe</small></button>
-          <button type="button" class="lg bank" data-app="upi" aria-label="Pay with any bank UPI app"><svg class="i"><use href="#i-build"/></svg><small>Any Bank<br>UPI App</small></button>
+          <span class="lg lgupi"><b>UPI</b><i aria-hidden="true"></i></span>
+          <span class="lg gp"><b class="G">G</b><span>Pay</span></span>
+          <span class="lg ptm"><b>pay</b><i>tm</i></span>
+          <span class="lg pp"><b>पे</b><small>PhonePe</small></span>
+          <span class="lg bank"><svg class="i"><use href="#i-build"/></svg><small>Any Bank<br>UPI App</small></span>
         </div>
       </div>
       <p class="dv-lock"><svg class="i"><use href="#i-lock"/></svg>Your donation is 100% secure and goes straight to the academy</p>
@@ -222,7 +221,7 @@
     <div class="pane dn-card dv-s2" data-step="2">
       <div class="dv-sum">
         <span class="ic"><svg class="i"><use href="#i-handheart"/></svg></span>
-        <p><span>Your donation</span><b id="s2Amt">₹100</b><em id="s2Via" hidden></em></p>
+        <p><span>Your donation</span><b id="s2Amt">₹100</b></p>
         <button type="button" class="dv-chg" data-next="1">Change</button>
       </div>
       <h3>Tell us who you are</h3>
@@ -256,13 +255,20 @@
       <h3>Scan &amp; pay with UPI</h3>
       <p class="sub">Open any UPI app and scan. The amount and your name are already filled in.</p>
       <div class="warn" id="warnIntl">UPI works with Indian bank accounts only. If you are outside India, please ask a family member in India to pay, or see "From abroad?" in the FAQ below.</div>
+      <p class="dv-ptxt">Tap your UPI app to pay</p>
+      <div class="dv-paybtns">
+        <a href="#" class="pb pp" data-app="phonepe"><i>पे</i><span>PhonePe</span></a>
+        <a href="#" class="pb ptm" data-app="paytm"><i><b>pay</b>tm</i><span>Paytm</span></a>
+        <a href="#" class="pb gp" data-app="gpay"><i>G</i><span>Google Pay</span></a>
+        <a href="#" class="pb bhim" data-app="bhim"><i>B</i><span>BHIM</span></a>
+        <a href="#" class="pb navi" data-app="navi"><i>N</i><span>Navi</span></a>
+      </div>
+      <p class="dv-or2"><span>or scan the QR code</span></p>
       <div class="pay">
         <div class="qr"><div id="qrBig"></div><span class="logo"><img src="assets/favicon.png" alt=""></span></div>
         <div>
           <div class="sum" id="sum"></div>
           <div class="upi"><span id="upiTxt"></span><button class="copy" type="button" data-copy-upi>Copy</button></div>
-          <a class="btn btn-gold btn-block" id="upiLink" href="#">Open UPI app <svg class="i"><use href="#i-arrow"/></svg></a>
-          <div class="apps dv-apps"><a href="#" data-app="gpay">Google Pay</a><a href="#" data-app="phonepe">PhonePe</a><a href="#" data-app="paytm">Paytm</a><a href="#" data-app="upi">BHIM / Any UPI</a></div>
         </div>
       </div>
       <div class="field" style="margin-top:22px"><label for="utr">UPI reference / UTR <span class="opt-l">(optional, helps us match your gift)</span></label><input class="input num" id="utr" inputmode="numeric" placeholder="12-digit reference from your UPI app" maxlength="22"></div>
@@ -352,6 +358,6 @@
 <script src="assets/site.js?v=20261216i"></script>
 <script src="assets/track.js?v=20261215b"></script>
 <script src="assets/vendor/qrcode.js"></script>
-<script src="assets/donate.js?v=20261219e"></script>
+<script src="assets/donate.js?v=20261219f"></script>
 </body>
 </html>
