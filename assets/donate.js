@@ -35,9 +35,9 @@
   // Merchant (business) UPI IDs refuse link payments ("scan the merchant's QR code to pay").
   // With upiLinks false the buttons save the QR to the phone and open the app, where the donor scans it from the gallery.
   const linkPay = C.upiLinks === true;
-  const PKG = { phonepe: "com.phonepe.app", paytm: "net.one97.paytm", gpay: "com.google.android.apps.nbu.paisa.user", bhim: "in.org.npci.upiapp", navi: "com.naviapp" };
-  const IOS_SCHEME = { phonepe: "phonepe://", paytm: "paytmmp://", gpay: "gpay://", bhim: "bhim://", navi: "navi://" };
-  const launchUrl = (app) => isIOS ? IOS_SCHEME[app] : "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=" + PKG[app] + ";S.browser_fallback_url=" + encodeURIComponent("https://play.google.com/store/apps/details?id=" + PKG[app]) + ";end";
+  // Each app's own link opens it on its home screen (no Play Store fallback). BHIM and Navi have none, so the donor opens them.
+  const APP_LINK = { phonepe: "phonepe://", paytm: "paytmmp://", gpay: isIOS ? "gpay://" : "tez://upi/" };
+  const APP_NAME = { phonepe: "PhonePe", paytm: "Paytm", gpay: "Google Pay", bhim: "BHIM", navi: "Navi" };
   let qrSaved = false;
   const saveQr = () => new Promise((done) => {
     const svg = $("#qrBig svg"); if (!svg) return done(false);
@@ -71,8 +71,9 @@
       return;
     }
     const ok = qrSaved || await saveQr();
-    X.toast(ok ? "QR saved. In the app tap Scan, then pick the QR from your gallery" : "In the app tap Scan, then scan or upload this QR");
-    setTimeout(() => { location.href = launchUrl(app); }, 900);
+    const name = APP_NAME[app];
+    X.toast((ok ? "QR saved. " : "") + (APP_LINK[app] ? "In " + name + " tap Scan, then pick the QR from your gallery" : "Open " + name + ", tap Scan, then pick the QR from your gallery"));
+    if (APP_LINK[app]) setTimeout(() => { location.href = APP_LINK[app]; }, 900);
   };
   $("#upiTxt").textContent = $("#upiTxt2").textContent = upiId;
   $$("[data-copy-upi]").forEach((b) => b.addEventListener("click", () => {
