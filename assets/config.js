@@ -24,7 +24,7 @@ window.ILMA = {
   youtube: "https://www.youtube.com/@ilmaschool-w6v",
   instagram: "https://www.instagram.com/ilmaglobalacamedy/",
   facebook: "",
-  whatsapp: "",         // e.g. "919XXXXXXXXX"
+  whatsapp: "917601821948",
   email: "ilmaglobalacademy@gmail.com",
 
   // 365 Journey: add one line per video you post.
