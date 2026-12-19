@@ -28,9 +28,10 @@
 
   /* ---------- amounts ---------- */
   const presets = [10, 50, 100, 500, 1000];
+  const meta = { 10: ["sprout", "Small Support"], 50: ["book", "For Education"], 100: ["heart", "Most Popular"], 500: ["hand", "Big Support"], 1000: ["star", "For a Better Future"] };
   const label = (n) => n >= 1e5 ? "₹" + n / 1e5 + " L" : "₹" + n.toLocaleString("en-IN");
   const amtWrap = $("#amounts"), amtIn = $("#amt");
-  amtWrap.innerHTML = presets.map((n) => `<button type="button" class="amt-btn" data-v="${n}">${label(n)}</button>`).join("");
+  amtWrap.innerHTML = presets.map((n) => `<button type="button" class="amt-btn${n === 100 ? " pop" : ""}" data-v="${n}"><svg class="i"><use href="#i-${meta[n][0]}"/></svg><b>${label(n)}</b><small>${meta[n][1]}</small></button>`).join("");
   let amount = 100;
   const setAmount = (n, fromInput) => {
     amount = n > 0 ? Math.round(n) : 0;
@@ -41,13 +42,12 @@
   setAmount(100);
   amtWrap.addEventListener("click", (e) => { const b = e.target.closest(".amt-btn"); if (b) setAmount(+b.dataset.v); });
   amtIn.addEventListener("input", () => setAmount(+amtIn.value, true));
-  $("#purpose").addEventListener("change", (e) => { const a = +e.target.dataset.amt; if (a) setAmount(a); });
-  const purpose = () => ($("input[name=purpose]:checked") || {}).value || "General donation";
+  const purpose = () => $("#purpose").value || "General donation";
 
   // tier buttons on the page preselect a purpose
   $$("[data-pick]").forEach((a) => a.addEventListener("click", () => {
-    const r = $(`input[name=purpose][value="${a.dataset.pick}"]`);
-    if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
+    const sel = $("#purpose");
+    if ([...sel.options].some((o) => o.value === a.dataset.pick)) sel.value = a.dataset.pick;
     go(1);
   }));
 

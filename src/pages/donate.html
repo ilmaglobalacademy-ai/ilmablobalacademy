@@ -1,30 +1,25 @@
 <!--meta
 title: Donate · ILMA Global Academy
 desc: Donate to build ILMA Global Academy. Choose a way to give and an amount, add your name and country, and pay instantly by UPI with any app: Google Pay, PhonePe, Paytm or BHIM.
-search: Donation page of a school fundraising site in emerald green and gold. Campus concept image, live progress ring in rupees with donor count and days left, four ways to give (general, brick, student, founding patron), quick amount chips, a custom amount field and a Donate Now button that leads to name, country and a UPI QR code. Trust notes and an FAQ.
-scripts: assets/vendor/qrcode.js assets/donate.js?v=20261216b
+search: Donation page of a school fundraising site in emerald green and gold. Campus concept image, live progress ring in rupees with donor count and days left, five amount cards from ₹10 to ₹1,000, a list of UPI apps, a custom amount field and a Donate Now button that leads to name, country and a UPI QR code. Trust notes and an FAQ.
+scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219a
 -->
 <div class="dn">
-  <section class="dn-hero">
-    <div class="dn-art"><img src="assets/img/d-hero.jpg?v=20261215" alt="Concept visual of the planned ILMA Global Academy campus" width="1774" height="604" fetchpriority="high"><span class="hx-cv">Concept visual · planned future campus</span></div>
-    <svg class="dn-arc" viewBox="0 0 887 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20C200 95 687 95 887 20"/></svg>
-    <img class="dn-orn l" src="assets/img/d-orn-l.png?v=20261215" alt="" aria-hidden="true" width="116" height="406">
-    <img class="dn-orn r" src="assets/img/d-orn-r.png?v=20261215" alt="" aria-hidden="true" width="116" height="406">
-    <div class="dn-copy">
-      <span class="dn-pill">Build <i>•</i> Educate <i>•</i> Empower</span>
-      <h1>Support the<br><span class="g">ILMA Global Academy</span></h1>
-      <p>Help build an <b>international Islamic English-medium school</b> (Class I – XII) that nurtures strong faith, modern knowledge and global leadership.</p>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&display=swap">
+  <section class="dv-hero">
+    <svg class="dv-top" viewBox="0 0 887 140" preserveAspectRatio="none" aria-hidden="true"><path class="f" d="M0 0H887V64C690 132 430 52 0 112Z"/><path class="s" d="M0 112C430 52 690 132 887 64"/></svg>
+    <div class="dv-art"><img src="assets/img/h-hero-m.jpg?v=20261215" alt="Concept visual of the planned ILMA Global Academy campus" width="954" height="1028" fetchpriority="high"><span class="dv-cv">Concept visual</span></div>
+    <img class="dv-leaf" src="assets/img/h-leaf.png?v=20261215" alt="" aria-hidden="true" width="236" height="248">
+    <div class="dv-copy">
+      <h1><span class="a">Support the</span><span class="b">ILMA Global</span><span class="c">Academy</span></h1>
+      <span class="dv-div" aria-hidden="true"><i></i></span>
+      <p>Help build an <em>international Islamic English-medium</em> school (Class I – XII) that nurtures <em>strong faith, modern knowledge</em> and global leadership.</p>
     </div>
+    <span class="dv-pill"><svg class="i"><use href="#i-book"/></svg>Build <i>•</i> Educate <i>•</i> Empower</span>
+    <svg class="dv-wave" viewBox="0 0 887 150" preserveAspectRatio="none" aria-hidden="true"><path class="w1" d="M0 70C230 150 560 10 887 52V150H0Z"/><path class="w2" d="M0 104C260 160 600 50 887 92V150H0Z"/><path class="s" d="M0 104C260 160 600 50 887 92"/></svg>
   </section>
 
-  <div class="dn-feat">
-    <a href="academics.html#pillars"><svg class="i"><use href="#i-book"/></svg><span>Islamic<br>Values</span></a>
-    <a href="academics.html#structure"><svg class="i"><use href="#i-cap"/></svg><span>English<br>Medium</span></a>
-    <a href="academics.html#pillars"><svg class="i"><use href="#i-flask"/></svg><span>Science &amp;<br>Technology</span></a>
-    <a href="about.html"><svg class="i"><use href="#i-users"/></svg><span>Character<br>Building</span></a>
-  </div>
-
-  <div class="dn-track" aria-live="polite">
+  <div class="dn-track dv-track" aria-live="polite">
     <div class="hx-ring" data-ring="money" role="img" aria-label="Share of the goal raised so far">
       <svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a3"/><stop offset="1" stop-color="#d9a441"/></linearGradient></defs><circle cx="60" cy="60" r="52" class="tr"/><circle cx="60" cy="60" r="52" class="fg" pathLength="100"/></svg>
       <div><b data-k="pct">0%</b><span>Raised</span></div>
@@ -37,6 +32,7 @@ scripts: assets/vendor/qrcode.js assets/donate.js?v=20261216b
         <div><svg class="i"><use href="#i-cal"/></svg><p><b data-k="left">365</b><span>Days Left</span></p></div>
       </div>
     </div>
+    <p class="dv-tw">Together<br>we can make<br>a difference<svg viewBox="0 0 120 14" aria-hidden="true"><path d="M3 11C40 2 80 2 117 6"/></svg></p>
   </div>
 
   <form class="wizard dn-wiz" id="wiz" novalidate>
@@ -49,31 +45,38 @@ scripts: assets/vendor/qrcode.js assets/donate.js?v=20261216b
     <!-- STEP 1 -->
     <div class="pane on" data-step="1" id="give">
       <span id="tiers"></span>
-      <h2 class="dn-h">Choose Your <span class="g">Contribution</span></h2>
-      <p class="dn-sub">Every contribution brings us closer to the dream.</p>
-      <div class="dn-ways" id="purpose">
-        <label><input type="radio" name="purpose" value="General donation" data-amt="" checked><span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><svg class="i"><use href="#i-sprout"/></svg><b>General<br>Donation</b><small>Any Amount</small></label>
-        <label><input type="radio" name="purpose" value="Sponsor a brick" data-amt="500"><span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><svg class="i"><use href="#i-brick"/></svg><b>Sponsor<br>a Brick</b><em>₹500</em></label>
-        <label><input type="radio" name="purpose" value="Sponsor a student" data-amt="2000"><span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><svg class="i"><use href="#i-cap"/></svg><b>Sponsor<br>a Student</b><em>₹2,000 /<small>month</small></em></label>
-        <label><input type="radio" name="purpose" value="Founding patron" data-amt="100000"><span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><svg class="i"><use href="#i-dome"/></svg><b>Founding<br>Patron</b><em>₹1 Lakh+</em></label>
-      </div>
-      <div class="dn-qh"><h3><svg class="i"><use href="#i-bolt"/></svg>Quick Donate</h3><span class="dn-safe"><svg class="i"><use href="#i-shield"/></svg>Secure <i>•</i> UPI <i>•</i> Instant</span></div>
-      <div class="amounts dn-amts" id="amounts"></div>
-      <div class="dn-custom"><span aria-hidden="true">₹</span><input class="num" id="amt" type="number" inputmode="numeric" min="1" step="1" placeholder="Enter a custom amount" aria-label="Custom amount in rupees"></div>
+      <div class="dv-h"><svg class="i"><use href="#i-handheart"/></svg><div><h2>Choose Your <span class="g">Contribution</span></h2><p>Every contribution brings us closer to the dream.</p></div></div>
+      <div class="dv-amts" id="amounts"></div>
+      <div class="dv-or"><span>Or Enter a Custom Amount</span></div>
+      <div class="dv-custom"><span class="r" aria-hidden="true">₹</span><input class="num" id="amt" type="number" inputmode="numeric" min="1" step="1" placeholder="Enter amount (e.g. 500)" aria-label="Custom amount in rupees"></div>
       <span class="err" id="errAmt">Please choose or enter an amount of at least ₹1.</span>
-      <button class="dn-go" type="button" data-next="2"><svg class="i"><use href="#i-handheart"/></svg><span>Donate Now</span><svg class="i chev"><use href="#i-chev"/></svg></button>
-      <div class="dn-trust">
-        <div><svg class="i"><use href="#i-shield"/></svg><p><b>100% Secure</b><span>UPI Payment</span></p></div>
-        <div><svg class="i"><use href="#i-receipt"/></svg><p><b>Public Record</b><span>on the Donor Wall</span></p></div>
-        <div><svg class="i"><use href="#i-bolt"/></svg><p><b>Direct</b><span>to the Academy</span></p></div>
+      <div class="dv-pay">
+        <h3><svg class="i"><use href="#i-shield"/></svg>Secure &amp; <span class="g">Trusted Payment Methods</span></h3>
+        <div class="dv-logos">
+          <span class="lg lgupi" title="UPI"><b>UPI</b><i aria-hidden="true"></i></span>
+          <span class="lg gp" title="Google Pay"><b class="G">G</b><span>Pay</span></span>
+          <span class="lg ptm" title="Paytm"><b>pay</b><i>tm</i></span>
+          <span class="lg pp" title="PhonePe"><b>पे</b><small>PhonePe</small></span>
+          <span class="lg bank" title="Any bank UPI app"><svg class="i"><use href="#i-build"/></svg><small>Any Bank<br>UPI App</small></span>
+        </div>
       </div>
-      <p class="dn-note"><svg class="i"><use href="#i-bolt"/></svg><span><b>Card &amp; net banking coming soon.</b> For now, please donate by UPI. Scan the QR code with Google Pay, PhonePe, Paytm, BHIM or any UPI app.</span></p>
+      <p class="dv-lock"><svg class="i"><use href="#i-lock"/></svg>Secure UPI payment, straight to the academy</p>
+      <p class="dv-soon">Card &amp; net banking coming soon</p>
+      <button class="dn-go dv-go" type="button" data-next="2"><svg class="i"><use href="#i-handheart"/></svg><span>Donate Now</span><svg class="i chev"><use href="#i-chev"/></svg></button>
+      <p class="dv-tag"><span>Together for a Brighter Future</span></p>
+      <div class="dv-feat">
+        <a href="academics.html#pillars"><svg class="i"><use href="#i-mosque"/></svg><span>Islamic<br>Values</span></a>
+        <a href="academics.html#structure"><svg class="i"><use href="#i-cap"/></svg><span>Quality<br>Education</span></a>
+        <a href="academics.html#pillars"><svg class="i"><use href="#i-globe"/></svg><span>Global<br>Vision</span></a>
+        <a href="about.html"><svg class="i"><use href="#i-users"/></svg><span>Stronger<br>Community</span></a>
+      </div>
     </div>
 
     <!-- STEP 2 -->
     <div class="pane dn-card" data-step="2">
       <h3>Tell us who you are</h3>
       <p class="sub">Just your name. We fill in the rest automatically, in sha Allah.</p>
+      <div class="field"><label for="purpose">Donation for</label><select class="input" id="purpose"><option value="General donation">General donation</option><option value="Sponsor a brick">Sponsor a brick</option><option value="Sponsor a student">Sponsor a student</option><option value="Founding patron">Founding patron</option></select></div>
       <div class="field"><label for="nm">Your name</label><input class="input" id="nm" autocomplete="name" placeholder="e.g. Abdullah Rahman" maxlength="60" enterkeyhint="next"><span class="err" id="errNm">Please enter your name.</span></div>
       <div class="geo-chip" id="geoChip">
         <svg class="i"><use href="#i-pin"/></svg>
