@@ -3263,3 +3263,9 @@ body:not([data-page=admin]):not([data-page=analytics]) .ftr{background:linear-gr
 .dv-div{margin:calc(10*var(--m)) 0 calc(10*var(--m)) !important;width:calc(230*var(--m)) !important}
 .dv-copy p{font-size:calc(19*var(--m)) !important;line-height:calc(25*var(--m)) !important;width:calc(300*var(--m))}
 .dv-leafl{display:none}
+
+/* v17b: merchant UPI: save QR, open app, scan from gallery */
+.dv-steps3{margin:12px auto 4px;padding:12px 14px 12px 34px;max-width:420px;background:rgba(255,255,255,.07);border:1px solid rgba(232,192,106,.3);border-radius:14px;color:#e9f5ee;font-size:.86rem;line-height:1.5;text-align:left}
+.dv-steps3 li{margin:2px 0}.dv-steps3 b{color:#f3d58c}
+.dv-steps3[hidden],.dv-saveqr[hidden]{display:none}
+.dv-saveqr{margin-top:10px;width:100%;padding:10px 14px;border-radius:999px;border:1px solid rgba(232,192,106,.6);background:rgba(232,192,106,.12);color:#f3d58c;font:600 .9rem var(--sans,inherit);cursor:pointer}

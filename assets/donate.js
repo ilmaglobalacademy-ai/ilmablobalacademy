@@ -32,12 +32,47 @@
     // BHIM and Navi open through the standard UPI link (Android lists them in the UPI app chooser)
     return url;
   };
-  const openApp = (app, url) => {
+  // Merchant (business) UPI IDs refuse link payments ("scan the merchant's QR code to pay").
+  // With upiLinks false the buttons save the QR to the phone and open the app, where the donor scans it from the gallery.
+  const linkPay = C.upiLinks === true;
+  const PKG = { phonepe: "com.phonepe.app", paytm: "net.one97.paytm", gpay: "com.google.android.apps.nbu.paisa.user", bhim: "in.org.npci.upiapp", navi: "com.naviapp" };
+  const IOS_SCHEME = { phonepe: "phonepe://", paytm: "paytmmp://", gpay: "gpay://", bhim: "bhim://", navi: "navi://" };
+  const launchUrl = (app) => isIOS ? IOS_SCHEME[app] : "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=" + PKG[app] + ";S.browser_fallback_url=" + encodeURIComponent("https://play.google.com/store/apps/details?id=" + PKG[app]) + ";end";
+  let qrSaved = false;
+  const saveQr = () => new Promise((done) => {
+    const svg = $("#qrBig svg"); if (!svg) return done(false);
+    const img = new Image(), W = 900, PAD = 60;
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = W; c.height = W + 140;
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, PAD, PAD, W - PAD * 2, W - PAD * 2);
+      g.fillStyle = "#0d4626"; g.textAlign = "center"; g.font = "bold 44px sans-serif";
+      g.fillText(payee, W / 2, W + 30);
+      g.font = "36px sans-serif"; g.fillText("Donation " + X.inr(amount) + "  ·  UPI", W / 2, W + 90);
+      c.toBlob((b) => {
+        if (!b) return done(false);
+        const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "ILMA-donation-QR.png";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        qrSaved = true; done(true);
+      }, "image/png");
+    };
+    img.onerror = () => done(false);
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  });
+  const openApp = async (app, url) => {
     if (!isMobile) { X.toast("Scan the QR code with your phone to pay"); return; }
-    const t = Date.now();
-    location.href = appUrl(app, url);
-    // app not installed: fall back to the system UPI chooser
-    if (app === "gpay" || app === "phonepe" || app === "paytm") setTimeout(() => { if (!document.hidden && Date.now() - t < 2500) location.href = url; }, 1600);
+    if (linkPay) {
+      const t = Date.now();
+      location.href = appUrl(app, url);
+      // app not installed: fall back to the system UPI chooser
+      if (app === "gpay" || app === "phonepe" || app === "paytm") setTimeout(() => { if (!document.hidden && Date.now() - t < 2500) location.href = url; }, 1600);
+      return;
+    }
+    const ok = qrSaved || await saveQr();
+    X.toast(ok ? "QR saved. In the app tap Scan, then pick the QR from your gallery" : "In the app tap Scan, then scan or upload this QR");
+    setTimeout(() => { location.href = launchUrl(app); }, 900);
   };
   $("#upiTxt").textContent = $("#upiTxt2").textContent = upiId;
   $$("[data-copy-upi]").forEach((b) => b.addEventListener("click", () => {
@@ -155,8 +190,11 @@
     const url = upiUrl(amount, note);
     $("#qrBig").innerHTML = qrSvg(url);
     $(".dv-s3 h3").textContent = "Pay " + X.inr(amount) + " with UPI";
-    $(".dv-s3 .sub").textContent = isMobile ? "Tap your app below. The amount and your name are already filled in." : "Scan the QR code with any UPI app on your phone. The amount and your name are already filled in.";
-    $$(".dv-paybtns [data-app]").forEach((a) => { a.href = appUrl(a.dataset.app, url); a.onclick = (e) => { e.preventDefault(); openApp(a.dataset.app, url); }; });
+    qrSaved = false;
+    $(".dv-s3 .sub").textContent = isMobile ? (linkPay ? "Tap your app below. The amount and your name are already filled in." : "Tap your app: the QR is saved to your phone and the app opens. Then tap Scan and pick the QR from your gallery.") : "Scan the QR code with any UPI app on your phone. The amount and your name are already filled in.";
+    $$(".dv-paybtns [data-app]").forEach((a) => { a.href = linkPay ? appUrl(a.dataset.app, url) : "#"; a.onclick = (e) => { e.preventDefault(); openApp(a.dataset.app, url); }; });
+    $$(".dv-steps3").forEach((o) => { o.hidden = !isMobile || linkPay; });
+    $$("[data-save-qr]").forEach((b) => { b.hidden = !isMobile; b.onclick = () => saveQr().then((ok) => X.toast(ok ? "QR saved to your phone" : "Long-press the QR to save it")); });
     $("#sum").innerHTML = rows(receipt);
     $("#warnIntl").classList.toggle("on", !!ct.value && ct.value !== "IN");
   }

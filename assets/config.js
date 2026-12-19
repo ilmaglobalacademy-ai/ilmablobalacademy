@@ -16,6 +16,9 @@ window.ILMA = {
   // UPI payments
   upiId: "Q049454082@ybl",
   payeeName: "ILMA Global Academy",
+  // false for a business/merchant UPI ID (PhonePe Business QR): apps refuse link payments,
+  // so the app buttons save the QR and open the app to scan it. true only for a personal UPI ID.
+  upiLinks: false,
 
   // International donations (Wise / LaunchGood / PayPal link). "" = coming soon.
   international: "",
