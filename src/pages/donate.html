@@ -2,13 +2,13 @@
 title: Donate · ILMA Global Academy
 desc: Donate to build ILMA Global Academy. Choose a way to give and an amount, add your name and country, and pay instantly by UPI with any app: Google Pay, PhonePe, Paytm or BHIM.
 search: Donation page of a school fundraising site in emerald green and gold. Campus concept image, live progress ring in rupees with donor count and days left, five amount cards from ₹10 to ₹1,000, a list of UPI apps, a custom amount field and a Donate Now button that leads to name, country and a UPI QR code. Trust notes and an FAQ.
-scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219a
+scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219c
 -->
 <div class="dn">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&display=swap">
   <section class="dv-hero">
-    <svg class="dv-top" viewBox="0 0 887 140" preserveAspectRatio="none" aria-hidden="true"><path class="f" d="M0 0H887V64C690 132 430 52 0 112Z"/><path class="s" d="M0 112C430 52 690 132 887 64"/></svg>
-    <div class="dv-art"><img src="assets/img/h-hero-m.jpg?v=20261215" alt="Concept visual of the planned ILMA Global Academy campus" width="954" height="1028" fetchpriority="high"><span class="dv-cv">Concept visual</span></div>
+    <svg class="dv-top" viewBox="0 0 887 140" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dvTopG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d5a2f"/><stop offset=".6" stop-color="#1a8a46"/><stop offset="1" stop-color="#3cb25c"/></linearGradient></defs><path class="f" d="M0 0H887V64C690 132 430 52 0 112Z"/><path class="s" d="M0 112C430 52 690 132 887 64"/></svg>
+    <div class="dv-art"><img src="assets/img/d-hero-day.jpg?v=20261219" alt="Concept visual of the planned ILMA Global Academy campus" width="954" height="1028" fetchpriority="high"><span class="dv-cv">Concept visual</span></div>
     <img class="dv-leaf" src="assets/img/h-leaf.png?v=20261215" alt="" aria-hidden="true" width="236" height="248">
     <div class="dv-copy">
       <h1><span class="a">Support the</span><span class="b">ILMA Global</span><span class="c">Academy</span></h1>
@@ -38,7 +38,7 @@ scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219a
   <form class="wizard dn-wiz" id="wiz" novalidate>
     <ol class="steps" id="steps">
       <li class="on"><b>1</b><span>Amount</span></li>
-      <li><b>2</b><span>Your details</span></li>
+      <li><b>2</b><span>Details</span></li>
       <li><b>3</b><span>Pay</span></li>
     </ol>
 
@@ -60,9 +60,8 @@ scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219a
           <span class="lg bank" title="Any bank UPI app"><svg class="i"><use href="#i-build"/></svg><small>Any Bank<br>UPI App</small></span>
         </div>
       </div>
-      <p class="dv-lock"><svg class="i"><use href="#i-lock"/></svg>Secure UPI payment, straight to the academy</p>
-      <p class="dv-soon">Card &amp; net banking coming soon</p>
-      <button class="dn-go dv-go" type="button" data-next="2"><svg class="i"><use href="#i-handheart"/></svg><span>Donate Now</span><svg class="i chev"><use href="#i-chev"/></svg></button>
+      <p class="dv-lock"><svg class="i"><use href="#i-lock"/></svg>Your donation is 100% secure and goes straight to the academy</p>
+      <div class="dv-gow"><svg class="dv-swoosh" viewBox="0 0 887 160" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 40C180 150 330 120 443 110S700 130 887 30"/><path class="b" d="M0 90C200 160 330 140 443 132S690 150 887 80"/></svg><button class="dn-go dv-go" type="button" data-next="2"><svg class="i"><use href="#i-handheart"/></svg><span>Donate Now</span><svg class="i chev"><use href="#i-chev"/></svg></button></div>
       <p class="dv-tag"><span>Together for a Brighter Future</span></p>
       <div class="dv-feat">
         <a href="academics.html#pillars"><svg class="i"><use href="#i-mosque"/></svg><span>Islamic<br>Values</span></a>
@@ -73,11 +72,16 @@ scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219a
     </div>
 
     <!-- STEP 2 -->
-    <div class="pane dn-card" data-step="2">
+    <div class="pane dn-card dv-s2" data-step="2">
+      <div class="dv-sum">
+        <span class="ic"><svg class="i"><use href="#i-handheart"/></svg></span>
+        <p><span>Your donation</span><b id="s2Amt">₹100</b></p>
+        <button type="button" class="dv-chg" data-next="1">Change</button>
+      </div>
       <h3>Tell us who you are</h3>
       <p class="sub">Just your name. We fill in the rest automatically, in sha Allah.</p>
-      <div class="field"><label for="purpose">Donation for</label><select class="input" id="purpose"><option value="General donation">General donation</option><option value="Sponsor a brick">Sponsor a brick</option><option value="Sponsor a student">Sponsor a student</option><option value="Founding patron">Founding patron</option></select></div>
-      <div class="field"><label for="nm">Your name</label><input class="input" id="nm" autocomplete="name" placeholder="e.g. Abdullah Rahman" maxlength="60" enterkeyhint="next"><span class="err" id="errNm">Please enter your name.</span></div>
+      <div class="field"><label for="nm">Your name</label><div class="dv-in"><svg class="i"><use href="#i-user"/></svg><input class="input" id="nm" autocomplete="name" placeholder="e.g. Abdullah Rahman" maxlength="60" enterkeyhint="next"></div><span class="err" id="errNm">Please enter your name.</span></div>
+      <div class="field"><label>Donation for</label><div class="dv-chips" role="radiogroup" aria-label="Donation for"><label><input type="radio" name="pfor" value="General donation" checked><svg class="i"><use href="#i-heart"/></svg><span>General</span></label><label><input type="radio" name="pfor" value="Sponsor a brick"><svg class="i"><use href="#i-brick"/></svg><span>Brick</span></label><label><input type="radio" name="pfor" value="Sponsor a student"><svg class="i"><use href="#i-cap"/></svg><span>Student</span></label><label><input type="radio" name="pfor" value="Founding patron"><svg class="i"><use href="#i-crown"/></svg><span>Patron</span></label></div></div>
       <div class="geo-chip" id="geoChip">
         <svg class="i"><use href="#i-pin"/></svg>
         <span id="geoTxt">Finding your country…</span>
@@ -94,12 +98,14 @@ scripts: assets/vendor/qrcode.js assets/donate.js?v=20261219a
           <div class="field"><label for="ph">WhatsApp or email</label><input class="input" id="ph" autocomplete="email" placeholder="+91 … or you@email.com" maxlength="60"><span class="opt-l hint-s">Only used to send your thank-you message.</span></div>
         </div>
       </details>
-      <label class="check"><input type="checkbox" id="pub" checked> Show my name on the public Donor Wall</label>
-      <div class="nav-row"><button class="btn btn-ghost" type="button" data-next="1"><svg class="i"><use href="#i-back"/></svg> Back</button><button class="btn btn-gold" type="button" data-next="3">Continue to pay <svg class="i"><use href="#i-arrow"/></svg></button></div>
+      <label class="dv-sw"><input type="checkbox" id="pub" checked><span class="t" aria-hidden="true"></span><span class="l"><b>Show my name on the Donor Wall</b><small>Turn off to give anonymously</small></span></label>
+      <button class="dn-go dv-next" type="button" data-next="3"><span>Continue to Pay <b id="s2Pay">₹100</b></span><svg class="i chev"><use href="#i-arrow"/></svg></button>
+      <button class="dv-back" type="button" data-next="1"><svg class="i"><use href="#i-back"/></svg>Back</button>
+      <p class="dv-safe"><svg class="i"><use href="#i-lock"/></svg>We never ask for your UPI PIN, OTP or bank details.</p>
     </div>
 
     <!-- STEP 3 -->
-    <div class="pane dn-card" data-step="3">
+    <div class="pane dn-card dv-s2 dv-s3" data-step="3">
       <h3>Scan &amp; pay with UPI</h3>
       <p class="sub">Open any UPI app and scan. The amount and your name are already filled in.</p>
       <div class="warn" id="warnIntl">UPI works with Indian bank accounts only. If you are outside India, please ask a family member in India to pay, or see "From abroad?" in the FAQ below.</div>

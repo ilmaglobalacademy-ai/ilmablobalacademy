@@ -42,12 +42,12 @@
   setAmount(100);
   amtWrap.addEventListener("click", (e) => { const b = e.target.closest(".amt-btn"); if (b) setAmount(+b.dataset.v); });
   amtIn.addEventListener("input", () => setAmount(+amtIn.value, true));
-  const purpose = () => $("#purpose").value || "General donation";
+  const purpose = () => ($("input[name=pfor]:checked") || {}).value || "General donation";
 
   // tier buttons on the page preselect a purpose
   $$("[data-pick]").forEach((a) => a.addEventListener("click", () => {
-    const sel = $("#purpose");
-    if ([...sel.options].some((o) => o.value === a.dataset.pick)) sel.value = a.dataset.pick;
+    const r = $(`input[name=pfor][value="${a.dataset.pick}"]`);
+    if (r) r.checked = true;
     go(1);
   }));
 
@@ -82,7 +82,7 @@
     $("#ctManualWrap").hidden = ct.value !== "__other";
     const c = country();
     if (!c) geoTxt.innerHTML = "Country not detected · <b>add it below</b> (optional)";
-    else geoTxt.innerHTML = "<b>" + X.esc(c) + "</b>" + ($("#city").value.trim() ? " · " + X.esc($("#city").value.trim()) : "") + (ct.value === auto && !userSet ? " <span class=\"geo-auto\">Country detected automatically</span>" : "");
+    else geoTxt.innerHTML = "<b>" + X.esc(c) + "</b>" + ($("#city").value.trim() ? " · " + X.esc($("#city").value.trim()) : "") + (ct.value === auto && !userSet ? " <span class=\"geo-auto\">Detected automatically</span>" : "");
   };
   const setAuto = (cc) => { if (!cc || userSet || !codes.includes(cc)) return; auto = cc; ct.value = cc; syncCountry(); };
   setAuto(detect());
@@ -106,6 +106,7 @@
     cur = n;
     panes.forEach((p) => p.classList.toggle("on", +p.dataset.step === n));
     stepLis.forEach((li, i) => { li.classList.toggle("on", i + 1 === n); li.classList.toggle("done", i + 1 < n); });
+    if (n === 2) $("#s2Amt").textContent = $("#s2Pay").textContent = X.inr(amount);
     if (n === 3) buildPay();
     if (scroll) $("#wiz").scrollIntoView({ behavior: "smooth", block: "start" });
   };
