@@ -3185,3 +3185,13 @@ body:not([data-page=admin]):not([data-page=analytics]) .ftr{background:linear-gr
 @media (max-width:360px){.dv-paybtns{gap:5px}.dv-paybtns i{width:34px;height:34px}.dv-paybtns span{font-size:.6rem}}
 .dv-logos span.lg{cursor:default}
 .dv-paybtns .ptm i{white-space:nowrap;font-size:.66rem;width:44px}.dv-paybtns .gp span{font-size:.62rem}
+/* v15: slimmer donate hero (matches mockup proportions on every phone) */
+@media (max-width:680px){
+  .dv-hero{min-height:0;padding:calc(max(64px,118*var(--u)) + 34*var(--u)) 0 calc(100*var(--u)) calc(44*var(--u))}
+  .dv-art{top:calc(max(40px,70*var(--u)));bottom:calc(40*var(--u))}
+  .dv-pill{bottom:calc(118*var(--u))}
+  .dv-wave{height:calc(118*var(--u))}
+  .dv-leaf{bottom:calc(60*var(--u))}
+  .dv-div{margin:calc(14*var(--u)) 0 calc(12*var(--u))}
+  .dv-track{margin-top:calc(-56*var(--u))}
+}
