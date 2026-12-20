@@ -24,6 +24,8 @@ const GREEN = 0x1f4a37, WHITE = 0xf2f0ea;
 // ---- faces: painted on the head sphere (front of a SphereGeometry is u = 0.25)
 const FACEMAT = new Map();
 function faceMat(skin, hair, o = {}) {
+  if (o.toon) return toonFace(skin, hair, o);
+  if (o.detail) return realFace(skin, hair, o);
   const key = skin + '|' + hair + '|' + (o.beard ? 1 : 0) + (o.hijab ? 1 : 0) + (o.girl ? 1 : 0);
   if (FACEMAT.has(key)) return FACEMAT.get(key);
   const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
@@ -64,9 +66,86 @@ function faceMat(skin, hair, o = {}) {
   const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.62 }); FACEMAT.set(key, m); return m;
 }
 
+// natural, friendly student face: almond eyes with lids and lashes, soft nose and cheek shading, shaped lips
+function realFace(skin, hair, o) {
+  const key = 'real|' + skin + '|' + hair + '|' + (o.hijab ? 1 : 0) + (o.girl ? 1 : 0);
+  if (FACEMAT.has(key)) return FACEMAT.get(key);
+  const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const cx = W * 0.25, cy = H * 0.5;
+  g.fillStyle = hex(skin); g.fillRect(0, 0, W, H);
+  let gr = g.createRadialGradient(cx, cy + 10, 40, cx, cy + 10, 330); gr.addColorStop(0, 'rgba(255,236,220,.16)'); gr.addColorStop(0.55, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(80,40,18,.24)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const soft = (x, y, rx, ry, col) => { const q = g.createRadialGradient(x, y, 0, x, y, 1); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(x, y); g.scale(rx, ry); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore(); };
+  soft(cx - 64, cy + 46, 34, 22, 'rgba(230,120,110,.20)'); soft(cx + 64, cy + 46, 34, 22, 'rgba(230,120,110,.20)');          // cheeks
+  soft(cx - 60, cy + 10, 38, 20, 'rgba(110,55,35,.15)'); soft(cx + 60, cy + 10, 38, 20, 'rgba(110,55,35,.15)');               // eye sockets
+  soft(cx - 18, cy + 32, 11, 40, 'rgba(110,55,35,.18)'); soft(cx + 18, cy + 32, 9, 36, 'rgba(110,55,35,.08)'); soft(cx, cy + 30, 9, 36, 'rgba(255,240,225,.16)');             // nose side + bridge light
+  if (!o.hijab) {
+    g.fillStyle = hex(hair); g.fillRect(0, 0, W, H * 0.29);
+    g.beginPath(); g.moveTo(cx - 150, H * 0.29); g.quadraticCurveTo(cx - 60, H * 0.36, cx + 20, H * 0.33); g.quadraticCurveTo(cx + 100, H * 0.3, cx + 150, H * 0.31); g.lineTo(cx + 150, 0); g.lineTo(cx - 150, 0); g.fill();
+    g.fillRect(W * 0.47, 0, W * 0.55, H * 0.57); g.fillRect(0, 0, W * 0.03, H * 0.57);
+  }
+  for (const sd of [-1, 1]) {
+    const ex = cx + sd * 64, ey = cy + 4, E = 1.75;
+    g.save(); g.translate(ex, ey); g.scale(sd * E, E); g.translate(-ex, -ey);                                                                                 // mirror: outer corner outward
+    g.beginPath(); g.moveTo(ex - 20, ey + 1); g.quadraticCurveTo(ex - 3, ey - 13, ex + 20, ey - 1); g.quadraticCurveTo(ex + 2, ey + 10, ex - 20, ey + 1); g.closePath();
+    g.save(); g.fillStyle = '#f6f1ea'; g.fill(); g.clip();
+    const ir = g.createRadialGradient(ex, ey - 1, 1, ex, ey - 1, 9); ir.addColorStop(0, '#2a170c'); ir.addColorStop(0.45, '#5b3620'); ir.addColorStop(1, '#24140b');
+    g.fillStyle = ir; g.beginPath(); g.arc(ex, ey - 1, 9, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0e0805'; g.beginPath(); g.arc(ex, ey - 1, 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(60,30,15,.25)'; g.fillRect(ex - 22, ey - 14, 44, 6); g.restore();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - 3, ey - 4.5, 2.4, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#1c100a'; g.lineWidth = o.girl ? 3.6 : 2.8; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(ex - 21, ey + 1); g.quadraticCurveTo(ex - 3, ey - 14, ex + 21, ey - 1); g.stroke();                       // upper lid
+    if (o.girl) for (let k = 0; k < 5; k++) { const lx = ex - 12 + k * 7 + sd * 4, ly = ey - 9 + Math.abs(k - 2.4) * 1.6; g.lineWidth = 1.2; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + 1.5, ly - 3.2); g.stroke(); }
+    g.strokeStyle = 'rgba(90,45,25,.35)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(ex - 16, ey + 4); g.quadraticCurveTo(ex, ey + 9, ex + 17, ey + 1); g.stroke();   // lower lid
+    g.strokeStyle = 'rgba(110,55,30,.32)'; g.beginPath(); g.moveTo(ex - 17, ey - 9); g.quadraticCurveTo(ex - 2, ey - 20, ex + 18, ey - 7); g.stroke();             // crease
+    g.strokeStyle = o.hijab ? '#2a1a10' : hex(hair); g.lineWidth = o.girl ? 4.5 : 6.5;                                                                        // brow
+    g.beginPath(); g.moveTo(ex - 22, ey - 22); g.quadraticCurveTo(ex + 4, ey - 31, ex + 24, ey - 22); g.stroke();
+    g.restore();
+  }
+  g.strokeStyle = 'rgba(105,50,30,.5)'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(cx - 16, cy + 52); g.quadraticCurveTo(cx, cy + 61, cx + 16, cy + 52); g.stroke();   // nose tip
+  g.fillStyle = 'rgba(95,45,25,.45)'; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(cx + sd * 10, cy + 55, 5.5, 3, sd * 0.3, 0, Math.PI * 2); g.fill(); }
+  const ly = cy + 88; g.save(); g.translate(cx, ly); g.scale(1.7, 1.6); g.translate(-cx, -ly);                                                                                                                                       // lips
+  g.fillStyle = o.girl ? '#b4545a' : '#a65a52'; g.beginPath(); g.moveTo(cx - 22, ly); g.quadraticCurveTo(cx - 9, ly - 9, cx, ly - 4); g.quadraticCurveTo(cx + 9, ly - 9, cx + 22, ly); g.quadraticCurveTo(cx, ly + 2, cx - 22, ly); g.fill();
+  g.fillStyle = o.girl ? '#c8686c' : '#b9695f'; g.beginPath(); g.moveTo(cx - 20, ly + 1); g.quadraticCurveTo(cx, ly + 16, cx + 20, ly + 1); g.quadraticCurveTo(cx, ly + 3, cx - 20, ly + 1); g.fill();
+  g.strokeStyle = 'rgba(80,25,20,.6)'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(cx - 22, ly); g.quadraticCurveTo(cx, ly + 4, cx + 22, ly); g.stroke();
+  g.restore(); soft(cx, ly + 8, 9, 3, 'rgba(255,230,225,.35)'); soft(cx, ly + 34, 26, 10, 'rgba(110,55,30,.10)');
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55 }); FACEMAT.set(key, m); return m;
+}
+
+// cartoon student face (big dark eyes with a sparkle, short brows, small smile, rosy cheeks)
+function toonFace(skin, hair, o) {
+  const key = 'toon|' + skin + '|' + hair + '|' + (o.hijab ? 1 : 0);
+  if (FACEMAT.has(key)) return FACEMAT.get(key);
+  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = hex(skin); g.fillRect(0, 0, W, H);
+  const cx = W * 0.25, cy = H * 0.5;
+  const sh = g.createRadialGradient(cx, cy + 6, 20, cx, cy + 6, 160); sh.addColorStop(0, 'rgba(255,245,235,.12)'); sh.addColorStop(1, 'rgba(90,45,20,.16)');
+  g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  if (!o.hijab) { g.fillStyle = hex(hair); g.fillRect(0, 0, W, H * 0.33); g.fillRect(W * 0.42, 0, W * 0.6, H * 0.58); g.fillRect(0, 0, W * 0.08, H * 0.58); }
+  g.fillStyle = 'rgba(240,120,120,.3)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 44, cy + 30, 13, 7, 0, 0, Math.PI * 2); g.fill(); }
+  for (const s of [-1, 1]) {
+    const ex = cx + s * 30, ey = cy + 8;
+    g.fillStyle = '#fbf8f4'; g.beginPath(); g.ellipse(ex, ey, 12.5, 15, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#21140c'; g.beginPath(); g.ellipse(ex + s * 0.5, ey + 1.5, 10.5, 13.5, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#5b3621'; g.beginPath(); g.ellipse(ex + s * 0.5, ey + 5, 7.5, 7.5, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#120a06'; g.beginPath(); g.ellipse(ex + s * 0.5, ey + 3, 4.5, 5.5, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - 3.5, ey - 4.5, 3.8, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(ex + 3.5, ey + 6, 1.7, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#120a06'; g.lineWidth = 3; g.beginPath(); g.ellipse(ex, ey + 1, 12, 14.5, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+    g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(ex - 10, ey - 23); g.quadraticCurveTo(ex, ey - 28, ex + 10, ey - 24); g.stroke();
+  }
+  g.strokeStyle = 'rgba(150,80,50,.55)'; g.lineWidth = 2.4; g.beginPath(); g.arc(cx, cy + 22, 3.5, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+  g.fillStyle = '#a8343c'; g.beginPath(); g.moveTo(cx - 13, cy + 31); g.quadraticCurveTo(cx, cy + 47, cx + 13, cy + 31); g.quadraticCurveTo(cx, cy + 35, cx - 13, cy + 31); g.fill();
+  g.fillStyle = '#e57f86'; g.beginPath(); g.ellipse(cx, cy + 40, 5, 2.4, 0, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }); FACEMAT.set(key, m); return m;
+}
+
 // ---- a jointed person: hips -> thighs/knees/ankles, torso -> shoulders/elbows, neck -> head
 export function person(o = {}) {
-  const s = o.s ?? 0.92, skin = o.skin ?? SKINS[0], hair = o.hair ?? 0x1d120b;
+  const s = o.s ?? 0.92, skin = o.skin ?? SKINS[0], hair = o.hair ?? 0x1d120b, D = o.toon || o.detail;
   const top = mat(o.top ?? WHITE, 0.82), pants = mat(o.pants ?? GREEN, 0.8), skinM = mat(skin, 0.6), shoe = mat(o.shoe ?? 0x1b1b1e, 0.42);
   const root = new THREE.Group(), body = new THREE.Group(); body.scale.setScalar(s); root.add(body);
   const meshes = [];
@@ -77,43 +156,74 @@ export function person(o = {}) {
   add(cyl(0.4, 0.42, 0.4), o.tunic ? mat(o.tunicColor ?? o.top ?? WHITE, 0.82) : pants, hips).scale.z = 0.7;
   const legs = [];
   for (const sd of [-1, 1]) {
-    const thigh = G(hips, sd * 0.2, -0.05, 0); add(cap(0.17, 0.96), pants, thigh, 0, -0.65, 0);
-    const knee = G(thigh, 0, -1.3, 0); add(cap(0.14, 0.97), pants, knee, 0, -0.62, 0);
-    const ankle = G(knee, 0, -1.25, 0); add(box(0.3, 0.16, 0.62), shoe, ankle, 0, -0.08, 0.12);
+    const thigh = G(hips, sd * 0.2, -0.05, 0), knee = G(thigh, 0, -1.3, 0), ankle = G(knee, 0, -1.25, 0);
+    if (o.shorts) {                                     // half pant: shorts to above the knee, bare knees, white socks
+      add(cyl(0.27, 0.25, 0.8, 14), pants, thigh, 0, -0.36, 0);
+      add(cap(0.16, 0.96), skinM, thigh, 0, -0.65, 0); add(cap(0.145, 0.97), skinM, knee, 0, -0.62, 0);
+      add(cyl(0.16, 0.155, 0.62, 12), mat(0xf6f6f3, 0.85), knee, 0, -0.94, 0);
+    } else { add(cap(o.toon ? 0.2 : D ? 0.18 : 0.17, 0.96), pants, thigh, 0, -0.65, 0); add(cap(o.toon ? 0.18 : D ? 0.15 : 0.14, 0.97), pants, knee, 0, -0.62, 0); }
+    add(D ? cap(0.15, 0.34) : box(0.3, 0.16, 0.62), shoe, ankle, 0, -0.07, 0.13).rotation.x = D ? Math.PI / 2 : 0;
+    if (D) { add(box(0.34, 0.05, 0.68), mat(0xe8e4dc, 0.8), ankle, 0, -0.165, 0.13); }
     legs.push({ thigh, knee, ankle, sd });
   }
   let tunic = null;
-  if (o.tunic) { tunic = add(cyl(0.45, o.tunic === 'long' ? 0.64 : 0.55, 1.3, 20), mat(o.tunicColor ?? o.top ?? WHITE, 0.82), hips, 0, -0.5, 0); tunic.scale.z = 0.74; }
+  if (o.tunic === 'full') { tunic = add(cyl(0.46, 0.82, 2.62, 24), mat(o.tunicColor ?? o.top ?? WHITE, 0.85), hips, 0, -1.17, 0); tunic.scale.z = 0.8; }   // burkha to the ankles
+  else if (o.tunic === 'knee') { tunic = add(cyl(0.46, 0.66, 1.55, 22), mat(o.tunicColor ?? o.top ?? WHITE, 0.85), hips, 0, -0.62, 0); tunic.scale.z = 0.78; }  // half burkha
+  else if (o.tunic) { tunic = add(cyl(0.45, o.tunic === 'long' ? 0.64 : 0.55, 1.3, 20), mat(o.tunicColor ?? o.top ?? WHITE, 0.82), hips, 0, -0.5, 0); tunic.scale.z = 0.74; }
   const torso = G(hips, 0, 0.1, 0);
-  add(cap(0.4, 1.0), top, torso, 0, 0.85, 0).scale.set(1.1, 1, 0.68);
+  add(cap(0.4, 1.0), top, torso, 0, 0.85, 0).scale.set(o.toon ? 1.22 : D ? 1.14 : 1.1, 1, o.toon ? 0.78 : D ? 0.72 : 0.68);
+  if (D && o.tie) {                               // shirt details: placket with buttons, chest pocket with the gold ILMA badge
+    add(box(0.26, 0.28, 0.02), mat(0xf3f2ee, 0.85), torso, 0.25, 1.12, 0.3).rotation.y = 0.35;
+    add(box(0.12, 0.14, 0.025), mat(0xd9b062, 0.35, 0.7), torso, 0.25, 1.17, 0.315).rotation.y = 0.35;
+  }
   if (o.tie) {
-    add(box(0.13, 0.14, 0.06), mat(GREEN, 0.6), torso, 0, 1.55, 0.25);
-    const bl = add(box(0.13, 0.62, 0.03), mat(GREEN, 0.6), torso, 0, 1.12, 0.29); bl.rotation.x = -0.06;
-    add(box(0.135, 0.035, 0.035), mat(0xd9b062, 0.35, 0.8), torso, 0, 1.2, 0.305);
+    const tm = mat(o.tieColor ?? GREEN, 0.55), zf = o.toon ? 0.03 : D ? 0.015 : 0;
+    add(box(0.17, 0.16, 0.08), tm, torso, 0, 1.55, 0.26 + zf).rotation.x = -0.3;
+    const bl = add(geo('tieB', () => { const g = new THREE.CylinderGeometry(0.13, 0.05, 0.9, 4); g.rotateY(Math.PI / 4); g.scale(1, 1, 0.22); return g; }), tm, torso, 0, 1.03, 0.3 + zf); bl.rotation.x = -0.06; bl.rotation.z = Math.PI;
     add(cyl(0.21, 0.27, 0.14, 14), top, torso, 0, 1.7, 0);
+    for (const sd of [-1, 1]) { const cp = add(box(0.2, 0.05, 0.16), top, torso, sd * 0.12, 1.66, 0.2); cp.rotation.set(0.5, 0, -sd * 0.55); }   // collar points
+    if (D) add(cyl(0.425, 0.425, 0.09, 20), mat(0x141416, 0.5), torso, 0, 0.12, 0).scale.set(1.08, 1, 0.7);              // belt
   }
   if (o.badge) add(box(0.16, 0.18, 0.02), mat(0xd9b062, 0.35, 0.7), torso, 0.2, 1.38, 0.27);
   const arms = [];
   for (const sd of [-1, 1]) {
-    const sh = G(torso, sd * 0.52, 1.52, 0); add(sph(0.15, 12, 8), top, sh);
-    add(cap(0.12, 0.74), top, sh, 0, -0.49, 0);
-    const el = G(sh, 0, -0.98, 0); add(cap(0.1, 0.66), top, el, 0, -0.43, 0);
-    add(sph(0.11, 10, 8), skinM, el, 0, -0.9, 0.02);
+    const sh = G(torso, sd * (o.toon ? 0.56 : D ? 0.53 : 0.52), 1.52, 0); add(sph(o.toon ? 0.19 : D ? 0.165 : 0.15, 12, 8), top, sh);
+    const el = G(sh, 0, -0.98, 0);
+    if (o.sleeve === 'short') { const k = o.toon ? 1 : 0.85; add(cyl(0.2 * k, 0.23 * k, 0.6, 14), top, sh, 0, -0.27, 0); add(cap(0.125 * k, 0.74), skinM, sh, 0, -0.49, 0); add(cap(0.115 * k, 0.66), skinM, el, 0, -0.43, 0); }
+    else { add(cap(o.toon ? 0.15 : D ? 0.13 : 0.12, 0.74), top, sh, 0, -0.49, 0); add(cap(o.toon ? 0.13 : D ? 0.11 : 0.1, 0.66), top, el, 0, -0.43, 0); }
+    add(sph(o.toon ? 0.14 : D ? 0.115 : 0.11, 10, 8), skinM, el, 0, -0.9, 0.02);
     arms.push({ sh, el, sd });
   }
   const neck = G(torso, 0, 1.72, 0); add(cyl(0.13, 0.15, 0.32, 10), skinM, neck, 0, 0.1, 0);
-  const head = G(neck, 0, 0.25, 0);
+  const head = G(neck, 0, 0.25, 0); if (o.toon) { head.scale.setScalar(1.62); head.position.y = 0.1; } else if (o.headK) head.scale.setScalar(o.headK);
   const face = add(sph(0.42, 28, 18), faceMat(skin, hair, o), head, 0, 0.38, 0); face.scale.set(0.92, 1.08, 0.98);
   if (o.cap) { const c = add(cyl(0.36, 0.39, 0.2, 24), mat(0xf7f5ef, 0.9), head, 0, 0.7, -0.03); c.rotation.x = -0.12; }
   else if (!o.hijab) {
     const hm = mat(hair, 0.9);
-    add(geo('hairB', () => new THREE.SphereGeometry(0.44, 20, 10, Math.PI, Math.PI, 0, 0.62 * Math.PI)), hm, head, 0, 0.38, -0.01).scale.set(0.93, 1.09, 0.99);
+    add(geo('hairB', () => new THREE.SphereGeometry(0.44, 20, 10, Math.PI + 0.3, Math.PI - 0.6, 0, 0.62 * Math.PI)), hm, head, 0, 0.38, -0.01).scale.set(0.93, 1.09, 0.99);
     add(geo('hairT', () => new THREE.SphereGeometry(0.445, 20, 6, 0, Math.PI * 2, 0, 0.3 * Math.PI)), hm, head, 0, 0.39, 0).scale.set(0.93, 1.09, 0.99);
+    if (o.detail && !o.toon) {                         // natural short haircut: fuller crown, soft side-swept fringe
+      const hr = add(geo('hairR', () => new THREE.SphereGeometry(0.452, 32, 14, 0, Math.PI * 2, 0, 0.38 * Math.PI)), hm, head, 0, 0.4, -0.01); hr.scale.set(0.97, 1.12, 1.02); hr.rotation.set(0.12, 0, -0.04);
+      for (const sd of [-1, 1]) { const e = add(sph(0.09, 12, 10), skinM, head, sd * 0.385, 0.35, 0.0); e.scale.set(0.45, 1, 0.8); }     // ears
+    }
+    if (o.toon) {                                       // a full, slightly messy cartoon haircut with a swept fringe
+      add(geo('hairV', () => new THREE.SphereGeometry(0.47, 24, 12, 0, Math.PI * 2, 0, 0.42 * Math.PI)), hm, head, 0, 0.4, -0.03).scale.set(1, 1.08, 1.02);
+      // swept fringe: soft tufts sitting on the hairline, pointing forward-down and to one side
+      const tufts = [[-0.24, 0.66, 0.3, -0.5], [-0.09, 0.7, 0.34, -0.3], [0.07, 0.7, 0.35, -0.15], [0.21, 0.67, 0.31, 0.1], [0.32, 0.6, 0.22, 0.35], [-0.34, 0.6, 0.2, -0.7], [0.0, 0.8, 0.22, -0.2]];
+      for (const [x, y, z, rz] of tufts) { const t = add(geo('tuft', () => new THREE.ConeGeometry(0.12, 0.34, 10)), hm, head, x, y, z); t.rotation.set(2.25, 0, rz); t.scale.set(1, 1, 0.7); }
+      for (const sd of [-1, 1]) add(sph(0.08, 10, 8), skinM, head, sd * 0.38, 0.35, 0.02).scale.set(0.6, 1, 0.9);   // ears
+    }
   }
   if (o.hijab) {
     const hm = mat(o.hijab, 0.9);
     add(sph(0.48, 24, 16), hm, head, 0, 0.38, -0.13).scale.set(0.98, 1.1, 1.0);
     add(cyl(0.3, 0.6, 0.8, 20), hm, torso, 0, 1.56, -0.03).scale.z = 0.78;
+    if (o.niqab) {                                      // face veil: only a narrow opening for the eyes
+      const nm = mat(o.niqab, 0.92);
+      add(geo('niqT', () => new THREE.SphereGeometry(0.437, 28, 10, 0, Math.PI * 2, 0, 0.445 * Math.PI)), nm, head, 0, 0.38, 0.005).scale.set(0.93, 1.09, 1.0);
+      add(geo('niqB', () => new THREE.SphereGeometry(0.437, 28, 12, 0, Math.PI * 2, 0.535 * Math.PI, 0.465 * Math.PI)), nm, head, 0, 0.38, 0.005).scale.set(0.93, 1.09, 1.0);
+      const fl = add(geo('niqF', () => new THREE.CylinderGeometry(0.3, 0.42, 0.62, 20, 1, true, -Math.PI / 2, Math.PI)), nm, head, 0, -0.02, 0.06); fl.scale.z = 0.85;
+    }
   }
   for (const m of meshes) { m.castShadow = !!o.shadow; m.receiveShadow = false; }
   return { root, body, hips, torso, neck, head, legs, arms, tunic, s, HIP, a: 0.98, b: 0.9 };
@@ -268,22 +378,34 @@ function chatter(o, x, y, yaw, rnd) {
   };
 }
 
+// ---- the four school uniforms
+//  jb  junior boy:  white short-sleeve shirt, red tie, black half pant, white socks, black shoes
+//  sb  senior boy:  white shirt, red tie, black full pant, black shoes
+//  jg  junior girl: white half burkha (to the knee) + white hijab, black pant below
+//  sg  senior girl: full white burkha to the ankles, white hijab and niqab (face covered)
+export function uniform(k, skin = SKINS[1], extra = {}) {
+  const base = { detail: true, skin, hair: 0x141010, shoe: 0x17171a, ...extra };
+  if (k === 'jb') return { ...base, s: 0.78, headK: 1.12, top: 0xfbfbf8, pants: 0x1c1c20, tie: true, tieColor: 0xa8232d, shorts: true, sleeve: 'short', ...extra };
+  if (k === 'sb') return { ...base, s: 0.96, top: 0xfbfbf8, pants: 0x1c1c20, tie: true, tieColor: 0xa8232d, sleeve: 'short', ...extra };
+  if (k === 'jg') return { ...base, s: 0.8, headK: 1.1, girl: true, hijab: 0xfbfbf8, top: 0xfbfbf8, tunic: 'knee', tunicColor: 0xfbfbf8, pants: 0x1c1c20, ...extra };
+  return { ...base, s: 0.95, girl: true, hijab: 0xfbfbf8, niqab: 0xfbfbf8, top: 0xfbfbf8, tunic: 'full', tunicColor: 0xfbfbf8, pants: 0xf4f4f0, ...extra };
+}
+
 // ---- per-place casts
 export function createLife({ scene, CM, LOW, isTouch }) {
   const casts = {}; let cur = null;
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const pick = (a) => a[Math.floor(rnd() * a.length)];
-  // boys study in Wing B, girls in Wing A (the east wing): g = 'b' | 'g'
+  // boys study in Wing B, girls in Wing A (the east wing). 'b' / 'g' = a junior or senior at random
   const student = (g, extra = {}) => {
-    const girl = g === 'g', skin = pick(SKINS);
-    return girl ? { s: 0.9, skin, hair: 0x1a100a, girl: true, hijab: pick([0xf4f2ec, 0xf4f2ec, 0xe9e4d8]), top: GREEN, tunic: 'long', tunicColor: GREEN, pants: GREEN, ...extra }
-      : { s: 0.92, skin, hair: pick([0x1a100a, 0x22150c, 0x120c08]), top: WHITE, pants: GREEN, tie: true, badge: true, cap: rnd() < 0.55, ...extra };
+    const k = g === 'b' ? (rnd() < 0.5 ? 'jb' : 'sb') : g === 'g' ? (rnd() < 0.5 ? 'jg' : 'sg') : g;
+    return uniform(k, pick(SKINS), extra);
   };
   const build = {
     classroom(C) {
       const seats = []; for (const y of [9, 15, 21]) for (const x of [-13.5, -6.5, 6.5, 13.5]) seats.push([x, y - 2.4]);
       const use = LOW ? [0, 3, 5, 9] : [0, 1, 3, 4, 6, 7, 9, 10, 11];
-      for (const i of use) { const [x, y] = seats[i]; C.add(reader(student('b'), C, x, y - 0.2, Math.PI, 1.8, [2.82, 1.75], rnd)); }      // Wing B classroom: boys
+      for (const i of use) { const [x, y] = seats[i]; C.add(reader(student('sb'), C, x, y - 0.2, Math.PI, 1.8, [2.82, 1.75], rnd)); }      // Wing B classroom: senior boys
       C.add(teacher(C, 1.2, 29.7, rnd));
     },
     library(C) {
@@ -291,7 +413,7 @@ export function createLife({ scene, CM, LOW, isTouch }) {
       for (const tx of [-1.5, 8.5]) for (const ty of [9, 16.5, 24]) for (const dx of [-1.8, 1.8]) { seats.push([tx + dx, ty - 2.3 - 0.2, Math.PI]); seats.push([tx + dx, ty + 2.3 + 0.2, 0]); }
       const use = LOW ? [0, 7, 14] : [0, 3, 7, 10, 14, 17, 21];
       // boys read at the west tables, girls at the east tables (by the librarian)
-      for (const i of use) { const [x, y, yaw] = seats[i]; C.add(reader(student(x < 3.5 ? 'b' : 'g'), C, x, y, yaw, 1.6, [2.96, 1.3], rnd)); }
+      for (const i of use) { const [x, y, yaw] = seats[i]; C.add(reader(student(x < 3.5 ? 'sb' : 'sg'), C, x, y, yaw, 1.6, [2.96, 1.3], rnd)); }
       C.add(reader({ s: 1, skin: SKINS[1], girl: true, hijab: 0x2e5a47, top: 0x2e5a47, tunic: 'long', tunicColor: 0x2e5a47, pants: 0x2e5a47 }, C, 13.5, 6.6, 0, 1.6, [3.78, 1.05], rnd));
     },
     campus(C) {

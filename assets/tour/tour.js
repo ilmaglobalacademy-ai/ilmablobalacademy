@@ -13,7 +13,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { createLife } from './life.js?v=20261220p9';
+import { createLife } from './life.js?v=20261220p9c';
 import { createSound } from './sound.js?v=20261220p9';
 
 const $ = (s) => document.querySelector(s);
@@ -884,7 +884,7 @@ function faceTexture(closed = false) {
   const bg = new THREE.PlaneGeometry(0.78, 0.78 * 352 / 512, 16, 1); { const pa = bg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i); pa.setZ(i, -x * x * 0.6); } bg.computeVertexNormals(); }
   const badge = add(bg, logo, 0, 0.78, 0.528, torso); badge.rotation.x = -0.1; badge.castShadow = false;
   // P9-81 school uniform parts: collar, bottle-green tie with a gold clip
-  { const tieM = M({ color: 0x1f4a37, roughness: 0.55 }), wM = M({ color: 0xf6f4ee, roughness: 0.7 });
+  { const tieM = M({ color: 0xa8232d, roughness: 0.55 }), wM = M({ color: 0xf6f4ee, roughness: 0.7 });
     const col = add(new THREE.TorusGeometry(0.4, 0.075, 8, 28), wM, 0, 1.36, 0.02, torso); col.rotation.x = Math.PI / 2; col.scale.set(1, 0.85, 1);
     const knot = add(new THREE.BoxGeometry(0.2, 0.17, 0.1), tieM, 0, 1.3, 0.43, torso); knot.rotation.x = -0.6;
     const blade = add(new THREE.BoxGeometry(0.2, 0.66, 0.04), tieM, 0, 0.95, 0.535, torso); blade.rotation.x = -0.28;
@@ -928,7 +928,7 @@ function faceTexture(closed = false) {
     const ht = add(new THREE.SphereGeometry(0.83, 32, 8, 0, Math.PI * 2, 0, 0.36 * Math.PI), hairM, 0, -0.03, 0.42, head); ht.scale.copy(face.scale);
     const topi = add(new THREE.CylinderGeometry(0.62, 0.68, 0.34, 36), capM, 0, 0.6, 0.36, head); topi.rotation.x = -0.16;
     const band = add(new THREE.TorusGeometry(0.675, 0.03, 6, 48), gold, 0, 0.45, 0.385, head); band.rotation.x = Math.PI / 2 - 0.16;
-    uniOnly.push(hb, ht, topi, band); }
+    topi.visible = band.visible = false; uniOnly.push(hb, ht); }   // uniform is worn without a topi
   // soft contact shadow under the feet (indoors there is no sun shadow)
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
   const gr = sg.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(0.55, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
@@ -936,9 +936,9 @@ function faceTexture(closed = false) {
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; blob.renderOrder = 1; avatar.add(blob);
   avatar.userData = { hips, torso, neck, head, legs, arms, cords, blob, HIP, TH, SH, face, faceOpen, faceShut };
-  // P9-81 outfit: the ILMA hoodie (mascot) or the school uniform (white shirt, bottle-green trousers and tie, topi)
+  // P9-81 outfit: the ILMA hoodie (mascot) or the school uniform (white shirt, red tie, black trousers)
   const COL = { hoodie: [[black, 0x1c1d22, 0.85], [black2, 0x2a2c33, 0.8], [pants, 0x2b2f38, 0.8], [white, 0xf6f6f2, 0.45], [sole, 0xd9d4c8, 0.9]],
-    uniform: [[black, 0xf3f1eb, 0.72], [black2, 0x1f4a37, 0.7], [pants, 0x1f4a37, 0.78], [white, 0x18181b, 0.32], [sole, 0x2a2a2c, 0.8]] };
+    uniform: [[black, 0xfbfbf8, 0.72], [black2, 0x1c1c20, 0.6], [pants, 0x1c1c20, 0.78], [white, 0x18181b, 0.32], [sole, 0x2a2a2c, 0.8]] };
   avatar.userData.setOutfit = (o) => {
     const u = o === 'uniform';
     for (const [m, c, r] of COL[u ? 'uniform' : 'hoodie']) { m.color.set(c); m.roughness = r; }
