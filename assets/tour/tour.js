@@ -13,6 +13,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { createLife } from './life.js?v=20261220p9';
+import { createSound } from './sound.js?v=20261220p9';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#view');
@@ -461,7 +463,7 @@ const PLACES = {
       ...[-44, 196].flatMap((o) => [[o + 2, o + 46, -1, 0], [o + 8, o + 40, -3.4, 0], [o + 14, o + 34, -5, 0], [o + 20, o + 28, -6, 0]]),   // round (bow) fronts of the corner blocks
     ],
     circles: [[100, -30, 7.0]],
-    labels: [['Main Building', 100, 28], ['Wing B', -20, -12], ['Library', -90, -16], ['Science', -90, -102], ['Medical', -90, -187], ['Digital', 304, -16], ['Dining', 304, -229], ['Field', 100, -140]],
+    labels: [['Main Building', 100, 28], ['Wing B', -20, -12], ['Wing A', 220, -12], ['Library', -90, -16], ['Science', -90, -102], ['Medical', -90, -187], ['Digital', 304, -16], ['Dining', 304, -229], ['Field', 100, -140]],
     portals: [{ at: [100, -10], r: 9, to: 'mosque', text: 'Enter the main building (mosque under the dome)', door: { c: [100, 0.2], w: 12, h: 9.35, n: [0, -1], z0: 0.16, kind: 'swing' } },
       { at: [-20, -13], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [-20, -6.05], w: 6.4, h: 7.18, n: [0, -1], z0: 1.0, kind: 'swing' } },
       { at: [-90, -46], bc: [-90, -16], r: 4.5, to: 'library', text: 'Enter the Library', door: { c: [-90, -40.05], w: 7, h: 8.4, n: [0, -1], z0: 1.2, kind: 'swing' } },
@@ -479,7 +481,7 @@ const PLACES = {
       [-20, -17.8, 3, 5], [-20, -17.8, 26, 28], [-13, -11, 28.6, 30.6],   // plants
       ...[9, 15, 21].flatMap((y) => [-13.5, -6.5, 6.5, 13.5].map((x) => [x - 2.7, x + 2.7, y - 3.5, y + 1.3])),
     ],
-    circles: [],
+    circles: [[1.2, 29.7, 1.1]],                                    // the teacher at the smart board
     labels: [],
     portals: [{ at: [0, 1.6], r: 3.2, to: 'lobby', text: 'Back to the Wing B corridor', back: true }],
   },
@@ -765,6 +767,29 @@ const CMB = (b) => {
   for (const st of TOUR.campus) { if (st.p) st.p = CM(st.p); if (st.look) st.look = CM(st.look); }
 }
 
+// ------------------------------------------------------------------ Phase 9: people + sound
+const life = createLife({ scene, CM, LOW, isTouch });
+const sfx = createSound();
+life.onEvent = (n) => sfx.event(n);
+document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? sfx.suspend() : sfx.resume()));
+addEventListener('pointerdown', () => sfx.resume(), { passive: true });
+function setupPanel() {          // sound + outfit panel (called once the avatar exists)
+  const btn = $('#bSnd'), pop = $('#sndPop'), vol = $('#vol'), out = $('#volOut'), mute = $('#bMute');
+  const show = () => {
+    const v = Math.round(sfx.volume * 100), off = sfx.muted || v === 0;
+    vol.value = v; out.textContent = off ? 'Off' : v + '%'; btn.textContent = off ? '🔇' : '🔊'; mute.textContent = sfx.muted ? 'Unmute' : 'Mute';
+  };
+  btn.onclick = (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; sfx.start(); };
+  vol.oninput = () => { sfx.setVolume(vol.value / 100); show(); };
+  mute.onclick = () => { sfx.setMuted(!sfx.muted); show(); };
+  addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) pop.hidden = true; });
+  let outfit = 'hoodie'; try { outfit = localStorage.getItem('ilmaTourOutfit') === 'uniform' ? 'uniform' : 'hoodie'; } catch (e) {}
+  const seg = pop.querySelectorAll('[data-o]');
+  const wear = (o) => { outfit = o; avatar.userData.setOutfit(o); seg.forEach((b) => b.classList.toggle('on', b.dataset.o === o)); try { localStorage.setItem('ilmaTourOutfit', o); } catch (e) {} };
+  seg.forEach((b) => (b.onclick = () => { wear(b.dataset.o); if (!player.third) toggleView(); }));
+  wear(outfit); show();
+}
+
 // ------------------------------------------------------------------ loading
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const models = {}; const loading = {};
@@ -797,7 +822,7 @@ const player = { place: null, pos: new THREE.Vector3(), yaw: 0, pitch: -0.05, th
 // The ILMA mascot: cute chibi student in a black hoodie with the academy logo on the chest,
 // gold hood ring and drawstrings, black trousers, white trainers with a gold stripe.
 const avatar = new THREE.Group();
-function faceTexture() {
+function faceTexture(closed = false) {
   const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   g.fillStyle = '#f7d6b8'; g.fillRect(0, 0, W, H);
   const cx = W * 0.25, cy = H * 0.5;                       // +z (front) of a SphereGeometry is u = 0.25
@@ -811,6 +836,9 @@ function faceTexture() {
   // big eyes
   for (const s of [-1, 1]) {
     const ex = cx + s * 56, ey = cy + 14;
+    if (closed) { g.strokeStyle = '#1b0f08'; g.lineWidth = 8; g.beginPath(); g.arc(ex, ey - 6, 30, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke(); continue; }
+    // lashes
+    g.strokeStyle = '#140c08'; g.lineWidth = 5; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(ex + s * 24 * (k > 0 ? 1 : 0.2), ey - 30 + (k > 0 ? 6 : 0)); g.lineTo(ex + s * (k > 0 ? 38 : 12), ey - (k > 0 ? 34 : 44)); g.stroke(); }
     g.fillStyle = '#140c08'; g.beginPath(); g.ellipse(ex, ey, 31, 38, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#5a3418'; g.beginPath(); g.ellipse(ex, ey + 2, 26, 32, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#1b0f08'; g.beginPath(); g.ellipse(ex + 2, ey + 4, 12, 15, 0, 0, Math.PI * 2); g.fill();
@@ -835,7 +863,7 @@ function faceTexture() {
   const HIP = 1.27, TH = 0.5, SH = 0.5;
   const hips = G(avatar, 0, HIP, 0);
   add(new THREE.CylinderGeometry(0.62, 0.66, 0.3, 24), pants, 0, -0.02, 0, hips).scale.set(1, 1, 0.8);
-  const legs = [];
+  const legs = [], stripes = [];
   for (const s of [-1, 1]) {
     const thigh = G(hips, s * 0.3, -0.06, 0);
     add(new THREE.CapsuleGeometry(0.23, TH - 0.12, 4, 12), pants, 0, -TH / 2, 0, thigh);
@@ -844,19 +872,27 @@ function faceTexture() {
     const ankle = G(knee, 0, -SH, 0);
     const shoe = add(new THREE.CapsuleGeometry(0.2, 0.3, 4, 14), white, 0, -0.07, 0.1, ankle); shoe.rotation.x = Math.PI / 2; shoe.scale.set(1.12, 1, 0.72);
     const so = add(new THREE.BoxGeometry(0.42, 0.06, 0.74), sole, 0, -0.17, 0.1, ankle); so.geometry.translate(0, 0, 0);
-    const st = add(new THREE.TorusGeometry(0.232, 0.032, 6, 22), gold, 0, -0.07, 0.1, ankle); st.rotation.x = Math.PI / 2; st.scale.set(1, 1.55, 1);
+    const st = add(new THREE.TorusGeometry(0.232, 0.032, 6, 22), gold, 0, -0.07, 0.1, ankle); st.rotation.x = Math.PI / 2; st.scale.set(1, 1.55, 1); stripes.push(st);
     legs.push({ thigh, knee, ankle, s });
   }
   const torso = G(hips, 0, 0.08, 0);
   const body = add(new THREE.CapsuleGeometry(0.62, 0.7, 8, 22), black, 0, 0.6, 0, torso); body.scale.set(1.08, 1, 0.82);
   add(new THREE.CylinderGeometry(0.69, 0.69, 0.18, 26), black2, 0, 0.02, 0, torso).scale.set(1, 1, 0.82);
   const pocket = add(new THREE.BoxGeometry(0.72, 0.28, 0.06), black2, 0, 0.3, 0.5, torso); pocket.rotation.x = -0.12;
+  const hoodOnly = [pocket], uniOnly = [];
   // chest emblem: the real ILMA crest (dome + crescent + globe + open book) at its true 512x352 proportion, bent to follow the hoodie
   const bg = new THREE.PlaneGeometry(0.78, 0.78 * 352 / 512, 16, 1); { const pa = bg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i); pa.setZ(i, -x * x * 0.6); } bg.computeVertexNormals(); }
   const badge = add(bg, logo, 0, 0.78, 0.528, torso); badge.rotation.x = -0.1; badge.castShadow = false;
+  // P9-81 school uniform parts: collar, bottle-green tie with a gold clip
+  { const tieM = M({ color: 0x1f4a37, roughness: 0.55 }), wM = M({ color: 0xf6f4ee, roughness: 0.7 });
+    const col = add(new THREE.TorusGeometry(0.4, 0.075, 8, 28), wM, 0, 1.36, 0.02, torso); col.rotation.x = Math.PI / 2; col.scale.set(1, 0.85, 1);
+    const knot = add(new THREE.BoxGeometry(0.2, 0.17, 0.1), tieM, 0, 1.3, 0.43, torso); knot.rotation.x = -0.6;
+    const blade = add(new THREE.BoxGeometry(0.2, 0.66, 0.04), tieM, 0, 0.95, 0.535, torso); blade.rotation.x = -0.28;
+    const clip = add(new THREE.BoxGeometry(0.22, 0.04, 0.04), gold, 0, 0.9, 0.56, torso); clip.rotation.x = -0.28;
+    uniOnly.push(col, knot, blade, clip); }
   const cords = [];
   for (const s of [-1, 1]) {
-    const c = G(torso, s * 0.13, 1.42, 0.5); cords.push(c);
+    const c = G(torso, s * 0.13, 1.42, 0.5); cords.push(c); hoodOnly.push(c);
     add(new THREE.CylinderGeometry(0.022, 0.022, 0.36, 6), gold, 0, -0.18, 0, c);
     add(new THREE.CapsuleGeometry(0.045, 0.06, 3, 6), gold, 0, -0.38, 0, c);
   }
@@ -864,7 +900,7 @@ function faceTexture() {
     g.fillStyle = '#e5b65a'; g.font = 'bold 70px Georgia,serif'; g.textAlign = 'center'; g.fillText('ILMA', 128, 78);
     g.font = 'bold 22px Arial,sans-serif'; g.fillText('GLOBAL ACADEMY', 128, 112);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const pr = add(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5 }), 0, 0.82, -0.53, torso); pr.rotation.y = Math.PI; pr.castShadow = false; }
+    const pr = add(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5 }), 0, 0.82, -0.53, torso); pr.rotation.y = Math.PI; pr.castShadow = false; hoodOnly.push(pr); }
   const arms = [];
   for (const s of [-1, 1]) {
     const shoulder = G(torso, s * 0.7, 1.12, 0);
@@ -878,37 +914,68 @@ function faceTexture() {
   }
   const neck = G(torso, 0, 1.4, 0);
   const head = G(neck, 0, 0.82, 0);
-  add(new THREE.SphereGeometry(1.08, 36, 24), black, 0, 0, -0.08, head).scale.set(1, 1.02, 0.95);
-  add(new THREE.TorusGeometry(0.86, 0.13, 12, 48), black2, 0, -0.04, 0.74, head);
-  add(new THREE.TorusGeometry(0.93, 0.028, 6, 64), gold, 0, -0.04, 0.82, head);
-  const face = add(new THREE.SphereGeometry(0.8, 44, 28), new THREE.MeshStandardMaterial({ map: faceTexture(), roughness: 0.6 }), 0, -0.04, 0.42, head);
+  const hood = add(new THREE.SphereGeometry(1.08, 36, 24), black, 0, 0, -0.08, head); hood.scale.set(1, 1.02, 0.95);
+  const rim = add(new THREE.TorusGeometry(0.86, 0.13, 12, 48), black2, 0, -0.04, 0.74, head);
+  const ring = add(new THREE.TorusGeometry(0.93, 0.028, 6, 64), gold, 0, -0.04, 0.82, head);
+  const faceOpen = faceTexture(), faceShut = faceTexture(true);
+  const face = add(new THREE.SphereGeometry(0.8, 44, 28), new THREE.MeshStandardMaterial({ map: faceOpen, roughness: 0.6 }), 0, -0.04, 0.42, head);
   face.scale.set(1, 0.96, 0.92);
-  add(new THREE.TorusGeometry(1.085, 0.018, 6, 48, Math.PI / 2), black2, 0, 0, -0.08, head).rotation.y = Math.PI / 2;
+  const seam = add(new THREE.TorusGeometry(1.085, 0.018, 6, 48, Math.PI / 2), black2, 0, 0, -0.08, head); seam.rotation.y = Math.PI / 2;
+  hoodOnly.push(hood, rim, ring, seam);
+  // uniform: hair (crown + back of the head) and a white topi with a gold band
+  { const hairM = M({ color: 0x2e1a10, roughness: 0.85 }), capM = M({ color: 0xf7f5ef, roughness: 0.9 });
+    const hb = add(new THREE.SphereGeometry(0.825, 32, 14, Math.PI, Math.PI, 0, 0.66 * Math.PI), hairM, 0, -0.04, 0.42, head); hb.scale.copy(face.scale);
+    const ht = add(new THREE.SphereGeometry(0.83, 32, 8, 0, Math.PI * 2, 0, 0.36 * Math.PI), hairM, 0, -0.03, 0.42, head); ht.scale.copy(face.scale);
+    const topi = add(new THREE.CylinderGeometry(0.62, 0.68, 0.34, 36), capM, 0, 0.6, 0.36, head); topi.rotation.x = -0.16;
+    const band = add(new THREE.TorusGeometry(0.675, 0.03, 6, 48), gold, 0, 0.45, 0.385, head); band.rotation.x = Math.PI / 2 - 0.16;
+    uniOnly.push(hb, ht, topi, band); }
   // soft contact shadow under the feet (indoors there is no sun shadow)
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
   const gr = sg.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(0.55, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128);
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; blob.renderOrder = 1; avatar.add(blob);
-  avatar.userData = { hips, torso, neck, head, legs, arms, cords, blob, HIP, TH, SH };
+  avatar.userData = { hips, torso, neck, head, legs, arms, cords, blob, HIP, TH, SH, face, faceOpen, faceShut };
+  // P9-81 outfit: the ILMA hoodie (mascot) or the school uniform (white shirt, bottle-green trousers and tie, topi)
+  const COL = { hoodie: [[black, 0x1c1d22, 0.85], [black2, 0x2a2c33, 0.8], [pants, 0x2b2f38, 0.8], [white, 0xf6f6f2, 0.45], [sole, 0xd9d4c8, 0.9]],
+    uniform: [[black, 0xf3f1eb, 0.72], [black2, 0x1f4a37, 0.7], [pants, 0x1f4a37, 0.78], [white, 0x18181b, 0.32], [sole, 0x2a2a2c, 0.8]] };
+  avatar.userData.setOutfit = (o) => {
+    const u = o === 'uniform';
+    for (const [m, c, r] of COL[u ? 'uniform' : 'hoodie']) { m.color.set(c); m.roughness = r; }
+    for (const x of hoodOnly) x.visible = !u; for (const x of uniOnly) x.visible = u; for (const x of stripes) x.visible = !u;
+    if (u) { badge.position.set(0.3, 0.98, 0.47); badge.scale.setScalar(0.42); badge.rotation.set(-0.25, 0.4, 0); }
+    else { badge.position.set(0, 0.78, 0.528); badge.scale.setScalar(1); badge.rotation.set(-0.1, 0, 0); }
+  };
+  avatar.userData.setOutfit('hoodie');
   avatar.scale.setScalar(1.05);
   avatar.visible = false;
 }
+setupPanel();
 // ---- procedural locomotion: phase-locked walk / run cycles blended with a breathing idle, by real ground speed
-const anim = { phase: 0, move: 0, run: 0, face: 0, lastPos: new THREE.Vector3(), speed: 0, wave: 0, lean: 0 };
+const anim = { phase: 0, move: 0, run: 0, face: 0, lastPos: new THREE.Vector3(), speed: 0, wave: 0, lean: 0, blink: 3, step: 0, look: 0, lookT: 5 };
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function animateAvatar(dt, t, waving) {
   const U = avatar.userData;
   const v = Math.hypot(player.pos.x - anim.lastPos.x, player.pos.z - anim.lastPos.z) / Math.max(dt, 1e-4);
   const dirx = player.pos.x - anim.lastPos.x, dirz = player.pos.z - anim.lastPos.z; anim.lastPos.copy(player.pos);
-  anim.speed += (Math.min(v, 40) - anim.speed) * Math.min(1, dt * 10);
+  anim.speed += (Math.min(v, 40) - anim.speed) * Math.min(1, dt * (v > anim.speed ? 7 : 9));
   const sc = avatar.scale.x, sp = anim.speed / sc;                     // speed in the rig's own units
   const walkV = player.place === 'campus' ? 9 : 4.5, runV = walkV * 2;
-  anim.move += ((sp > 0.4 ? 1 : 0) - anim.move) * Math.min(1, dt * 8);
-  anim.run += ((sp > walkV * 1.45 ? 1 : 0) - anim.run) * Math.min(1, dt * 4);
+  // continuous blends (no on/off switching): start and stop ease in, the walk melts into the run
+  anim.move += (smooth(0.15, walkV * 0.45, sp) - anim.move) * Math.min(1, dt * 7);
+  anim.run += (smooth(walkV * 1.2, walkV * 1.75, sp) - anim.run) * Math.min(1, dt * 3.5);
   // stride length grows with speed so the feet do not slide
   const stride = 2.1 + 1.6 * anim.run + sp * 0.05;
   anim.phase += (sp / stride) * Math.PI * dt * 1.0 + (anim.move < 0.05 ? 0 : 0);
+  // when the walk fades out, finish the step instead of freezing mid-stride
+  if (anim.move < 0.25 && sp < 0.3) { const tgt = Math.round(anim.phase / Math.PI) * Math.PI; anim.phase += (tgt - anim.phase) * Math.min(1, dt * 4); }
   const p = anim.phase, m = anim.move, r = anim.run, w = 1 - r;
+  // footsteps: a foot lands each half cycle (thigh most forward)
+  const stp = Math.floor((p - Math.PI / 2) / Math.PI);
+  if (stp !== anim.step) { if (anim.move > 0.35 && sp > 0.5) sfx.step(floorAt(), anim.run > 0.5); anim.step = stp; }
+  // blinking, and an idle glance around now and then
+  anim.blink -= dt; U.face.material.map = anim.blink < 0.12 ? U.faceShut : U.faceOpen; if (anim.blink < 0) anim.blink = 2.2 + Math.random() * 3.5;
+  anim.lookT -= dt; if (anim.lookT < 0) { anim.look = m < 0.2 && Math.random() < 0.7 ? (Math.random() - 0.5) * 1.1 : 0; anim.lookT = 2 + Math.random() * 4; }
   // body faces the direction of travel (smooth turn); when standing it faces the camera direction
   const target = v > 0.3 ? Math.atan2(dirx, dirz) : (player.third ? anim.face : player.yaw + Math.PI);
   anim.face = angLerp(anim.face, target, dt * (v > 0.3 ? 9 : 2));
@@ -924,7 +991,7 @@ function animateAvatar(dt, t, waving) {
   U.torso.rotation.y = -U.hips.rotation.y * 1.4;
   U.torso.rotation.x = anim.lean + (1 - m) * Math.sin(t * 2.1) * 0.015;
   U.torso.scale.set(1, 1 + (1 - m) * Math.sin(t * 2.1) * 0.012, 1);
-  U.neck.rotation.y = -U.torso.rotation.y * 0.6 + (1 - m) * Math.sin(t * 0.45) * 0.25;
+  U.neck.rotation.y += (-U.torso.rotation.y * 0.6 + (1 - m) * (Math.sin(t * 0.45) * 0.12 + anim.look) - U.neck.rotation.y) * Math.min(1, dt * 3);
   U.neck.rotation.x = -anim.lean * 0.7 + bob * Math.cos(2 * p) * 0.3;
   U.head.rotation.z = (1 - m) * Math.sin(t * 0.9) * 0.04 + m * Math.sin(p) * 0.03;
   // ---- legs
@@ -958,6 +1025,15 @@ function animateAvatar(dt, t, waving) {
   }
   for (const c of U.cords) c.rotation.x = -anim.lean * 0.8 + m * Math.sin(2 * p) * (0.12 + 0.2 * r);
   U.blob.scale.setScalar(1 - 0.12 * Math.abs(Math.cos(2 * p)) * r * m);
+}
+// ------------------------------------------------------------------ P9-88: what the player is walking on
+let lawnAt = null;
+const FLOOR = { lobby: 'tile', classroom: 'tile', science: 'tile', computer: 'tile', dining: 'tile', library: 'carpet', teachers: 'wood', owner: 'wood' };
+function floorAt() {
+  const pl = player.place;
+  if (pl === 'campus') return lawnAt && lawnAt(player.pos.x, player.pos.z) ? 'grass' : 'stone';
+  if (pl === 'mosque') return -player.pos.z < 12 ? 'marble' : 'carpet';
+  return FLOOR[pl] || 'tile';
 }
 // ------------------------------------------------------------------ collisions
 function collide(p) {
@@ -1057,6 +1133,7 @@ function setupTufts(root) {
     const u = Math.floor((x - bb.min.x) / (bb.max.x - bb.min.x) * MS), v = Math.floor((bb.max.z - z) / (bb.max.z - bb.min.z) * MS);
     if (u < 0 || v < 0 || u >= MS || v >= MS) return false; const i = (v * MS + u) * 4; return px[i] > 128 && px[i + 1] < 100;
   };
+  lawnAt = onLawn;
   const M = Math.min(160000, Math.round(area * 0.55)), cells = new Map();
   for (let k = 0; k < M; k++) {
     const r = Math.random() * area; let lo = 0, hi = tris.length / 10 - 1;
@@ -1130,6 +1207,7 @@ async function go(place, opts = {}) {
   hemi.intensity = place === 'campus' ? 1.0 : 0.45; sun.intensity = place === 'campus' ? 1.15 : 0.25;
   $('#bPlace').value = place;
   buildDoors(place); drawMapBase(); fade.style.opacity = 0; trimMemory(place);
+  life.enter(place); sfx.setPlace(place);
   if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
   if (place === 'campus') load('mosque').catch(() => {});
   if (!LOW) for (const pt of P.portals) if (pt.to !== 'campus') load(pt.to).catch(() => {});
@@ -1290,7 +1368,7 @@ async function usePortal(pt) {
       const t = (performance.now() - t0) / 1000;
       player.yaw = angLerp(player.yaw, yaw, 0.18);
       reach = Math.min(1, t * 3) * (t < 1.0 ? 1 : Math.max(0, 1 - (t - 1.0) * 3));
-      if (t > 0.35) d.target = 1;
+      if (t > 0.35 && !d.target) { d.target = 1; sfx.door(d.sp.kind); }
       // walk through once the doors are open
       if (t > 1.05) {
         const dx = tgt.x - player.pos.x, dz = tgt.z - player.pos.z, dl = Math.hypot(dx, dz);
@@ -1385,7 +1463,7 @@ if (showFps) fpsEl.hidden = false;
 function frame() {
   if (gamePaused()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   const dt = Math.min(clock.getDelta(), 0.05);
-  updateTufts(dt); updateNature(dt);
+  updateTufts(dt); updateNature(dt); life.update(dt, clock.elapsedTime); sfx.tick(dt);
   { const tt = performance.now() / 1000; for (const w of TWINKLE) w.m.opacity = 0.15 + 0.75 * Math.pow(Math.max(0, Math.sin(tt * w.sp + w.ph)), 3); }
   for (const f of SPIN) if (f.parent && f.parent.parent && f.parent.parent.visible !== false) f.rotation.y += dt * f.userData.spd;
   if (player.place) {
@@ -1628,6 +1706,7 @@ $('#rotate').addEventListener('click', gameMode);
     clearInterval(tipT); pbar.style.width = '100%'; ppct.textContent = '100%'; ptext.textContent = 'Concept visualisation of the planned campus · not yet built';
     const st = $('#start'); st.style.display = 'inline-flex';
     st.onclick = () => {
+      sfx.start();
       if (isTouch) { document.body.classList.add('playing'); gameMode(); }
       $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 650); canvas.focus();
       if (player.place === 'campus') { say('Welcome to ILMA Global Academy', 'Use Guided Tour, or walk around yourself. Walk to the main entrance to go inside: the mosque, a smart classroom and the offices.'); if (!at) setTimeout(startAuto, 1800); }
