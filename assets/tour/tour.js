@@ -61,7 +61,7 @@ const SKYPHOTO = new THREE.TextureLoader().load('assets/tour/tex/sky.webp', (t) 
 let skyEnv = null;
 new RGBELoader().setDataType(THREE.FloatType).load('assets/tour/tex/sky_env.hdr', (t) => {
   const d = t.image.data; alignSky(t); for (let i = 0; i < d.length; i++) if (d[i] > 4) d[i] = 4;   // tame the sun disc: no glare on grazing surfaces
-  t.mapping = THREE.EquirectangularReflectionMapping; skyEnv = pmrem.fromEquirectangular(t).texture; t.dispose(); if (player.place === 'campus') scene.environment = skyEnv; });
+  t.mapping = THREE.EquirectangularReflectionMapping; skyEnv = pmrem.fromEquirectangular(t).texture; t.dispose(); if (OUTD(player.place)) scene.environment = skyEnv; });
 
 // ------------------------------------------------------------------ post-processing
 const composer = new EffectComposer(renderer);
@@ -444,7 +444,7 @@ function alignSky(t) {                             // find the sun disc in the H
   for (let i = 0; i < w * h; i++) { const L = d[i * 4] * 0.2126 + d[i * 4 + 1] * 0.7152 + d[i * 4 + 2] * 0.0722; if (L > best) { best = L; bi = i; } }
   const u = ((bi % w) + 0.5) / w;
   SKYROT = (u - 0.5) * Math.PI * 2 - SUN_AZ;
-  if (player.place === 'campus') { scene.backgroundRotation.set(0, SKYROT, 0); scene.environmentRotation.set(0, SKYROT, 0); }
+  if (OUTD(player.place)) { scene.backgroundRotation.set(0, SKYROT, 0); scene.environmentRotation.set(0, SKYROT, 0); }
 }
 scene.add(hemi, sun, sun.target);
 
@@ -639,6 +639,26 @@ const PLACES = {
     ],
   },
 };
+// Phase 11: the roofs of the two academic wings (62 ft up) are real places on the campus model, so the view
+// from the roof garden is the real campus. Wing A's roof is the mirror image of Wing B's (about x = 100).
+const ROOF_Z = 62, RX = (W, x) => (W === 'B' ? x : 200 - x);
+for (const W of ['B', 'A']) {
+  const bx = ([x0, x1, y0, y1]) => { const a = RX(W, x0), b = RX(W, x1); return [Math.min(a, b), Math.max(a, b), y0, y1]; };
+  PLACES['roof' + W] = {
+    same: 'campus', outdoor: true, base: ROOF_Z, eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35, roofOf: W, r: 1.1,
+    start: { p: [RX(W, -25), 27.4], yaw: Math.PI },
+    bounds: bx([-77.4, 45.4, 11.2, 79.8]),
+    boxes: [[-79, -53, 14.5, 64], [11, 47, 14.5, 64], [7, 19, 71, 79], [43, 51, 71, 79],      // solar panel fields, roof tanks
+      [-30.2, -19.8, 29.8, 40.2],                                                              // stair house
+      [-52.5, 8.5, 11.2, 13.8],                                                                // front planters
+      [-50.4, -35.6, 43.6, 44.4], [-50.4, -35.6, 57.6, 58.4], [-45, -41, 49.5, 52.5],          // pergola benches, table
+      [-14.5, -12.5, 42, 72], [6.5, 8.5, 42, 72]].map(bx),                                     // lawn planter walls
+    circles: [[-50, 44, 0.45], [-36, 44, 0.45], [-50, 58, 0.45], [-36, 58, 0.45], [-8, 48, 1.4], [2, 48, 1.4], [-8, 66, 1.4], [2, 66, 1.4],
+      [-31.5, 29, 0.9], [-18.5, 29, 0.9]].map(([x, y, r]) => [RX(W, x), y, r]),
+    labels: [['Stairs', RX(W, -25), 35], ['Pergola', RX(W, -43), 51], ['Garden', RX(W, -3), 57], ['Solar', RX(W, -66), 40], ['Solar', RX(W, 28), 40]],
+    portals: [{ at: [RX(W, -25), 28.6], r: 2.0, to: W === 'B' ? 'lobby4' : 'lobbyA4', text: '▼ Stairs down to the 4th floor', nodoor: true, stairs: true }],
+  };
+}
 // Academic Wing A (east) is the mirror image of Wing B: same corridor, but the indoor passage to the Masjid
 // is on the LEFT. The model is the Wing B model flipped, with its own signs (A-101 ... A-105, Principal, Staff Room).
 {
@@ -664,6 +684,15 @@ const ORDN = ['Ground', '1st', '2nd', '3rd', '4th'];
 const FLOOR_ROOMS = [null, { owner: 'Science Lab', guest: 'Reading Room', teachers: 'Computer Lab' }, { owner: 'Admin Office', guest: 'Meeting Room', teachers: 'Exam Office' },
   { owner: 'Warden Office', guest: 'Common Room', teachers: 'Laundry Room' }, { owner: 'Prayer Room', guest: 'Study Hall', teachers: 'Sick Bay' }];
 const HOSTEL_OF = { B: "Boys' Hostel", A: "Girls' Hostel" };
+// side rooms that open (slot -> place); the others keep a frosted front with their name
+const SIDE_ROOM = [null, { owner: 'science', guest: 'library', teachers: 'computer' }, { guest: 'teachers' }, {}, {}];
+const SIDE_Y = { owner: 35, guest: 51, teachers: 67 };
+const ROOM_INTRO = {
+  science: 'Lab benches with sinks, microscopes, beakers and burners, a periodic table, safety rules and a fume hood.',
+  library: 'A quiet reading room: reading tables with green lamps, tall bookshelves, a reading corner and the first word revealed in the Qur\'an: Iqra.',
+  computer: 'The Digital Skills & AI Center: rows of PCs with coding lessons, a projector screen and a network rack.',
+  teachers: 'The meeting room of the 2nd floor: a long table for staff and parent meetings, with a screen and notice boards.',
+};
 const ROOMKEY = { Founder: 'owner', Principal: 'owner', Guest: 'guest', Teachers: 'teachers', 'Staff Room': 'teachers' };
 for (const W of ['B', 'A']) {
   const base = FLOORS[W][0], L = PLACES[base], sg = L.sg;
@@ -675,8 +704,10 @@ for (const W of ['B', 'A']) {
       ...L, floorOf: base, floor: F,
       start: { p: [-sg * 8, 19.8], yaw: 0 },
       labels: L.labels.map(([t, x, y]) => [ROOMKEY[t] ? rooms[ROOMKEY[t]].split(' ')[0] : t === 'Masjid' ? (mz++ ? (HOSTEL(F) ? 'Wudu' : 'Study') : 'Passage') : ren(t), x, y]),
-      boxes: F === TOPF ? [...L.boxes, sg > 0 ? [-10, -6.2, 0.6, 2.3] : [6.2, 10, 0.6, 2.3]] : L.boxes,     // top floor: the stairs up (to the roof) are closed
-      portals: L.portals.filter((pt) => pt.to === 'classroom').map((pt) => ({ ...pt, to: HOSTEL(F) ? 'dorm' : 'classroom', text: ren(pt.text) })),
+      boxes: L.boxes,
+      portals: [...L.portals.filter((pt) => pt.to === 'classroom').map((pt) => ({ ...pt, to: HOSTEL(F) ? 'dorm' : 'classroom', text: ren(pt.text) })),
+        ...Object.entries(SIDE_ROOM[F]).map(([slot, to]) => ({ at: [-sg * 8.4, SIDE_Y[slot]], r: 3.0, to, side: rooms[slot], text: 'Enter the ' + rooms[slot],
+          door: { c: [-sg * 9.38, SIDE_Y[slot]], w: 4.6, h: 7.6, n: [sg, 0], kind: 'slide' } }))],
     };
   }
 }
@@ -701,7 +732,7 @@ const ARRIVE = {
 };
 const NAMES = { lobby: 'Academic Wing – B', lobbyA: 'Academic Wing – A', lobby1: 'Wing B – 1st Floor', lobby2: 'Wing B – 2nd Floor', lobbyA1: 'Wing A – 1st Floor', lobbyA2: 'Wing A – 2nd Floor',
   lobby3: "Wing B – 3rd Floor · Boys' Hostel", lobby4: "Wing B – 4th Floor · Boys' Hostel", lobbyA3: "Wing A – 3rd Floor · Girls' Hostel", lobbyA4: "Wing A – 4th Floor · Girls' Hostel",
-  dorm: 'Hostel Dormitory', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office",
+  dorm: 'Hostel Dormitory', roofB: 'Roof Garden – Wing B', roofA: 'Roof Garden – Wing A', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office",
   library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
 const INTRO = {
   ...Object.fromEntries(['B', 'A'].flatMap((W) => UPPER.map((F) => [FLOORS[W][F], [NAMES[FLOORS[W][F]],
@@ -718,12 +749,14 @@ const INTRO = {
   dining: ['Dining Hall', 'Long tables with meal trays, a serving counter with an open kitchen, a halal menu board, drinking water and hand-wash basins. The door behind you leads back to the campus.'],
 };
 // the dormitory card says whose hostel it is (Wing B: boys, Wing A: girls)
+for (const W of ['B', 'A']) INTRO['roof' + W] = ['ILMA Roof Garden · Wing ' + W, 'On top of Academic Wing ' + W + ', 62 feet up: a timber deck with benches, planters along the glass railing, a pergola, a small lawn with trees and garden lamps, with solar panels on both sides. Look out over the whole campus. The stair house leads back down.'];
 Object.defineProperty(INTRO, 'dorm', { enumerable: true, get: () => { const W = wingFrom && PLACES[wingFrom] ? PLACES[wingFrom].wing : 'B';
   return [HOSTEL_OF[W] + ' · Dormitory', 'A calm, bright dormitory: 16 bunk beds with numbered places, green quilts and ILMA pillows, lit shelves between the beds, lockers by the door and a green runner down the middle to the ILMA logo wall. The door behind you leads back to the corridor.']; } });
 for (const W of ['B', 'A']) FLOORS[W].forEach((k, F) => {
   const sg = PLACES[k].sg; ARRIVE[k] = ARRIVE[k] || {};
   if (F < TOPF) ARRIVE[k][FLOORS[W][F + 1]] = { p: [-sg * 8.05, 15.4], yaw: Math.PI };
   if (F > 0) ARRIVE[k][FLOORS[W][F - 1]] = { p: [-sg * 8, 19.8], yaw: 0 };
+  if (F === TOPF) ARRIVE[k]['roof' + W] = { p: [-sg * 8, 19.8], yaw: 0 };
 });
 function arriveAt(to, from) { const a = ARRIVE[to]; if (!a) return {}; const v = a[from] || a.any; return v ? { at: v } : {}; }
 
@@ -780,6 +813,15 @@ const TOUR = {
       { p: [sg * 3, 16], look: [sg * 10, 10.2, 5], t: 'Lift', d: 'The lift serves all five floors. Walk up to it and choose a floor; or take the stairs.', end: true },
     ]];
   }))),
+  ...Object.fromEntries(['B', 'A'].map((W) => { const X = (x) => RX(W, x); return ['roof' + W, [
+    { p: [X(-25), 24], look: [X(-25), -120, 2], t: 'ILMA Roof Garden', d: 'The roof of Academic Wing ' + W + ', 62 feet up. Below are the main avenue, the sports ground and, far away, the main gate.' },
+    { p: [X(-42), 22], look: [X(-42), 17, 2.5], t: 'Timber deck', d: 'A wooden deck with benches facing the view, and planters with flowers along the glass railing.' },
+    { p: [X(-43), 38], look: [X(-43), 51, 6], t: 'Pergola', d: 'A shaded pergola with climbing plants: benches and a table for reading and quiet talks.' },
+    { p: [X(-3), 36], look: [X(-3), 57, 4], t: 'Roof lawn', d: 'A small lawn with four trees in round planters, flower bushes and garden lamps for the evening.' },
+    { p: [X(-20), 66], look: [X(W === 'B' ? -66 : -66), 40, 1], t: 'Solar power', d: 'Rows of solar panels on both sides of the garden make clean electricity for the school.' },
+    { p: [X(8), 76], look: [100, 40, 30], t: 'The Masjid dome', d: 'Next to the wing rises the green central dome of the Masjid, with its gold finial.' },
+    { p: [X(-25), 27.5], look: [X(-25), 40, 4], t: 'Stairs down', d: 'The stair house leads back down to the 4th floor.', end: true },
+  ]]; })),
   dorm: [
     { p: [0, 5], look: [0, 46, 7], t: 'Hostel Dormitory', d: '16 bunk beds in two rows, each place numbered, with a green runner down the middle to the ILMA logo wall.' },
     { p: [-3, 14], look: [9, 18, 3], t: 'Bunk beds', d: 'White bunk beds with green quilted covers and ILMA pillows, a reading light under every upper bed, storage drawers and a ladder with green steps.' },
@@ -930,8 +972,9 @@ function setOpt(k, v) {
 const LB = { exp: 1, hemi: 1, sun: 1, bs: 0.2, bt: 1, fog: null };
 const HEMI_DAY = [new THREE.Color(0xffe2b8), new THREE.Color(0x2a3a2a)], HEMI_EVE = [new THREE.Color(0x8296d2), new THREE.Color(0x161d2c)];
 const SUN_DAY = new THREE.Color(0xffc48a), SUN_EVE = new THREE.Color(0xff8a5c);
+const OUTD = (p) => p === 'campus' || !!(PLACES[p] && PLACES[p].outdoor);
 function applyLight() {
-  const eve = OPT.eve, camp = player.place === 'campus';
+  const eve = OPT.eve, camp = OUTD(player.place);
   renderer.toneMappingExposure = LB.exp * (eve ? (camp ? 0.82 : 0.84) : 1);
   hemi.intensity = LB.hemi * (eve ? (camp ? 0.5 : 0.6) : 1); sun.intensity = LB.sun * (eve ? (camp ? 0.22 : 0.35) : 1);
   hemi.color.copy(eve ? HEMI_EVE[0] : HEMI_DAY[0]); hemi.groundColor.copy(eve ? HEMI_EVE[1] : HEMI_DAY[1]); sun.color.copy(eve ? SUN_EVE : SUN_DAY);
@@ -987,6 +1030,7 @@ function load(place, onProgress) {
     loading[place] = load(PLACES[place].floorOf, onProgress).then((base) => (models[place] = floorClone(base, place)));
     return loading[place];
   }
+  if (PLACES[place].same) { loading[place] = load(PLACES[place].same, onProgress).then((r) => (models[place] = r)); return loading[place]; }
   loading[place] = new Promise((res, rej) => {
     loader.load(PLACES[place].url, (g) => {
       const root = g.scene;
@@ -1251,12 +1295,13 @@ function floorAt() {
   const pl = player.place;
   if (pl === 'campus') return lawnAt && lawnAt(player.pos.x, player.pos.z) ? 'grass' : 'stone';
   if (pl === 'mosque') return -player.pos.z < 12 ? 'marble' : 'carpet';
+  if (PLACES[pl] && PLACES[pl].roofOf) return 'stone';
   if (stairH() > 0.2) return 'marble';
   return FLOOR[pl] || 'tile';
 }
 // height of the floor under the player: the staircase rises 11 ft over 16 steps (y 2.5 -> 15), then the landing
 function stairH(px = player.pos.x, py = -player.pos.z) {
-  const P = PLACES[player.place]; if (!P || !P.wing) return 0;
+  const P = PLACES[player.place]; if (P && P.base) return P.base; if (!P || !P.wing) return 0;
   const x = px * P.sg; if (x > -6.3 || x < -10.2 || py < 2.5 || py > 17.6) return 0;
   return Math.min(1, (py - 2.5) / 12.48) * 11;
 }
@@ -1284,7 +1329,7 @@ function collide(p) {
 // ------------------------------------------------------------------ memory: free places that are far away
 function disposeModel(place) {
   const root = models[place]; if (!root) return;
-  if (root.userData.shared) { delete models[place]; delete loading[place]; return; }   // a floor shares its wing's geometry
+  if (root.userData.shared || PLACES[place].same) { delete models[place]; delete loading[place]; return; }   // a floor shares its wing's geometry
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.geometry.dispose();
@@ -1299,7 +1344,7 @@ function trimMemory(place) {
   if (!LOW) return;
   const keep = new Set([place, ...PLACES[place].portals.map((pt) => pt.to).filter(Boolean)]);
   const W = PLACES[place].wing; if (W) for (const k of FLOORS[W]) keep.add(k);
-  for (const k of [...keep]) if (PLACES[k] && PLACES[k].floorOf) keep.add(PLACES[k].floorOf);
+  for (const k of [...keep]) if (PLACES[k] && (PLACES[k].floorOf || PLACES[k].same)) keep.add(PLACES[k].floorOf || PLACES[k].same);
   for (const k of Object.keys(models)) if (!keep.has(k)) disposeModel(k);
 }
 
@@ -1417,32 +1462,35 @@ function updateTufts(dt) {
 // ------------------------------------------------------------------ switching places
 const fade = $('#fade');
 let wingFrom = 'lobby';
-const portalText = (pt) => (pt.to === 'lobby' && !pt.stairs && wingFrom !== 'lobby' ? 'Back to the ' + NAMES[wingFrom] + ' corridor' : pt.text);
+let roomBack = null;      // { to, at, label }: set when a room is entered from an upper-floor corridor
+const portalText = (pt) => (pt.back && roomBack ? 'Back to the ' + NAMES[roomBack.to] + ' corridor' :pt.to === 'lobby' && !pt.stairs && wingFrom !== 'lobby' ? 'Back to the ' + NAMES[wingFrom] + ' corridor' : pt.text);
 async function go(place, opts = {}) {
+  const CL = OUTD(place);
   fade.style.opacity = 1; await wait(player.place ? 650 : 0);
   if (player.place && models[player.place]) scene.remove(models[player.place]);
   const root = await load(place, opts.progress);
-  if (place !== 'campus') { roomEnv(place, root); dressRoom(place, root); } else { setupTufts(root); buildNature(); }
+  if (!CL) { roomEnv(place, root); dressRoom(place, root); } else { setupTufts(root); buildNature(); }
   scene.add(root); scene.add(avatar);
   const P = PLACES[place]; player.place = place; if (place.startsWith('lobby')) wingFrom = place;
   const s = opts.at || P.start; player.pos.copy(B(s.p[0], s.p[1])); player.yaw = s.yaw ?? 0; player.pitch = -0.05;
   anim.lastPos.copy(player.pos); anim.face = player.yaw + Math.PI; anim.speed = 0;
-  scene.background = place === 'campus' ? SKYPHOTO : new THREE.Color(0xe9e4da);
-  scene.backgroundIntensity = place === 'campus' ? 1.0 : 1; scene.backgroundRotation.set(0, SKYROT, 0); scene.environmentRotation.set(0, SKYROT, 0);
-  scene.environment = place === 'campus' ? (skyEnv || envTex) : (ROOMENV[place] || envTex);
-  sun.castShadow = place === 'campus'; natureGroup.visible = place === 'campus';
-  camera.near = place === 'campus' ? 1.5 : 0.3; camera.far = place === 'campus' ? 3000 : 600; camera.updateProjectionMatrix();
-  bloom.strength = place === 'campus' ? 0.28 : 0.14; bloom.threshold = place === 'campus' ? 0.92 : 1.15; bloom.radius = 0.5;
+  scene.background = CL ? SKYPHOTO : new THREE.Color(0xe9e4da);
+  scene.backgroundIntensity = 1; scene.backgroundRotation.set(0, SKYROT, 0); scene.environmentRotation.set(0, SKYROT, 0);
+  scene.environment = CL ? (skyEnv || envTex) : (ROOMENV[place] || envTex);
+  sun.castShadow = CL; natureGroup.visible = CL;
+  camera.near = place === 'campus' ? 1.5 : CL ? 0.5 : 0.3; camera.far = CL ? 3000 : 600; camera.updateProjectionMatrix();
+  bloom.strength = CL ? 0.28 : 0.14; bloom.threshold = CL ? 0.92 : 1.15; bloom.radius = 0.5;
   scene.fog = P.fog ? new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]) : null;
-  LB.exp = P.exposure; LB.hemi = place === 'campus' ? 1.0 : 0.45; LB.sun = place === 'campus' ? 1.15 : 0.25;
+  LB.exp = P.exposure; LB.hemi = CL ? 1.0 : 0.45; LB.sun = CL ? 1.15 : 0.25;
   LB.bs = bloom.strength; LB.bt = bloom.threshold; LB.fog = P.fog ? P.fog[0] : null;
   applyLight();
-  if (place === 'campus') fitShadow();
+  if (CL) fitShadow();
   $('#bPlace').value = place;
-  buildDoors(place); buildHotspots(place); buildLift(place); stairBusy = false; drawMapBase(); camSnap = true; closeInfo(); fade.style.opacity = 0; trimMemory(place);
-  if (place === 'campus') { sun.shadow.needsUpdate = true; setTimeout(() => { sun.shadow.needsUpdate = true; }, 1500); }
-  life.enter(place); sfx.setPlace(place);
-  if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
+  buildDoors(place); buildHotspots(place); buildLift(place); buildRoof(place); stairBusy = false; drawMapBase(); camSnap = true; closeInfo(); fade.style.opacity = 0; trimMemory(place);
+  if (CL) { sun.shadow.needsUpdate = true; setTimeout(() => { sun.shadow.needsUpdate = true; }, 1500); }
+  life.enter(place); sfx.setPlace(CL ? 'campus' : place);
+  if (roomBack && ROOM_INTRO[place] && !opts.silent) say(roomBack.label + ' · ' + ORDN[PLACES[roomBack.to].floor] + ' Floor', ROOM_INTRO[place] + ' The door behind you leads back to the corridor.', 8000);
+  else if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
   if (place === 'campus') load('mosque').catch(() => {});
   if (!LOW) for (const pt of P.portals) if (pt.to && pt.to !== 'campus') load(pt.to).catch(() => {});
 }
@@ -1541,9 +1589,9 @@ function setPhoto(on) {
 }
 function photoFocus(dt) {
   if (bokeh.enabled && (photo.tick++ % 10) === 0) {
-    ndc.set(0, 0); ray.setFromCamera(ndc, camera); ray.far = player.place === 'campus' ? 900 : 200;
+    ndc.set(0, 0); ray.setFromCamera(ndc, camera); ray.far = OUTD(player.place) ? 900 : 200;
     const root = models[player.place]; const hit = root && ray.intersectObject(root, true)[0];
-    photo.target = hit ? Math.max(2, hit.distance) : (player.place === 'campus' ? 200 : 30);
+    photo.target = hit ? Math.max(2, hit.distance) : (OUTD(player.place) ? 200 : 30);
   }
   if (photo.target) photo.focus += (photo.target - photo.focus) * Math.min(1, dt * 6);
   const k = $('#pBlur').value / 100;
@@ -1585,7 +1633,7 @@ $('#svShare').onclick = async () => {
 };
 
 $('#bAuto').onclick = () => (auto ? stopAuto() : startAuto());
-$('#bPlace').onchange = (e) => { stopAuto(); const to = e.target.value; if (to !== player.place) go(to, to === 'campus' && player.place !== 'campus' ? arriveAt('campus') : {}); e.target.blur(); };
+$('#bPlace').onchange = (e) => { stopAuto(); const to = e.target.value; if (to !== player.place) { roomBack = null; } if (to !== player.place) go(to, to === 'campus' && player.place !== 'campus' ? arriveAt('campus') : {}); e.target.blur(); };
 
 // ------------------------------------------------------------------ portals + animated doors
 let nearPortal = null; const act = $('#act');
@@ -1656,13 +1704,20 @@ function updateDoors(dt) {
   }
 }
 let entering = null, reach = 0;
+function passTo(pt) {
+  if (pt.back && roomBack) { const r = roomBack; roomBack = null; return go(r.to, { at: r.at }); }
+  if (pt.side) { const sg = PLACES[player.place].sg || 1; roomBack = { to: player.place, label: pt.side, at: { p: [-sg * 6.2, pt.at[1]], yaw: -sg * Math.PI / 2 } }; }
+  else if (!pt.back) roomBack = null;
+  const to = pt.to === 'lobby' && wingFrom !== 'lobby' ? wingFrom : pt.to;
+  return go(to, arriveAt(to, player.place));
+}
 async function usePortal(pt) {
   if (entering) return;
   if (pt.lift) { openLift(); return; }
   if (pt.stairs) { stopAuto(); sfx.step('marble'); go(pt.to, arriveAt(pt.to, player.place)); return; }
   stopAuto();
   const d = doors.find((q) => q.pt === pt);
-  if (!d) { go(pt.to, arriveAt(pt.to, player.place)); return; }
+  if (!d) { passTo(pt); return; }
   entering = pt;
   // face the door and reach for the handle
   const tgt = B(d.sp.c[0], d.sp.c[1]);
@@ -1685,8 +1740,7 @@ async function usePortal(pt) {
     step();
   });
   reach = 0;
-  const to = pt.to === 'lobby' && wingFrom !== 'lobby' ? wingFrom : pt.to;
-  await go(to, arriveAt(to, player.place));
+  await passTo(pt);
   entering = null;
 }
 
@@ -1797,7 +1851,7 @@ function drawMapBase() {
   g.strokeStyle = '#e5b65a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#f8dd98'; g.font = '800 14px Inter,sans-serif'; g.fillText('N', c.width - 24, 29);
   mapBase = c; const nm = $('#mapName'); if (nm) nm.textContent = PLACE_NAME[player.place] || '';
 }
-const PLACE_NAME = { campus: 'Campus', mosque: 'Masjid', lobby: 'Wing B · G', lobbyA: 'Wing A · G', lobby1: 'Wing B · 1F', lobby2: 'Wing B · 2F', lobbyA1: 'Wing A · 1F', lobbyA2: 'Wing A · 2F', lobby3: 'Wing B · 3F', lobby4: 'Wing B · 4F', lobbyA3: 'Wing A · 3F', lobbyA4: 'Wing A · 4F', dorm: 'Dormitory', classroom: 'Classroom', teachers: 'Teachers', owner: 'Founder\'s Office', library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
+const PLACE_NAME = { campus: 'Campus', mosque: 'Masjid', lobby: 'Wing B · G', lobbyA: 'Wing A · G', lobby1: 'Wing B · 1F', lobby2: 'Wing B · 2F', lobbyA1: 'Wing A · 1F', lobbyA2: 'Wing A · 2F', roofB: 'Roof · Wing B', roofA: 'Roof · Wing A', lobby3: 'Wing B · 3F', lobby4: 'Wing B · 4F', lobbyA3: 'Wing A · 3F', lobbyA4: 'Wing A · 4F', dorm: 'Dormitory', classroom: 'Classroom', teachers: 'Teachers', owner: 'Founder\'s Office', library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
 let mapTick = 0;
 function drawMap() {
   if (!mapBase) return; mg.drawImage(mapBase, 0, 0);
@@ -1884,15 +1938,14 @@ function buildLift(place) {
     const back = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 7.66), LIFTMAT.wall);   // plain brushed metal on the car side
     back.rotation.y = Math.PI; back.position.z = -0.04; m.add(back);
   }
-  if (P.floor === TOPF) {                             // stairs up to the roof: closed
-    for (const xx of [-9.6, -6.8]) add(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 12), LIFTMAT.gold, xx, 2.0, 1.6);
-    const rope = new THREE.CylinderGeometry(0.05, 0.05, 2.8, 8); rope.rotateZ(Math.PI / 2);
-    add(rope, new THREE.MeshStandardMaterial({ color: 0x0f5a3a, roughness: 0.6 }), -8.2, 2.0, 2.7);
-    const sc = document.createElement('canvas'); sc.width = 256; sc.height = 96; const sx = sc.getContext('2d');
-    sx.fillStyle = '#0e4826'; sx.fillRect(0, 0, 256, 96); sx.strokeStyle = '#e5b65a'; sx.lineWidth = 6; sx.strokeRect(3, 3, 250, 90);
-    sx.fillStyle = '#fbf0d6'; sx.font = '700 30px Georgia,serif'; sx.textAlign = 'center'; sx.fillText('Roof', 128, 42); sx.font = '600 20px Inter,sans-serif'; sx.fillText('staff only', 128, 74);
-    const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
-    add(new THREE.PlaneGeometry(1.3, 0.5), new THREE.MeshStandardMaterial({ map: st, side: THREE.DoubleSide, roughness: 0.5 }), -8.2, 1.97, 2.3);
+  if (P.floor === TOPF) {                             // the stairs up lead to the roof garden
+    for (const xx of [-9.75, -6.65]) add(new THREE.CylinderGeometry(0.07, 0.09, 3.4, 12), LIFTMAT.gold, xx, 2.3, 1.7);
+    const sc = document.createElement('canvas'); sc.width = 384; sc.height = 120; const sx = sc.getContext('2d');
+    sx.fillStyle = '#0e4826'; sx.fillRect(0, 0, 384, 120); sx.strokeStyle = '#e5b65a'; sx.lineWidth = 6; sx.strokeRect(3, 3, 378, 114);
+    sx.fillStyle = '#fbf0d6'; sx.font = '700 40px Georgia,serif'; sx.textAlign = 'center'; sx.fillText('▲ Roof Garden', 192, 54);
+    sx.font = '600 22px Inter,sans-serif'; sx.fillStyle = '#f8dd98'; sx.fillText('walk up the stairs', 192, 92);
+    const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; if (P.sg < 0) { st.wrapS = THREE.RepeatWrapping; st.repeat.x = -1; st.offset.x = 1; }
+    add(new THREE.PlaneGeometry(2.6, 0.82), new THREE.MeshStandardMaterial({ map: st, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.5, side: THREE.DoubleSide, roughness: 0.5 }), -8.2, 2.3, 3.75);
   }
   // hostel floors: the glass fronts of the two big rooms are frosted, for the residents' privacy
   if (HOSTEL(P.floor)) {
@@ -1907,17 +1960,142 @@ function buildLift(place) {
     const fm = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.85, transparent: true, opacity: 0.96, side: THREE.DoubleSide });
     for (const [y0, y1] of [[17.5, 45.0], [64.0, 91.5]]) add(new THREE.PlaneGeometry(y1 - y0 - 0.3, 7.9), fm, 9.86, (y0 + y1) / 2, 4.1, -Math.PI / 2);
   }
+  if (P.floor > 0) {
+    const rooms = FLOOR_ROOMS[P.floor];
+    for (const [slot, yc] of Object.entries(SIDE_Y)) {
+      const c3 = document.createElement('canvas'); c3.width = 512; c3.height = 340; const x3 = c3.getContext('2d');
+      const g3 = x3.createLinearGradient(0, 0, 0, 340); g3.addColorStop(0, '#e6e3dc'); g3.addColorStop(0.5, '#f5f3ee'); g3.addColorStop(1, '#e1ded6');
+      x3.fillStyle = g3; x3.fillRect(0, 0, 512, 340);
+      for (let i = 0; i < 512; i += 6) { x3.fillStyle = i % 12 ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.025)'; x3.fillRect(i, 0, 3, 340); }
+      x3.fillStyle = '#0f5a32'; x3.fillRect(0, 128, 512, 40); x3.fillStyle = '#d9b263'; x3.fillRect(0, 124, 512, 4); x3.fillRect(0, 168, 512, 4);
+      x3.fillStyle = '#f6edd2'; x3.font = '700 22px Inter,sans-serif'; x3.textAlign = 'center'; x3.textBaseline = 'middle';
+      x3.fillText(rooms[slot].toUpperCase(), 128, 148); x3.fillText(rooms[slot].toUpperCase(), 384, 148);
+      const t3 = new THREE.CanvasTexture(c3); t3.colorSpace = THREE.SRGBColorSpace; if (P.sg < 0) { t3.repeat.x = -1; t3.offset.x = 1; t3.wrapS = THREE.RepeatWrapping; }
+      const m3 = new THREE.MeshStandardMaterial({ map: t3, roughness: 0.85, transparent: true, opacity: 0.96, side: THREE.DoubleSide });
+      add(new THREE.PlaneGeometry(11.7, 7.9), m3, -9.86, yc, 4.1, Math.PI / 2);
+    }
+  }
   // upper floors: a lit "stairs down" sign on the stairwell wall
   if (P.floor > 0) {
     const sc = document.createElement('canvas'); sc.width = 320; sc.height = 110; const sx = sc.getContext('2d');
     sx.fillStyle = '#0e4826'; sx.fillRect(0, 0, 320, 110); sx.strokeStyle = '#e5b65a'; sx.lineWidth = 6; sx.strokeRect(3, 3, 314, 104);
     sx.fillStyle = '#fbf0d6'; sx.font = '700 34px Georgia,serif'; sx.textAlign = 'center'; sx.fillText('▼ Stairs down', 160, 50);
     sx.font = '600 20px Inter,sans-serif'; sx.fillStyle = '#f8dd98'; sx.fillText('to the ' + ORDN[P.floor - 1] + ' floor', 160, 84);
-    const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
+    const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; if (P.sg < 0) { st.wrapS = THREE.RepeatWrapping; st.repeat.x = -1; st.offset.x = 1; }
     const sm = new THREE.MeshStandardMaterial({ map: st, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.5, side: THREE.DoubleSide, roughness: 0.5 });
     add(new THREE.PlaneGeometry(2.6, 0.9), sm, -8.2, 17.66, 6.6, Math.PI);
   }
   lift.open = lift.target = 0; scene.add(g); lift.group = g;
+}
+
+// ------------------------------------------------------------------ Phase 11: roof garden on top of each wing
+// Built in the browser on top of the campus model's roof (62 ft): glass railings, a stair house, a timber deck with
+// benches, planters, a pergola, a lawn with trees and garden lamps. Wing A's garden is Wing B's mirrored.
+let roofGroup = null;
+const ROOFMAT = {};
+function roofMats() {
+  if (ROOFMAT.white) return ROOFMAT;
+  const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+  const rnd = (() => { let a = 777; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+  const deck = cv(256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { const v = 120 + rnd() * 30; g.fillStyle = `rgb(${v + 40},${v - 5},${v - 50})`; g.fillRect(0, i * 32, w, 30); g.fillStyle = 'rgba(40,20,5,.55)'; g.fillRect(0, i * 32 + 30, w, 2);
+    for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(60,30,10,${0.05 + rnd() * 0.08})`; g.fillRect(rnd() * w, i * 32 + rnd() * 28, 20 + rnd() * 60, 1); } } });
+  const grass = cv(256, 256, (g, w, h) => { g.fillStyle = '#3d7d2c'; g.fillRect(0, 0, w, h); for (let k = 0; k < 9000; k++) { const v = rnd(); g.fillStyle = v < 0.5 ? 'rgba(30,80,20,.5)' : v < 0.85 ? 'rgba(90,150,55,.45)' : 'rgba(150,190,80,.35)'; g.fillRect(rnd() * w, rnd() * h, 1.2, 3); } });
+  const tile = cv(256, 256, (g, w, h) => { g.fillStyle = '#cfc6b6'; g.fillRect(0, 0, w, h); for (let k = 0; k < 2000; k++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '90,80,60'},.06)`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+    g.strokeStyle = 'rgba(120,110,95,.6)'; g.lineWidth = 2; for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } });
+  Object.assign(ROOFMAT, {
+    white: new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.6 }),
+    green: new THREE.MeshStandardMaterial({ color: 0x0f5a32, roughness: 0.45 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xe5b65a, roughness: 0.3, metalness: 1 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0xcfe9e2, roughness: 0.05, transmission: 0, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
+    wood: new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.55 }),
+    deck: new THREE.MeshStandardMaterial({ map: deck, roughness: 0.7 }),
+    grass: new THREE.MeshStandardMaterial({ map: grass, roughness: 0.95 }),
+    tile: new THREE.MeshStandardMaterial({ map: tile, roughness: 0.8 }),
+    planter: new THREE.MeshStandardMaterial({ color: 0x2b2f2c, roughness: 0.5, metalness: 0.2 }),
+    soil: new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1 }),
+    leaf: new THREE.MeshStandardMaterial({ color: 0x2f7a2a, roughness: 0.8 }),
+    leaf2: new THREE.MeshStandardMaterial({ color: 0x4f9a35, roughness: 0.8 }),
+    bloom: new THREE.MeshStandardMaterial({ color: 0xf2c94c, roughness: 0.7 }),
+    trunk: new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.9 }),
+    lamp: new THREE.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0xffd58a, emissiveIntensity: 2.2 }),
+    cushion: new THREE.MeshStandardMaterial({ color: 0x1d6b3f, roughness: 0.9 }),
+  });
+  return ROOFMAT;
+}
+function roofSign(title, sub) {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 220; const g = c.getContext('2d');
+  g.fillStyle = '#0e4826'; g.fillRect(0, 0, 640, 220); g.strokeStyle = '#e5b65a'; g.lineWidth = 10; g.strokeRect(5, 5, 630, 210);
+  g.fillStyle = '#fbf0d6'; g.font = '700 64px Georgia,serif'; g.textAlign = 'center'; g.fillText(title, 320, 100);
+  g.fillStyle = '#f2d38c'; g.font = '600 30px Inter,sans-serif'; g.fillText(sub, 320, 160);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.35, roughness: 0.5 });
+}
+function buildRoof(place) {
+  if (roofGroup) { scene.remove(roofGroup); roofGroup.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); }); roofGroup = null; }
+  const P = PLACES[place]; if (!P || !P.roofOf) return;
+  const W = P.roofOf, Z = ROOF_Z, M = roofMats(), X = (x) => RX(W, x);
+  const g = new THREE.Group(); roofGroup = g;
+  const box = (mat, x0, x1, y0, y1, z0, z1, sh = true) => {      // plan box (x, y, height) in Wing B coordinates
+    const a = X(x0), b = X(x1), m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), z1 - z0, y1 - y0), mat);
+    m.position.copy(B((a + b) / 2, (y0 + y1) / 2, Z + (z0 + z1) / 2)); m.castShadow = sh; m.receiveShadow = true; g.add(m); return m; };
+  const cyl = (mat, x, y, z0, z1, r0, r1 = r0, n = 14) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, z1 - z0, n), mat); m.position.copy(B(X(x), y, Z + (z0 + z1) / 2)); m.castShadow = true; g.add(m); return m; };
+  const floorQuad = (mat, x0, x1, y0, y1, z, rep) => { const a = Math.min(X(x0), X(x1)), b = Math.max(X(x0), X(x1));
+    const geo = new THREE.PlaneGeometry(b - a, y1 - y0); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (b - a) / rep, uv.getY(i) * (y1 - y0) / rep);
+    const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.copy(B((a + b) / 2, (y0 + y1) / 2, Z + z)); m.receiveShadow = true; g.add(m); return m; };
+  const leaves = []; const bush = (x, y, z, r, alt) => leaves.push([X(x), y, Z + z, r, alt]);
+  // paving of the garden zone, the timber deck and the lawn
+  floorQuad(M.tile, -53, 11, 11.2, 79.8, 0.06, 6);
+  floorQuad(M.deck, -52, -32, 14.5, 28.5, 0.1, 4); box(M.wood, -52, -32, 14.4, 14.6, 0, 0.12); box(M.wood, -52, -32, 28.4, 28.6, 0, 0.12);
+  floorQuad(M.grass, -12.5, 6.5, 42, 72, 0.14, 5);
+  for (const [x0, x1, y0, y1] of [[-14.5, -12.5, 42, 72], [6.5, 8.5, 42, 72], [-14.5, 8.5, 40.6, 42], [-14.5, 8.5, 72, 73.4]]) box(M.white, x0, x1, y0, y1, 0, 0.9);
+  // glass railings with a gold handrail on the roof edges
+  const rail = (x0, x1, y0, y1) => { box(M.glass, x0, x1, y0, y1, 0.3, 3.4, false); box(M.gold, x0, x1, y0 - 0.06, y1 + 0.06, 3.4, 3.55); box(M.white, x0, x1, y0 - 0.15, y1 + 0.15, 0, 0.3); };
+  rail(-78, 46, 10.9, 11.05); rail(-78, 46, 80.0, 80.15); rail(45.7, 45.85, 11, 80);
+  for (let x = -78; x <= 46; x += 6) { box(M.white, x - 0.1, x + 0.1, 10.85, 11.1, 0, 3.4); box(M.white, x - 0.1, x + 0.1, 79.95, 80.2, 0, 3.4); }
+  // the stair house you come up through
+  box(M.white, -30, -20, 30, 40, 0, 9.6); box(M.green, -30.4, -19.6, 29.6, 40.4, 9.6, 10.3); box(M.gold, -30.45, -19.55, 29.55, 40.45, 10.3, 10.42);
+  box(M.green, -27.1, -22.9, 29.9, 30.0, 0, 7.6); box(M.gold, -27.3, -22.7, 29.85, 29.95, 7.6, 7.85); box(M.gold, -25.15, -24.85, 29.8, 29.9, 2.4, 4.6);
+  const sm = roofSign('ILMA Roof Garden', W === 'B' ? 'Academic Wing B  ·  62 ft' : 'Academic Wing A  ·  62 ft');
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.2), sm); sp.position.copy(B(X(-25), 29.85, Z + 8.7)); g.add(sp);
+  for (const x of [-31.5, -18.5]) { cyl(M.planter, x, 29, 0, 2.2, 0.75, 0.9, 18); bush(x, 29, 3.4, 1.2); bush(x, 29, 4.6, 0.8, 1); }
+  // front planters along the parapet (the best view: the sports ground and the main gate)
+  for (let x = -52; x < 8; x += 6.2) { box(M.planter, x, x + 5.6, 11.4, 13.6, 0, 2.0); box(M.soil, x + 0.15, x + 5.45, 11.55, 13.45, 1.9, 1.95, false);
+    for (let k = 0; k < 4; k++) bush(x + 0.8 + k * 1.35, 12.5, 2.3, 0.75 + (k % 2) * 0.15, k % 3 === 0); }
+  // deck benches facing the view
+  for (const x of [-49, -42, -35]) { box(M.wood, x - 2.2, x + 2.2, 17.2, 18.8, 1.4, 1.6); box(M.cushion, x - 2.1, x + 2.1, 17.3, 18.7, 1.6, 1.8);
+    box(M.wood, x - 2.2, x + 2.2, 18.6, 18.8, 1.6, 3.2); for (const dx of [-1.9, 1.9]) box(M.planter, x + dx - 0.12, x + dx + 0.12, 17.3, 18.7, 0, 1.4); }
+  // pergola with benches and a table
+  for (const [x, y] of [[-50, 44], [-36, 44], [-50, 58], [-36, 58]]) box(M.wood, x - 0.35, x + 0.35, y - 0.35, y + 0.35, 0, 9);
+  for (const y of [44, 58]) box(M.wood, -51, -35, y - 0.25, y + 0.25, 9, 9.6);
+  for (let x = -50.5; x <= -35.5; x += 1.5) box(M.wood, x - 0.12, x + 0.12, 43, 59, 9.6, 10.0);
+  for (const y of [44, 58]) { box(M.wood, -49.4, -36.6, y - 0.5 + (y > 50 ? 0 : 0), y + 0.5, 1.4, 1.6); box(M.cushion, -49.3, -36.7, y - 0.45, y + 0.45, 1.6, 1.8); }
+  box(M.wood, -45, -41, 49.5, 52.5, 2.4, 2.6); box(M.planter, -43.2, -42.8, 50.8, 51.2, 0, 2.4);
+  for (const [x, y] of [[-50, 44], [-36, 58]]) for (let k = 0; k < 5; k++) bush(x + (k % 2 ? 0.6 : -0.4), y, 1.5 + k * 1.6, 0.6, true);  // creeper on the posts
+  // lawn: four small trees in round planters, flower bushes along the edge
+  for (const [x, y] of [[-8, 48], [2, 48], [-8, 66], [2, 66]]) {
+    cyl(M.white, x, y, 0, 1.6, 1.4, 1.5, 22); cyl(M.soil, x, y, 1.55, 1.62, 1.3, 1.3, 22); cyl(M.trunk, x, y, 1.6, 6.5, 0.22, 0.16, 8);
+    bush(x, y, 7.4, 1.8); bush(x + 0.9, y + 0.4, 8.2, 1.3); bush(x - 0.8, y - 0.5, 8.4, 1.2, true); bush(x, y, 9.2, 1.0);
+  }
+  for (let y = 43; y < 72; y += 2.4) { bush(-11.6, y, 0.9, 0.55, y % 4.8 < 2.4); bush(5.6, y, 0.9, 0.55, y % 4.8 >= 2.4); }
+  const sg2 = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.6), roofSign('Roof Garden', 'Plant  ·  Grow  ·  Give thanks'));
+  sg2.position.copy(B(X(-3), 40.4, Z + 2.2)); g.add(sg2); box(M.white, -5.4, -0.6, 40.45, 40.6, 0, 1.4);
+  // garden lamps
+  for (const [x, y] of [[-53, 30], [-53, 62], [-16, 30], [-16, 76], [10, 30], [10, 76], [-34, 76]]) {
+    cyl(M.planter, x, y, 0, 7.5, 0.12, 0.09, 10); const l = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), M.lamp); l.position.copy(B(X(x), y, Z + 7.9)); g.add(l);
+  }
+  // all the leaves: one instanced mesh per colour
+  const geo = new THREE.IcosahedronGeometry(1, 1);
+  for (const [mat, alt] of [[M.leaf, false], [M.leaf2, true]]) {
+    const list = leaves.filter((q) => !!q[4] === alt); if (!list.length) continue;
+    const im = new THREE.InstancedMesh(geo, mat, list.length); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    list.forEach(([x, y, z, r], i) => { sc.set(r, r * 0.8, r); q.setFromEuler(new THREE.Euler(0, (x * 7 + y * 3) % 6.28, 0)); m4.compose(B(x, y, z), q, sc); im.setMatrixAt(i, m4); });
+    im.castShadow = true; im.receiveShadow = true; g.add(im);
+  }
+  // a few yellow flowers in the front planters
+  const fl = leaves.filter((q) => q[1] < 14).slice(0, 40);
+  const fim = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 8, 6), M.bloom, fl.length); const m5 = new THREE.Matrix4();
+  fl.forEach(([x, y, z, r], i) => { m5.makeTranslation(...B(x + 0.3, y - 0.4, z + r * 0.6).toArray()); fim.setMatrixAt(i, m5); }); g.add(fim);
+  scene.add(g);
 }
 function updateLift(dt) {
   if (!lift.group) return;
@@ -1984,7 +2162,8 @@ function buildHotspots(place) {
     const L = B(st.look[0], st.look[1], st.look[2] ?? 5), Pp = B(st.p[0], st.p[1], st.look[2] ?? 5);
     const dir = Pp.clone().sub(L); const len = dir.length(); const pull = Math.min(len * 0.5, camp ? 10 : 2);
     if (len > 0.01) L.addScaledVector(dir.normalize(), pull);
-    if (!camp) L.y = Math.min(L.y, 7.5);
+    if (!camp && !PLACES[place].base) L.y = Math.min(L.y, 7.5);
+    L.y += PLACES[place].base || 0;
     const sp = new THREE.Sprite(HOTMAT); sp.position.copy(L); sp.scale.set(0.045, 0.045, 1); sp.renderOrder = 5;
     hotGroup.add(sp); hotspots.push({ sp, t: st.t, d: st.d, mp: [L.x, -L.z] });
   }
@@ -2053,6 +2232,7 @@ function frame() {
     if (!stairBusy && !entering && sh > 10.9 && -player.pos.z > 15.95 && PLACES[player.place].wing) {
       const W = PLACES[player.place].wing, F = PLACES[player.place].floor;
       if (F < TOPF) { stairBusy = true; stopAuto(); go(FLOORS[W][F + 1], arriveAt(FLOORS[W][F + 1], player.place)); }
+      else { stairBusy = true; stopAuto(); go('roof' + W); }
     }
     updateLift(dt);
     // portals
@@ -2078,9 +2258,9 @@ function frame() {
         d = Math.max(1.5, Math.min(dist, lim(player.pos.x, back.x, bx0 - 1 + m, bx1 + 1 - m), lim(-player.pos.z, -back.z, by0 - 0.5 + m, by1 + 1 - m)));
       }
       const hh = h - (dist - d) * 0.25; if (d < 3) avatar.visible = false;
-      camera.position.set(player.pos.x + back.x * d, hh - player.pitch * 6, player.pos.z + back.z * d);
+      camera.position.set(player.pos.x + back.x * d, hh - player.pitch * 6 + (PLACES[player.place].base || 0), player.pos.z + back.z * d);
       const ahead = (dist - d) * 0.6;
-      camera.lookAt(player.pos.x - back.x * ahead, 3.4 + player.pitch * 6, player.pos.z - back.z * ahead);
+      camera.lookAt(player.pos.x - back.x * ahead, 3.4 + player.pitch * 6 + (PLACES[player.place].base || 0), player.pos.z - back.z * ahead);
     } else {
       // Phase 10 (91): smooth camera. Look and position ease towards the target (no jitter from touch or
       // collisions); the optional head-bob is a soft step rhythm with a little sway.
