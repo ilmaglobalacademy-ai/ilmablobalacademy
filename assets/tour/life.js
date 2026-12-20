@@ -1,6 +1,6 @@
 // ILMA Global Academy 3D tour - Phase 9: people.
-// Procedural students and teachers (no external models): readers in the classroom and the library, a teacher
-// writing on the smart board, a librarian, and students walking / chatting on the campus.
+// Procedural people (no external models). None are placed in the tour now (the owner asked for no people);
+// person(), uniform() and the poses are kept here in case they are wanted again.
 // Units: 1 unit = 1 foot. A person faces +z in its own space; plan (x, y) -> three (x, -y).
 import * as THREE from 'three';
 
@@ -395,42 +395,8 @@ export function uniform(k, skin = SKINS[1], extra = {}) {
 export function createLife({ scene, CM, LOW, isTouch }) {
   const casts = {}; let cur = null;
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const pick = (a) => a[Math.floor(rnd() * a.length)];
-  // boys study in Wing B, girls in Wing A (the east wing). 'b' / 'g' = a junior or senior at random
-  const student = (g, extra = {}) => {
-    const k = g === 'b' ? (rnd() < 0.5 ? 'jb' : 'sb') : g === 'g' ? (rnd() < 0.5 ? 'jg' : 'sg') : g;
-    return uniform(k, pick(SKINS), extra);
-  };
-  const build = {
-    classroom(C) {
-      const seats = []; for (const y of [9, 15, 21]) for (const x of [-13.5, -6.5, 6.5, 13.5]) seats.push([x, y - 2.4]);
-      const use = LOW ? [0, 3, 5, 9] : [0, 1, 3, 4, 6, 7, 9, 10, 11];
-      for (const i of use) { const [x, y] = seats[i]; C.add(reader(student('sb'), C, x, y - 0.2, Math.PI, 1.8, [2.82, 1.75], rnd)); }      // Wing B classroom: senior boys
-      C.add(teacher(C, 1.2, 29.7, rnd));
-    },
-    library(C) {
-      const seats = [];
-      for (const tx of [-1.5, 8.5]) for (const ty of [9, 16.5, 24]) for (const dx of [-1.8, 1.8]) { seats.push([tx + dx, ty - 2.3 - 0.2, Math.PI]); seats.push([tx + dx, ty + 2.3 + 0.2, 0]); }
-      const use = LOW ? [0, 7, 14] : [0, 3, 7, 10, 14, 17, 21];
-      // boys read at the west tables, girls at the east tables (by the librarian)
-      for (const i of use) { const [x, y, yaw] = seats[i]; C.add(reader(student(x < 3.5 ? 'sb' : 'sg'), C, x, y, yaw, 1.6, [2.96, 1.3], rnd)); }
-      C.add(reader({ s: 1, skin: SKINS[1], girl: true, hijab: 0x2e5a47, top: 0x2e5a47, tunic: 'long', tunicColor: 0x2e5a47, pants: 0x2e5a47 }, C, 13.5, 6.6, 0, 1.6, [3.78, 1.05], rnd));
-    },
-    campus(C) {
-      const P = (p) => { const [x, y] = CM(p); return new THREE.Vector3(x, 0, -y); };
-      const ring = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; ring.push(P([100 + 11.5 * Math.cos(a), -30 + 11.5 * Math.sin(a)])); }
-      // boys on the Wing B (west) side of the plaza, girls on the Wing A (east) side
-      const promB = [P([26, -61]), P([90, -61]), P([90, -64.5]), P([26, -64.5])], promG = [P([110, -61]), P([174, -61]), P([174, -64.5]), P([110, -64.5])];
-      const sh = !isTouch, S = (g) => student(g, { shadow: sh });
-      C.add(walker(S('b'), ring, 0.0, 3.4, 0.8, rnd)); C.add(walker(S('b'), ring, 0.012, 3.4, -0.9, rnd));
-      C.add(walker(S('b'), promB, 0.1, 3.6, 0.9, rnd)); C.add(walker(S('b'), promB, 0.11, 3.6, -0.9, rnd));
-      C.add(walker(S('g'), promG, 0.3, 3.4, 0.9, rnd)); C.add(walker(S('g'), promG, 0.31, 3.4, -0.9, rnd));
-      if (!LOW) { C.add(walker(S('b'), promB, 0.65, 3.2, 0, rnd)); C.add(walker(S('g'), promG, 0.8, 3.3, 0, rnd)); }
-      const [ax, ay] = CM([66, -22]), [gx, gy] = CM([134, -22]);
-      C.add(chatter(S('b'), ax - 1.4, ay, Math.PI / 2, rnd)); C.add(chatter(S('b'), ax + 1.4, ay, -Math.PI / 2, rnd));
-      C.add(chatter(S('g'), gx - 1.4, gy, Math.PI / 2, rnd)); C.add(chatter(S('g'), gx + 1.4, gy, -Math.PI / 2, rnd));
-    },
-  };
+  // all people (students and staff) were removed from the tour at the owner's request
+  const build = {};
   function cast(place) {
     if (casts[place] !== undefined) return casts[place];
     if (!build[place]) { casts[place] = null; return null; }

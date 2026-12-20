@@ -13,7 +13,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { createLife } from './life.js?v=20261220p9c';
+import { createLife } from './life.js?v=20261220p9f';
 import { createSound } from './sound.js?v=20261220p9';
 
 const $ = (s) => document.querySelector(s);
@@ -481,7 +481,7 @@ const PLACES = {
       [-20, -17.8, 3, 5], [-20, -17.8, 26, 28], [-13, -11, 28.6, 30.6],   // plants
       ...[9, 15, 21].flatMap((y) => [-13.5, -6.5, 6.5, 13.5].map((x) => [x - 2.7, x + 2.7, y - 3.5, y + 1.3])),
     ],
-    circles: [[1.2, 29.7, 1.1]],                                    // the teacher at the smart board
+    circles: [],
     labels: [],
     portals: [{ at: [0, 1.6], r: 3.2, to: 'lobby', text: 'Back to the Wing B corridor', back: true }],
   },
