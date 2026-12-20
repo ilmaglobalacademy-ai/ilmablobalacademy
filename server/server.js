@@ -11,6 +11,7 @@ const path = require("path");
 const crypto = require("crypto");
 const analytics = require("./analytics");
 const geo = require("./geo");
+const chat = require("./tourchat");
 let regionNames = null; try { regionNames = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) {}
 const ccOf = (req, ip) => { const h = String(req.headers["cf-ipcountry"] || ""); return /^[A-Z]{2}$/.test(h) && h !== "XX" ? h : geo.country(ip); };
 const ccName = (cc) => { try { return (cc && regionNames && regionNames.of(cc)) || ""; } catch (e) { return ""; } };
@@ -44,6 +45,7 @@ if (!ADMIN_USER || !ADMIN_PASS_HASH) console.warn("[ilma] Admin login disabled: 
 /* ---------- storage ---------- */
 fs.mkdirSync(DATA_DIR, { recursive: true });
 analytics.init(DATA_DIR);
+chat.init(DATA_DIR);
 let rows = [];
 try { rows = JSON.parse(fs.readFileSync(DB, "utf8")); } catch (e) { rows = []; }
 let saving = Promise.resolve();
@@ -165,6 +167,22 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { watching: tourCount() });
     }
 
+    // live chat inside the 3D tour (polling: the open chat asks for new messages every few seconds)
+    if (req.method === "GET" && p === "/api/tour/chat") {
+      if (limited("chatr:" + ip, 2400, 3600e3)) return send(res, 429, { error: "Too many requests." });
+      return send(res, 200, { ...chat.list(url.searchParams.get("after"), authed(req)), watching: tourCount(), admin: authed(req) });
+    }
+    if (req.method === "POST" && p === "/api/tour/chat") {
+      if (limited("chatw:" + ip, 40, 10 * 60e3)) return send(res, 429, { error: "Too many messages. Please wait a few minutes." });
+      const b = await readBody(req);
+      const r = chat.post(b, ip, ccOf(req, ip), authed(req));
+      return send(res, r.code, r.body);
+    }
+    if (req.method === "POST" && p === "/api/tour/chat/report") {
+      if (limited("chatrep:" + ip, 30, 3600e3)) return send(res, 429, { error: "Too many reports." });
+      const b = await readBody(req); const r = chat.report(b.id, ip); return send(res, r.code, r.body);
+    }
+
     // donor submits a gift after paying by UPI
     if (req.method === "POST" && p === "/api/donations") {
       if (limited("don:" + ip, 8, 3600e3)) return send(res, 429, { error: "Too many submissions. Please try again later." });
@@ -203,6 +221,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true }, { "Set-Cookie": `ilma_admin=; Max-Age=0; ${cookieFlags(req)}` });
       }
       if (req.method === "GET" && p === "/api/admin/me") return send(res, 200, { user: ADMIN_USER });
+      if (req.method === "POST" && p === "/api/admin/tourchat/remove") { const b = await readBody(req); const r = chat.remove(b.id, !!b.ban); return send(res, r.code, r.body); }
       if (req.method === "GET" && p.startsWith("/api/admin/analytics")) {
         const q = Object.fromEntries(url.searchParams);
         if (p === "/api/admin/analytics") return send(res, 200, analytics.report(q));

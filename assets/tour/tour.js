@@ -13,8 +13,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { createLife } from './life.js?v=20261220p9f';
 import { createSound } from './sound.js?v=20261220p9';
+import { createChat } from './chat.js?v=20261220c1';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#view');
@@ -37,8 +39,8 @@ const QPICK = QLEVELS.includes(urlQ) ? urlQ : QLEVELS.includes(savedQ) ? savedQ 
 const Q = QPICK === 'auto' ? autoQuality() : QPICK;
 const HIGH = Q === 'high', LOW = Q === 'low';
 const QSET = {
-  low: { pr: isTouch ? 1.25 : 1, shadow: 1024, shadowType: THREE.PCFShadowMap, bloom: false, smaa: isTouch },   // phones: keep edges clean (cheap at this resolution)
-  medium: { pr: isTouch ? 1.6 : 1.25, shadow: isTouch ? 1024 : 2048, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
+  low: { pr: 1, shadow: 2048, shadowType: THREE.PCFShadowMap, bloom: false, smaa: isTouch },   // phones: keep edges clean (cheap at this resolution)
+  medium: { pr: isTouch ? 1.5 : 1.25, shadow: 2048, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
   high: { pr: 1.5, shadow: 4096, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
 }[Q];
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -70,6 +72,9 @@ if (HIGH || (Q === 'medium' && !isTouch)) {
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
   gtao.blendIntensity = 0.85; composer.addPass(gtao);
 }
+// Phase 10 (93): depth of field, switched on only in photo mode
+const bokeh = new BokehPass(scene, camera, { focus: 20, aperture: 0.0004, maxblur: 0.01 });
+bokeh.enabled = false; composer.addPass(bokeh);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.55, 0.88);
 bloom.enabled = QSET.bloom; composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -423,8 +428,9 @@ const SKY = skyTexture('#1d2d5c', '#c97c4a', '#f3c27e');
 const hemi = new THREE.HemisphereLight(0xffe2b8, 0x2a3a2a, 1.1);
 const sun = new THREE.DirectionalLight(0xffc48a, 1.6); sun.position.set(-300, 220, 260);
 sun.shadow.mapSize.set(QSET.shadow, QSET.shadow); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.8; sun.shadow.radius = 4;
-const SHW = HIGH ? 130 : 90;                       // half-size of the shadow box that follows the player
-Object.assign(sun.shadow.camera, { left: -SHW, right: SHW, top: SHW, bottom: -SHW, near: 10, far: 900 });
+// Phase 10: one shadow map for the whole campus, drawn once per visit (not every frame). This stops the
+// shadow shimmer on the building walls when walking, and saves a full scene render each frame.
+sun.shadow.autoUpdate = false;
 const SUNDIR = sun.position.clone().normalize();
 // Phase 2 (11-12): the sun light keeps its direction (front-left of the building, low golden sun); the sky photo
 // is turned so its sun sits in that same direction, and the light colour follows the low evening sun.
@@ -466,6 +472,7 @@ const PLACES = {
     labels: [['Main Building', 100, 28], ['Wing B', -20, -12], ['Wing A', 220, -12], ['Library', -90, -16], ['Science', -90, -102], ['Medical', -90, -187], ['Digital', 304, -16], ['Dining', 304, -229], ['Field', 100, -140]],
     portals: [{ at: [100, -10], r: 9, to: 'mosque', text: 'Enter the main building (mosque under the dome)', door: { c: [100, 0.2], w: 12, h: 9.35, n: [0, -1], z0: 0.16, kind: 'swing' } },
       { at: [-20, -13], r: 4.5, to: 'lobby', text: 'Enter Academic Wing – B', door: { c: [-20, -6.05], w: 6.4, h: 7.18, n: [0, -1], z0: 1.0, kind: 'swing' } },
+      { at: [220, -13], r: 4.5, to: 'lobbyA', text: 'Enter Academic Wing – A', door: { c: [220, -6.05], w: 6.4, h: 7.18, n: [0, -1], z0: 1.0, kind: 'swing' } },
       { at: [-90, -46], bc: [-90, -16], r: 4.5, to: 'library', text: 'Enter the Library', door: { c: [-90, -40.05], w: 7, h: 8.4, n: [0, -1], z0: 1.2, kind: 'swing' } },
       { at: [-90, -128], r: 4.5, to: 'science', text: 'Enter the Science Lab', door: { c: [-90, -125.05], w: 7, h: 8.4, n: [0, -1], z0: 1.2, kind: 'swing' } },
       { at: [304, -46], bc: [304, -16], r: 4.5, to: 'computer', text: 'Enter the Computer Lab (Digital Skills & AI)', door: { c: [304, -40.05], w: 7, h: 8.4, n: [0, -1], z0: 1.2, kind: 'swing' } },
@@ -501,7 +508,7 @@ const PLACES = {
     portals: [
       { at: [0, 2.5], r: 6, to: 'campus', text: 'Go back out to the campus', back: true, door: { c: [0, 0.0], w: 18, h: 25.8, n: [0, 1], kind: 'swing' } },
       { at: [-36, 2.5], r: 6, to: 'lobby', text: 'Go to Wing B classrooms (indoor passage)', door: { c: [-36, 0.0], w: 18, h: 25.8, n: [0, 1], kind: 'swing' } },
-      { at: [36, 2.5], r: 6, to: 'classroom', text: 'Go to a smart classroom', door: { c: [36, 0.0], w: 18, h: 25.8, n: [0, 1], kind: 'swing' } },
+      { at: [36, 2.5], r: 6, to: 'lobbyA', text: 'Go to Wing A classrooms (indoor passage)', door: { c: [36, 0.0], w: 18, h: 25.8, n: [0, 1], kind: 'swing' } },
     ],
   },
   teachers: {
@@ -618,19 +625,38 @@ const PLACES = {
     ],
   },
 };
+// Academic Wing A (east) is the mirror image of Wing B: same corridor, but the indoor passage to the Masjid
+// is on the LEFT. The model is the Wing B model flipped, with its own signs (A-101 ... A-105, Principal, Staff Room).
+{
+  const L = PLACES.lobby, mx = ([x, y, ...r]) => [-x, y, ...r];
+  const ren = { 'B-101': 'A-101', 'B-102': 'A-102', 'B-103': 'A-103', 'B-104': 'A-104', 'B-105': 'A-105', Founder: 'Principal', Teachers: 'Staff Room' };
+  const txt = (t) => t.replace(/B-10(\d)/g, 'A-10$1').replace('Wing B', 'Wing A').replace('Wing – B', 'Wing – A');
+  PLACES.lobbyA = {
+    ...L, mirror: true,
+    start: { p: [0, 3], yaw: 0 },
+    bounds: [-L.bounds[1], -L.bounds[0], L.bounds[2], L.bounds[3]],
+    boxes: L.boxes.map(([x0, x1, y0, y1]) => [-x1, -x0, y0, y1]),
+    circles: L.circles.map(mx),
+    labels: L.labels.map(([t, x, y]) => [ren[t] || t, -x, y]),
+    portals: L.portals.filter((pt) => pt.to !== 'owner' && pt.to !== 'teachers').map((pt) => ({
+      ...pt, at: mx(pt.at), text: txt(pt.text), door: pt.door && { ...pt.door, c: mx(pt.door.c), n: [-pt.door.n[0], pt.door.n[1]] } })),
+  };
+}
 // where you arrive when you come back to a place through a door
 const ARRIVE = {
-  campus: { lobby: { p: [-20, -17], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI },
+  campus: { lobby: { p: [-20, -17], yaw: Math.PI }, lobbyA: { p: [220, -17], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI },
     library: { p: [-90, -48], bc: [-90, -16], yaw: Math.PI }, science: { p: [-90, -129.5], yaw: Math.PI },
     computer: { p: [304, -48], bc: [304, -16], yaw: Math.PI }, dining: { p: [304, -260], bc: [304, -229.5], yaw: Math.PI } },
-  mosque: { lobby: { p: [-36, 7], yaw: 0 }, classroom: { p: [36, 7], yaw: 0 } },
+  mosque: { lobby: { p: [-36, 7], yaw: 0 }, lobbyA: { p: [36, 7], yaw: 0 }, classroom: { p: [36, 7], yaw: 0 } },
+  lobbyA: { classroom: { p: [-6.2, 31.25], yaw: -Math.PI / 2 }, mosque: { p: [-94, 54.5], yaw: -Math.PI / 2 } },
   lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 31.25], yaw: Math.PI / 2 }, mosque: { p: [94, 54.5], yaw: Math.PI / 2 } },
   teachers: { owner: { p: [0, 3.5], yaw: 0 } },
   owner: { teachers: { p: [0, 3.5], yaw: 0 } },
 };
-const NAMES = { lobby: 'Academic Wing – B', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office",
+const NAMES = { lobby: 'Academic Wing – B', lobbyA: 'Academic Wing – A', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office",
   library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
 const INTRO = {
+  lobbyA: ['Academic Wing – A', 'The entrance corridor of Academic Wing A, the mirror of Wing B. On the left are two large classrooms, A-101 and A-102, and between them an indoor passage to the Masjid, with doors into A-101 and A-102 and three more classrooms, A-103, A-104 and A-105. On the right are the Principal\'s Office, the Guest Room and the Staff Room.'],
   lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B, with the reception desk on the right. On the left are the Founder & Chairman\'s Office, the Guest Room and the Teachers\' Office; on the right are two large classrooms, B-101 and B-102, and between them an indoor passage to the Masjid, with doors into B-101 and B-102 and three more classrooms, B-103, B-104 and B-105, one after another.'],
   mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar, Qur\'an stands by the qibla wall and a wudu area by the entrance. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
   classroom: ['Smart Classroom', 'Walk between the desks. The door behind you leads back to the Wing B corridor.'],
@@ -677,6 +703,17 @@ const TOUR = {
     { p: [-49.5, 112.5], look: [-75.6, 144, 31.5], t: 'ILMA Global Academy Mosque', d: 'Qur\'an shelves line the Qibla wall, with prayer rows across the whole hall.' },
     { p: [-36, 40.5] },
     { p: [-36, 10.2], look: [-36, 0, 13.5], t: 'Next: Academic Wing – B', d: 'Through this door is the Wing B corridor with the offices and classrooms.', go: 'lobby' },
+  ],
+  lobbyA: [
+    { p: [0, 4], look: [0, 60, 6], t: 'Academic Wing – A', d: 'The entrance lobby of Wing A, built like Wing B but mirrored: the classrooms and the way to the Masjid are on the left, the offices on the right.' },
+    { p: [0, 12] },
+    { p: [-2, 31.25], look: [-12, 31.25, 5], t: 'Classroom A-101', d: 'On the left, the large smart classrooms A-101 and A-102 behind glass fronts with arched green signs.' },
+    { p: [-2, 54.5], look: [-40, 54.5, 5], t: 'Way to the Masjid', d: 'Between the classrooms, a lit arcade on the left leads indoors straight to the Masjid, so students walk from class to prayer without going outside.' },
+    { p: [-36, 56.5], look: [-64, 42, 4], t: 'Classrooms on the passage', d: 'Along the passage are doors into A-101 and A-102, then three more classrooms one after another: A-103, A-104 and A-105, and the Masjid door at the end.' },
+    { p: [2, 51], look: [14, 51, 4.5], t: 'Guest Room', d: 'On the right, a guest room for parents and visitors: sofas, a picture window onto the campus and the ILMA arch.' },
+    { p: [2, 35], look: [12, 35, 4.5], t: 'Principal\'s Office', d: 'The first room on the right is the Principal\'s Office, with the Staff Room further along.' },
+    { p: [-60, 54.5] },
+    { p: [-94, 54.5], look: [-104, 54.5, 5], t: 'Next: the Masjid', d: 'At the end of the passage is the Masjid door.', go: 'mosque' },
   ],
   lobby: [
     { p: [0, 4], look: [0, 60, 6], t: 'Academic Wing – B', d: 'The entrance lobby: a lit staircase with green glass to the 1st floor (classrooms, library, labs, admin wing) on the left, the lift on the right, and a lounge for parents and visitors.' },
@@ -743,7 +780,7 @@ const TOUR = {
 // ------------------------------------------------------------------ bigger campus: the main building is wider (a wide extra wing,
 // 84 ft, each side) and deeper (56 -> 84 ft), the football ground is 1.44 x 1.35 bigger. Same map as build.py (CMX / CMY);
 // the numbers above stay in the old layout and are mapped here once.
-const DXW = 84, DK = 1.5, FSX = 1 + DXW / 84, FSY = 1.7;
+const DXW = 84, DK = 1.5, FSX = 1 + DXW / 84, FSY = 1.7, ROAD_Y0 = -470;
 const CMY = (y) => (y < -205 ? y - 130 * (FSY - 1) : y < -75 ? -75 + (y + 75) * FSY : y <= 0 ? y : y < 56 ? y * DK : y + 56 * (DK - 1));
 const CMX = (x, y) => {
   if (y < -230) { if (x >= 72 && x <= 128) return x; if (x >= 16 && x < 72) return 16 - DXW + (x - 16) * (56 + DXW) / 56; if (x > 128 && x <= 184) return 184 + DXW - (184 - x) * (56 + DXW) / 56; }
@@ -760,6 +797,8 @@ const CMB = (b) => {
 {
   const C = PLACES.campus;
   C.start.p = CM(C.start.p); C.bounds = CMB(C.bounds); C.boxes = C.boxes.map(CMB); C.circles = C.circles.map(CM);
+  // walk out of the main gate onto the road: the boundary wall blocks everywhere except the gate opening
+  C.bounds[2] = ROAD_Y0; C.boxes.push([C.bounds[0] - 5, 72.6, -377.4, -372.6], [127.4, C.bounds[1] + 5, -377.4, -372.6]);
   C.labels = C.labels.map(([n, x, y]) => [n, ...CM([x, y])]);
   const SH = (p, bc) => { if (!bc) return CM(p); const [nx, ny] = CM(bc); return [p[0] + nx - bc[0], p[1] + ny - bc[1], ...p.slice(2)]; };
   for (const pt of C.portals) { pt.at = SH(pt.at, pt.bc); if (pt.door) pt.door.c = SH(pt.door.c, pt.bc); }
@@ -771,19 +810,65 @@ const CMB = (b) => {
 const life = createLife({ scene, CM, LOW, isTouch });
 const sfx = createSound();
 life.onEvent = (n) => sfx.event(n);
+const chat = createChat({ getPlace: () => player.place, onSound: () => sfx.event('click'), isTouch });
 document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? sfx.suspend() : sfx.resume()));
 addEventListener('pointerdown', () => sfx.resume(), { passive: true });
-function setupPanel() {          // sound + outfit panel (called once the avatar exists)
+function setupPanel() {          // settings panel: sound, head-bob, day / evening
   const btn = $('#bSnd'), pop = $('#sndPop'), vol = $('#vol'), out = $('#volOut'), mute = $('#bMute');
   const show = () => {
     const v = Math.round(sfx.volume * 100), off = sfx.muted || v === 0;
-    vol.value = v; out.textContent = off ? 'Off' : v + '%'; btn.textContent = off ? '🔇' : '🔊'; mute.textContent = sfx.muted ? 'Unmute' : 'Mute';
+    vol.value = v; out.textContent = off ? 'Off' : v + '%'; mute.textContent = sfx.muted ? 'Unmute' : 'Mute';
+    pop.querySelectorAll('[data-bob]').forEach((b) => b.classList.toggle('on', (b.dataset.bob === '1') === OPT.bob));
+    pop.querySelectorAll('[data-eve]').forEach((b) => b.classList.toggle('on', (b.dataset.eve === '1') === OPT.eve));
   };
+  panelShow = show;
+  pop.querySelectorAll('[data-bob]').forEach((b) => { b.onclick = () => setOpt('bob', b.dataset.bob === '1'); });
+  pop.querySelectorAll('[data-eve]').forEach((b) => { b.onclick = () => setOpt('eve', b.dataset.eve === '1'); });
   btn.onclick = (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; sfx.start(); };
   vol.oninput = () => { sfx.setVolume(vol.value / 100); show(); };
   mute.onclick = () => { sfx.setMuted(!sfx.muted); show(); };
   addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) pop.hidden = true; });
   show();
+}
+
+// Phase 10 (91, 98): options remembered on this device
+let panelShow = () => {};
+const OPT = { bob: true, eve: false };
+try { OPT.bob = localStorage.getItem('ilmaTourBob') !== '0'; OPT.eve = localStorage.getItem('ilmaTourEve') === '1'; } catch (e) {}
+function setOpt(k, v) {
+  OPT[k] = v; try { localStorage.setItem(k === 'bob' ? 'ilmaTourBob' : 'ilmaTourEve', v ? '1' : '0'); } catch (e) {}
+  if (k === 'eve' && player.place) { applyLight(); say(v ? 'Evening' : 'Golden hour', v ? 'The sun has set: the campus lights glow in the blue evening.' : 'Warm late-afternoon sunlight.', 3500); }
+  panelShow();
+}
+// lights for the current place: LB holds the base values set in go(); evening dims the sun and sky,
+// cools the colours and lets the lamps glow
+const LB = { exp: 1, hemi: 1, sun: 1, bs: 0.2, bt: 1, fog: null };
+const HEMI_DAY = [new THREE.Color(0xffe2b8), new THREE.Color(0x2a3a2a)], HEMI_EVE = [new THREE.Color(0x8296d2), new THREE.Color(0x161d2c)];
+const SUN_DAY = new THREE.Color(0xffc48a), SUN_EVE = new THREE.Color(0xff8a5c);
+function applyLight() {
+  const eve = OPT.eve, camp = player.place === 'campus';
+  renderer.toneMappingExposure = LB.exp * (eve ? (camp ? 0.82 : 0.84) : 1);
+  hemi.intensity = LB.hemi * (eve ? (camp ? 0.5 : 0.6) : 1); sun.intensity = LB.sun * (eve ? (camp ? 0.22 : 0.35) : 1);
+  hemi.color.copy(eve ? HEMI_EVE[0] : HEMI_DAY[0]); hemi.groundColor.copy(eve ? HEMI_EVE[1] : HEMI_DAY[1]); sun.color.copy(eve ? SUN_EVE : SUN_DAY);
+  scene.backgroundIntensity = camp ? (eve ? 0.26 : 1) : 1; scene.environmentIntensity = eve ? (camp ? 0.42 : 0.7) : 1;
+  if (!camp) scene.background = new THREE.Color(eve ? 0x1c2440 : 0xe9e4da);
+  if (scene.fog && LB.fog != null) scene.fog.color.set(eve ? 0x2a3050 : LB.fog);
+  bloom.strength = eve ? Math.max(0.5, LB.bs * 2.2) : LB.bs; bloom.threshold = eve ? Math.min(0.8, LB.bt * 0.75) : LB.bt;
+  const root = models[player.place];                 // window views outside: dusk blue in the evening
+  if (root && !camp) root.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+    if (!/^(Outside|Class_View|Owner_View|Teachers_View)/.test(m.name || '')) continue;
+    if (!m.userData.day) m.userData.day = { c: m.color.clone(), e: m.emissiveIntensity };
+    m.color.copy(m.userData.day.c); if (eve) m.color.multiply(new THREE.Color(0.32, 0.36, 0.55)); m.emissiveIntensity = m.userData.day.e * (eve ? 0.3 : 1);
+  } });
+  const U = grade.uniforms; U.uWarm.value = eve ? -0.015 : 0.06; U.uSat.value = eve ? 1.04 : 1.12; U.uCon.value = eve ? 1.08 : 1.06; U.uVig.value = eve ? 0.42 : 0.28;
+}
+function fitShadow() {                                 // one shadow box over the whole campus
+  const [x0, x1, y0, y1] = PLACES.campus.bounds; const C = B((x0 + x1) / 2, (y0 + y1) / 2);
+  const hw = Math.max(x1 - x0, y1 - y0) / 2 + 30;
+  Object.assign(sun.shadow.camera, { left: -hw, right: hw, top: hw, bottom: -hw, near: 50, far: 1500 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.target.position.copy(C); sun.position.copy(C).addScaledVector(SUNDIR, 700); sun.target.updateMatrixWorld();
+  sun.shadow.needsUpdate = true;
 }
 
 // ------------------------------------------------------------------ loading
@@ -807,10 +892,36 @@ function load(place, onProgress) {
         o.frustumCulled = true;
         if (place === 'campus') { o.castShadow = !(isTouch && NOSHADOW.test(ms[0].name || '')); o.receiveShadow = true; } else o.receiveShadow = true;
       });
+      if (PLACES[place].mirror) mirrorWing(root);
       models[place] = root; res(root);
     }, (e) => onProgress && e.total && onProgress(e.loaded / e.total), rej);
   });
   return loading[place];
+}
+
+// Wing A: flip the Wing B model left-right, keep every picture and sign readable, and put up the Wing A signs
+const WA_SIGNS = { 'Arch_B-101w': 'archsign_A-101w', 'Arch_B-102w': 'archsign_A-102w', 'Arch_B-103': 'archsign_A-103', 'Arch_B-104': 'archsign_A-104',
+  'Arch_B-105': 'archsign_A-105', 'Plaque_B-101': 'plaque_A-101', 'Plaque_B-102': 'plaque_A-102', Wing_Sign: 'wingsign_A',
+  Arch_owner: 'archsign_principal', Sign_owner: 'roomsign_principal', Arch_teachers: 'archsign_staff', Sign_teachers: 'roomsign_staff' };
+function mirrorWing(root) {
+  root.scale.x = -1; root.updateMatrixWorld(true);
+  const flipped = new Set();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      const nk = WA_SIGNS[m.name];
+      if (nk && !m.userData.wa) {
+        m.userData.wa = true; const old = m.map;
+        const t = texL.load('assets/tour/tex/wa/' + nk + '.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+        if (old) { t.wrapS = old.wrapS; t.wrapT = old.wrapT; }
+        m.map = t; if (m.emissiveMap === old) m.emissiveMap = t; m.needsUpdate = true;
+      }
+      for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap']) {
+        const t = m[k]; if (!t || flipped.has(t)) continue; flipped.add(t);
+        t.repeat.x = -t.repeat.x; t.offset.x = 1 - t.offset.x; t.updateMatrix();
+      }
+    }
+  });
 }
 
 // ------------------------------------------------------------------ player, avatar
@@ -1024,7 +1135,7 @@ function animateAvatar(dt, t, waving) {
 }
 // ------------------------------------------------------------------ P9-88: what the player is walking on
 let lawnAt = null;
-const FLOOR = { lobby: 'tile', classroom: 'tile', science: 'tile', computer: 'tile', dining: 'tile', library: 'carpet', teachers: 'wood', owner: 'wood' };
+const FLOOR = { lobby: 'tile', lobbyA: 'tile', classroom: 'tile', science: 'tile', computer: 'tile', dining: 'tile', library: 'carpet', teachers: 'wood', owner: 'wood' };
 function floorAt() {
   const pl = player.place;
   if (pl === 'campus') return lawnAt && lawnAt(player.pos.x, player.pos.z) ? 'grass' : 'stone';
@@ -1183,26 +1294,31 @@ function updateTufts(dt) {
 
 // ------------------------------------------------------------------ switching places
 const fade = $('#fade');
+let wingFrom = 'lobby';
+const portalText = (pt) => (pt.to === 'lobby' && wingFrom === 'lobbyA' ? pt.text.replace('Wing B', 'Wing A') : pt.text);
 async function go(place, opts = {}) {
   fade.style.opacity = 1; await wait(player.place ? 650 : 0);
   if (player.place && models[player.place]) scene.remove(models[player.place]);
   const root = await load(place, opts.progress);
   if (place !== 'campus') { roomEnv(place, root); dressRoom(place, root); } else { setupTufts(root); buildNature(); }
   scene.add(root); scene.add(avatar);
-  const P = PLACES[place]; player.place = place;
+  const P = PLACES[place]; player.place = place; if (place.startsWith('lobby')) wingFrom = place;
   const s = opts.at || P.start; player.pos.copy(B(s.p[0], s.p[1])); player.yaw = s.yaw ?? 0; player.pitch = -0.05;
   anim.lastPos.copy(player.pos); anim.face = player.yaw + Math.PI; anim.speed = 0;
   scene.background = place === 'campus' ? SKYPHOTO : new THREE.Color(0xe9e4da);
   scene.backgroundIntensity = place === 'campus' ? 1.0 : 1; scene.backgroundRotation.set(0, SKYROT, 0); scene.environmentRotation.set(0, SKYROT, 0);
   scene.environment = place === 'campus' ? (skyEnv || envTex) : (ROOMENV[place] || envTex);
   sun.castShadow = place === 'campus'; natureGroup.visible = place === 'campus';
-  camera.near = place === 'campus' ? 1.0 : 0.3; camera.far = place === 'campus' ? 3000 : 600; camera.updateProjectionMatrix();
+  camera.near = place === 'campus' ? 1.5 : 0.3; camera.far = place === 'campus' ? 3000 : 600; camera.updateProjectionMatrix();
   bloom.strength = place === 'campus' ? 0.28 : 0.14; bloom.threshold = place === 'campus' ? 0.92 : 1.15; bloom.radius = 0.5;
   scene.fog = P.fog ? new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]) : null;
-  renderer.toneMappingExposure = P.exposure;
-  hemi.intensity = place === 'campus' ? 1.0 : 0.45; sun.intensity = place === 'campus' ? 1.15 : 0.25;
+  LB.exp = P.exposure; LB.hemi = place === 'campus' ? 1.0 : 0.45; LB.sun = place === 'campus' ? 1.15 : 0.25;
+  LB.bs = bloom.strength; LB.bt = bloom.threshold; LB.fog = P.fog ? P.fog[0] : null;
+  applyLight();
+  if (place === 'campus') fitShadow();
   $('#bPlace').value = place;
-  buildDoors(place); drawMapBase(); fade.style.opacity = 0; trimMemory(place);
+  buildDoors(place); buildHotspots(place); drawMapBase(); camSnap = true; closeInfo(); fade.style.opacity = 0; trimMemory(place);
+  if (place === 'campus') { sun.shadow.needsUpdate = true; setTimeout(() => { sun.shadow.needsUpdate = true; }, 1500); }
   life.enter(place); sfx.setPlace(place);
   if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
   if (place === 'campus') load('mosque').catch(() => {});
@@ -1220,17 +1336,24 @@ function say(t, d, ms = 6500) {
 // ------------------------------------------------------------------ input
 const keys = {}; let auto = null;
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') return;
+  if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
   keys[e.code] = true;
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { stopAuto(); e.preventDefault(); }
   if (e.code === 'KeyT') startAuto();
   if (e.code === 'KeyF') { showFps = !showFps; fpsEl.hidden = !showFps; }
   if (e.code === 'KeyE' && nearPortal) usePortal(nearPortal);
+  if (e.code === 'KeyC' || e.code === 'Enter') { e.preventDefault(); chat.toggle(); }
+  if (e.code === 'KeyP') setPhoto(!photo.on);
+  if (e.code === 'KeyN') setOpt('eve', !OPT.eve);
+  if (e.code === 'KeyB') setOpt('bob', !OPT.bob);
+  if (e.code === 'KeyI') { if (!infoEl.hidden) closeInfo(); else openInfo(nearestHot()); }
+  if (e.code === 'Escape') { closeInfo(); if (photo.on) setPhoto(false); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') return;
+  if (document.pointerLockElement === canvas && pickHot(innerWidth / 2, innerHeight / 2)) return;
   drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
@@ -1240,40 +1363,104 @@ canvas.addEventListener('pointermove', (e) => {
   look(dx, dy);
 });
 canvas.addEventListener('pointerup', (e) => {
-  if (drag && drag.moved < 4 && e.pointerType === 'mouse' && canvas.requestPointerLock) canvas.requestPointerLock();
+  if (drag && drag.moved < 4 && e.pointerType === 'mouse' && pickHot(e.clientX, e.clientY)) { drag = null; return; }
+  if (drag && drag.moved < 4 && e.pointerType === 'mouse' && !photo.on && canvas.requestPointerLock) canvas.requestPointerLock();
   drag = null;
 });
 function look(dx, dy) {
   if (auto) stopAuto();
   player.yaw -= dx * 0.0032; player.pitch = Math.max(-1.2, Math.min(1.0, player.pitch - dy * 0.0028));
 }
-// touch: left joystick + right-side look
-const joy = $('#joy'), knob = joy.querySelector('i'); const stick = { id: null, x: 0, y: 0 }; let lookTouch = null;
+// touch (Phase 10, 96): a floating joystick appears where the left thumb lands; the right side of the screen
+// looks around; a quick tap on a gold marker opens its info card.
+const joy = $('#joy'), knob = joy.querySelector('i'); const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 }; let lookTouch = null;
 addEventListener('touchstart', (e) => {
   for (const t of e.changedTouches) {
-    const jr = joy.getBoundingClientRect();
-    if (stick.id === null && Math.hypot(t.clientX - (jr.left + jr.width / 2), t.clientY - (jr.top + jr.height / 2)) < jr.width * 0.8) { stick.id = t.identifier; stopAuto(); }
-    else if (lookTouch === null && e.target === canvas) lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY };
+    if (e.target !== canvas && e.target !== joy && !joy.contains(e.target)) continue;
+    if (stick.id === null && t.clientX < innerWidth * 0.42) {
+      stick.id = t.identifier; stick.cx = t.clientX; stick.cy = t.clientY; stopAuto();
+      joy.style.left = (t.clientX - joy.offsetWidth / 2) + 'px'; joy.style.top = (t.clientY - joy.offsetHeight / 2) + 'px'; joy.style.bottom = 'auto';
+      joy.classList.add('act');
+    } else if (lookTouch === null && e.target === canvas) lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY, t0: performance.now() };
   }
 }, { passive: true });
 addEventListener('touchmove', (e) => {
   for (const t of e.changedTouches) {
     if (t.identifier === stick.id) {
-      const jr = joy.getBoundingClientRect(); const R = jr.width / 2;
-      let dx = t.clientX - (jr.left + R), dy = t.clientY - (jr.top + R); const d = Math.hypot(dx, dy);
+      const R = joy.offsetWidth / 2;
+      let dx = t.clientX - stick.cx, dy = t.clientY - stick.cy; const d = Math.hypot(dx, dy);
       if (d > R) { dx *= R / d; dy *= R / d; }
-      stick.x = dx / R; stick.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`;
+      const m = Math.min(1, d / R), dz = 0.12, k = m < dz ? 0 : (m - dz) / (1 - dz) / (m || 1);
+      stick.x = dx / R * k; stick.y = dy / R * k; knob.style.transform = `translate(${dx}px,${dy}px)`;
+      joy.classList.toggle('run', m > 0.92);
     } else if (lookTouch && t.identifier === lookTouch.id) {
-      look((t.clientX - lookTouch.x) * 1.6, (t.clientY - lookTouch.y) * 1.6); lookTouch.x = t.clientX; lookTouch.y = t.clientY;
+      const sens = 1.5 * Math.max(0.8, Math.min(1.3, 900 / innerWidth));
+      look((t.clientX - lookTouch.x) * sens, (t.clientY - lookTouch.y) * sens); lookTouch.x = t.clientX; lookTouch.y = t.clientY;
     }
   }
 }, { passive: true });
 addEventListener('touchend', (e) => {
   for (const t of e.changedTouches) {
-    if (t.identifier === stick.id) { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; }
-    if (lookTouch && t.identifier === lookTouch.id) lookTouch = null;
+    if (t.identifier === stick.id) { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; joy.classList.remove('act', 'run'); joy.style.left = joy.style.top = joy.style.bottom = ''; }
+    if (lookTouch && t.identifier === lookTouch.id) {
+      if (Math.hypot(t.clientX - lookTouch.sx, t.clientY - lookTouch.sy) < 10 && performance.now() - lookTouch.t0 < 350) pickHot(t.clientX, t.clientY);
+      lookTouch = null;
+    }
   }
 });
+addEventListener('touchcancel', () => { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; joy.classList.remove('act', 'run'); joy.style.left = joy.style.top = joy.style.bottom = ''; lookTouch = null; });
+
+// ------------------------------------------------------------------ Phase 10 (93, 97): photo mode
+const photo = { on: false, focus: 20, tick: 0 };
+const pbar = $('#photoBar');
+function setPhoto(on) {
+  photo.on = on; document.body.classList.toggle('photo', on); pbar.hidden = !on; bokeh.enabled = on && $('#pDof').checked;
+  if (on) { stopAuto(); closeInfo(); if (document.pointerLockElement) document.exitPointerLock(); photo.tick = 0; }
+}
+function photoFocus(dt) {
+  if (bokeh.enabled && (photo.tick++ % 10) === 0) {
+    ndc.set(0, 0); ray.setFromCamera(ndc, camera); ray.far = player.place === 'campus' ? 900 : 200;
+    const root = models[player.place]; const hit = root && ray.intersectObject(root, true)[0];
+    photo.target = hit ? Math.max(2, hit.distance) : (player.place === 'campus' ? 200 : 30);
+  }
+  if (photo.target) photo.focus += (photo.target - photo.focus) * Math.min(1, dt * 6);
+  const k = $('#pBlur').value / 100;
+  bokeh.uniforms.focus.value = photo.focus; bokeh.uniforms.aperture.value = 0.014 * k / Math.max(photo.focus, 3);
+  bokeh.uniforms.maxblur.value = 0.004 + 0.012 * k;
+}
+let shotURL = null;
+function takePhoto() {
+  composer.render(0);                                  // fresh frame, read back in the same task
+  const W = canvas.width, H = canvas.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.drawImage(canvas, 0, 0);
+  const bh = Math.round(H * 0.075), fs = Math.round(bh * 0.36);
+  const gr = g.createLinearGradient(0, H - bh * 1.6, 0, H); gr.addColorStop(0, 'rgba(4,12,34,0)'); gr.addColorStop(1, 'rgba(4,12,34,.85)');
+  g.fillStyle = gr; g.fillRect(0, H - bh * 1.6, W, bh * 1.6);
+  g.textBaseline = 'middle'; g.font = `700 ${fs}px Georgia,serif`; g.fillStyle = '#f8dd98'; g.textAlign = 'left';
+  g.fillText('ILMA Global Academy', bh * 0.5, H - bh * 0.55);
+  g.font = `600 ${Math.round(fs * 0.72)}px Inter,sans-serif`; g.fillStyle = '#e9eefb'; g.textAlign = 'right';
+  g.fillText('Concept visualisation of the planned campus · academy.ilmah.in', W - bh * 0.5, H - bh * 0.55);
+  const fl = $('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); sfx.event('click');
+  c.toBlob((blob) => {
+    if (!blob) return; if (shotURL) URL.revokeObjectURL(shotURL); shotURL = URL.createObjectURL(blob); photo.blob = blob;
+    const sv = $('#shotView'); sv.querySelector('img').src = shotURL; $('#svSave').href = shotURL; sv.hidden = false;
+    const f = new File([blob], 'ilma-campus.jpg', { type: 'image/jpeg' });
+    $('#svShare').hidden = !(navigator.canShare && navigator.canShare({ files: [f] })) && !navigator.share;
+  }, 'image/jpeg', 0.92);
+}
+$('#bPhoto').onclick = (e) => { e.currentTarget.blur(); setPhoto(!photo.on); };
+$('#pClose').onclick = () => setPhoto(false);
+$('#pShot').onclick = takePhoto;
+$('#pDof').onchange = () => { bokeh.enabled = photo.on && $('#pDof').checked; };
+$('#svClose').onclick = () => { $('#shotView').hidden = true; };
+$('#svShare').onclick = async () => {
+  const text = 'My view of the planned ILMA Global Academy campus (a concept visualisation). Help build it: https://academy.ilmah.in/donate.html';
+  try {
+    const f = new File([photo.blob], 'ilma-campus.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'ILMA Global Academy', text });
+    else await navigator.share({ title: 'ILMA Global Academy', text, url: 'https://academy.ilmah.in/tour.html' });
+  } catch (err) {}
+};
 
 $('#bAuto').onclick = () => (auto ? stopAuto() : startAuto());
 $('#bPlace').onchange = (e) => { stopAuto(); const to = e.target.value; if (to !== player.place) go(to, to === 'campus' && player.place !== 'campus' ? arriveAt('campus') : {}); e.target.blur(); };
@@ -1373,22 +1560,48 @@ async function usePortal(pt) {
     step();
   });
   reach = 0;
-  await go(pt.to, arriveAt(pt.to, player.place));
+  const to = pt.to === 'lobby' && wingFrom === 'lobbyA' ? 'lobbyA' : pt.to;
+  await go(to, arriveAt(to, player.place));
   entering = null;
 }
 
 // ------------------------------------------------------------------ guided tour
 function startAuto() {
   const steps = TOUR[player.place]; if (!steps) return;
+  if (photo.on) setPhoto(false); closeInfo();
   auto = { steps, i: 0, pause: 0 }; $('#bAuto').textContent = '■ Stop tour';
   // start from the nearest step
   let best = 0, bd = 1e9;
   steps.forEach((s, i) => { const d = Math.hypot(s.p[0] - player.pos.x, s.p[1] + player.pos.z); if (d < bd) { bd = d; best = i; } });
   auto.i = best;
+  // Phase 10 (92): the campus tour opens with a drone shot that sweeps over the campus and lands at the gate
+  if (player.place === 'campus' && best <= 1) {
+    const s0 = steps[0]; player.pos.copy(B(s0.p[0], s0.p[1])); auto.i = 0;
+    if (s0.look) player.yaw = Math.atan2(-(s0.look[0] - s0.p[0]), s0.look[1] - s0.p[1]);
+    player.pitch = -0.05; auto.drone = { t: 0, T: isTouch ? 9 : 11, fog: scene.fog && [scene.fog.near, scene.fog.far, scene.fog.color.getHex()] };
+    if (scene.fog) { scene.fog.near = 260; scene.fog.far = 980; scene.fog.color.set(OPT.eve ? 0x2a3050 : 0xd6cbbb); }   // soften the far edge of the world from up high
+    say('ILMA Global Academy', 'A bird\'s-eye view of the planned campus: the main building with its green dome, the sports ground, the labs, the library and the gardens.', 9500);
+  }
 }
-function stopAuto() { if (!auto) return; auto = null; $('#bAuto').textContent = '▶ Guided Tour'; }
+function endDrone() { const D = auto && auto.drone; if (!D) return; if (D.fog && scene.fog) { scene.fog.near = D.fog[0]; scene.fog.far = D.fog[1]; scene.fog.color.setHex(D.fog[2]); } auto.drone = null; camSnap = true; }
+function stopAuto() { if (!auto) return; endDrone(); auto = null; $('#bAuto').textContent = '▶ Guided Tour'; }
+const ease = (u) => u * u * (3 - 2 * u);
+function droneCam(dt, eye) {
+  const D = auto.drone; D.t += dt; const u = Math.min(1, D.t / D.T), e = ease(u);
+  const [x0, x1, y0, y1] = PLACES.campus.bounds; const C = B((x0 + x1) / 2, (y0 + y1) / 2 + 20);
+  const E = new THREE.Vector3(player.pos.x, eye, player.pos.z);
+  const rE = Math.hypot(E.x - C.x, E.z - C.z), th1 = Math.atan2(E.z - C.z, E.x - C.x), th0 = th1 + 1.9;
+  const th = th0 + (th1 - th0) * e, R = 420 + (rE - 420) * e, H = 300 + (eye - 300) * Math.pow(e, 1.5);
+  camera.position.set(C.x + Math.cos(th) * R, H, C.z + Math.sin(th) * R);
+  const f = new THREE.Vector3(-Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), -Math.cos(player.yaw) * Math.cos(player.pitch));
+  const tgt = new THREE.Vector3(C.x, 30, C.z).lerp(E.clone().addScaledVector(f, 80), e * e);
+  camera.lookAt(tgt);
+  if (scene.fog && D.fog) { scene.fog.near = 260 + (D.fog[0] - 260) * e; scene.fog.far = 980 + (D.fog[1] - 980) * e; }
+  if (u >= 1) endDrone();
+}
 const angLerp = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * Math.min(1, t); };
 function runAuto(dt) {
+  if (auto.drone) { player.moving = 0; return; }
   const s = auto.steps[auto.i]; const tx = s.p[0], ty = s.p[1];
   const cx = player.pos.x, cy = -player.pos.z; const dx = tx - cx, dy = ty - cy; const d = Math.hypot(dx, dy);
   if (auto.pause > 0) {
@@ -1406,7 +1619,7 @@ function runAuto(dt) {
     }
     player.moving = 0; return;
   }
-  const speed = player.place === 'campus' ? 16 : player.place === 'mosque' ? 20 : player.place === 'lobby' ? 7 : 5;
+  const speed = player.place === 'campus' ? 16 : player.place === 'mosque' ? 20 : player.place.startsWith('lobby') ? 7 : 5;
   if (d < 0.6) {
     if (s.t) { say(s.t, s.d); auto.pause = player.place === 'campus' ? 4.2 : 4.5; }
     else { auto.i++; if (auto.i >= auto.steps.length) stopAuto(); }
@@ -1425,31 +1638,115 @@ function m2c(x, y) {
   const s = W / Math.max(x1 - x0, y1 - y0); const ox = pad + (W - (x1 - x0) * s) / 2, oy = pad + (W - (y1 - y0) * s) / 2;
   return [ox + (x - x0) * s, oy + (y1 - y) * s, s];
 }
+// Phase 10 (95): green and gold minimap in the site's colours, with a view cone and the info points
 function drawMapBase() {
-  const P = PLACES[player.place]; const c = document.createElement('canvas'); c.width = mapC.width; c.height = mapC.height; const g = c.getContext('2d');
-  g.fillStyle = '#0a1a3c'; g.fillRect(0, 0, c.width, c.height);
+  const P = PLACES[player.place], camp = player.place === 'campus';
+  const c = document.createElement('canvas'); c.width = mapC.width; c.height = mapC.height; const g = c.getContext('2d');
+  const bg = g.createRadialGradient(c.width / 2, c.height / 2, 20, c.width / 2, c.height / 2, c.width * 0.75);
+  bg.addColorStop(0, '#0d3322'); bg.addColorStop(1, '#04140c'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = 'rgba(229,182,90,.07)'; g.lineWidth = 1;
+  for (let i = 0; i <= c.width; i += 24) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, c.height); g.moveTo(0, i); g.lineTo(c.width, i); g.stroke(); }
   const [x0, x1, y0, y1] = P.bounds; let [a, b] = m2c(x0, y1); let [e, f] = m2c(x1, y0);
-  g.fillStyle = player.place === 'campus' ? '#21452a' : '#d9d4ca'; g.fillRect(a, b, e - a, f - b);
-  if (player.place === 'campus') { [a, b] = m2c(...CM([26, -85])); [e, f] = m2c(...CM([174, -195])); g.fillStyle = '#3d8b3d'; g.fillRect(a, b, e - a, f - b); }
-  g.fillStyle = player.place === 'campus' ? '#efe6d2' : '#6b7f74';
-  for (const [bx0, bx1, by0, by1] of P.boxes) { [a, b] = m2c(bx0, by1); [e, f] = m2c(bx1, by0); g.fillRect(a, b, e - a, f - b); }
-  if (player.place === 'classroom') { [a, b] = m2c(-14.5, 32); [e, f] = m2c(14.5, 31); g.fillStyle = '#0f5a3a'; g.fillRect(a, b - 3, e - a, 6); }
-  g.fillStyle = '#e5b65a'; g.font = '600 15px Inter,sans-serif'; g.textAlign = 'center';
-  for (const [t, x, y] of P.labels) { [a, b] = m2c(x, y); g.fillText(t, a, b); }
-  mapBase = c;
+  g.fillStyle = camp ? '#14482d' : '#103826'; g.fillRect(a, b, e - a, f - b);
+  g.setLineDash([6, 5]); g.strokeStyle = 'rgba(229,182,90,.55)'; g.lineWidth = 1.5; g.strokeRect(a, b, e - a, f - b); g.setLineDash([]);
+  if (camp) {
+    [a, b] = m2c(...CM([26, -85])); [e, f] = m2c(...CM([174, -195])); g.fillStyle = '#2f8a4c'; g.fillRect(a, b, e - a, f - b);
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; g.strokeRect(a + 3, b + 3, e - a - 6, f - b - 6);
+    g.beginPath(); g.moveTo(a + 3, (b + f) / 2); g.lineTo(e - 3, (b + f) / 2); g.stroke();
+    g.beginPath(); g.arc((a + e) / 2, (b + f) / 2, Math.min(e - a, f - b) * 0.14, 0, Math.PI * 2); g.stroke();
+  }
+  for (const [bx0, bx1, by0, by1] of P.boxes) {
+    [a, b] = m2c(bx0, by1); [e, f] = m2c(bx1, by0);
+    g.fillStyle = camp ? '#f1e6c8' : '#3a8a62'; g.fillRect(a, b, e - a, f - b);
+    g.strokeStyle = camp ? '#c9973f' : 'rgba(229,182,90,.6)'; g.lineWidth = 1.4; g.strokeRect(a + 0.5, b + 0.5, e - a - 1, f - b - 1);
+  }
+  if (player.place === 'classroom') { [a, b] = m2c(-14.5, 32); [e, f] = m2c(14.5, 31); g.fillStyle = '#e5b65a'; g.fillRect(a, b - 3, e - a, 6); }
+  for (const h of hotspots) {
+    [a, b] = m2c(h.mp[0], h.mp[1]); g.fillStyle = 'rgba(229,182,90,.25)'; g.beginPath(); g.arc(a, b, 7, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#f8dd98'; g.lineWidth = 2; g.beginPath(); g.arc(a, b, 4.5, 0, Math.PI * 2); g.stroke();
+  }
+  g.font = '700 14px Inter,sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round';
+  for (const [t, x, y] of P.labels) { [a, b] = m2c(x, y); g.strokeStyle = 'rgba(4,20,12,.85)'; g.lineWidth = 4; g.strokeText(t, a, b); g.fillStyle = '#f8dd98'; g.fillText(t, a, b); }
+  // compass
+  g.fillStyle = 'rgba(4,20,12,.8)'; g.beginPath(); g.arc(c.width - 24, 24, 15, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#e5b65a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#f8dd98'; g.font = '800 14px Inter,sans-serif'; g.fillText('N', c.width - 24, 29);
+  mapBase = c; const nm = $('#mapName'); if (nm) nm.textContent = PLACE_NAME[player.place] || '';
 }
+const PLACE_NAME = { campus: 'Campus', mosque: 'Masjid', lobby: 'Wing B', lobbyA: 'Wing A', classroom: 'Classroom', teachers: 'Teachers', owner: 'Founder\'s Office', library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
+let mapTick = 0;
 function drawMap() {
   if (!mapBase) return; mg.drawImage(mapBase, 0, 0);
   const [x, y] = m2c(player.pos.x, -player.pos.z);
   mg.save(); mg.translate(x, y); mg.rotate(-player.yaw);
-  mg.fillStyle = '#f8dd98'; mg.beginPath(); mg.moveTo(0, -13); mg.lineTo(8, 8); mg.lineTo(0, 3); mg.lineTo(-8, 8); mg.closePath(); mg.fill();
+  const cone = mg.createRadialGradient(0, 0, 2, 0, 0, 70); cone.addColorStop(0, 'rgba(248,221,152,.55)'); cone.addColorStop(1, 'rgba(248,221,152,0)');
+  mg.fillStyle = cone; mg.beginPath(); mg.moveTo(0, 0); mg.arc(0, 0, 70, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55); mg.closePath(); mg.fill();
+  mg.fillStyle = '#04140c'; mg.beginPath(); mg.arc(0, 0, 11, 0, Math.PI * 2); mg.fill();
+  mg.fillStyle = '#f8dd98'; mg.strokeStyle = '#04140c'; mg.lineWidth = 2;
+  mg.beginPath(); mg.moveTo(0, -12); mg.lineTo(8, 8); mg.lineTo(0, 3); mg.lineTo(-8, 8); mg.closePath(); mg.fill(); mg.stroke();
   mg.restore();
+}
+
+// ------------------------------------------------------------------ Phase 10 (94): info points
+// A gold "i" marker stands at each sight of the guided tour; click or tap it for a card about that place.
+const hotGroup = new THREE.Group(); scene.add(hotGroup); let hotspots = [];
+const HOTTEX = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(4,20,12,.55)'; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
+  const gr = g.createLinearGradient(0, 10, 0, 118); gr.addColorStop(0, '#fbe3a3'); gr.addColorStop(0.5, '#e5b65a'); gr.addColorStop(1, '#b98a2f');
+  g.fillStyle = gr; g.beginPath(); g.arc(64, 64, 50, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#fff6dc'; g.lineWidth = 5; g.stroke();
+  g.fillStyle = '#1b1404'; g.font = '800 64px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('i', 64, 68);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const HOTMAT = new THREE.SpriteMaterial({ map: HOTTEX, sizeAttenuation: false, depthWrite: false, transparent: true });
+function buildHotspots(place) {
+  for (const h of hotspots) hotGroup.remove(h.sp); hotspots = [];
+  const camp = place === 'campus', seen = new Set();
+  for (const st of TOUR[place] || []) {
+    if (!st.t || !st.look || st.go || st.end || seen.has(st.t)) continue; seen.add(st.t);
+    const L = B(st.look[0], st.look[1], st.look[2] ?? 5), Pp = B(st.p[0], st.p[1], st.look[2] ?? 5);
+    const dir = Pp.clone().sub(L); const len = dir.length(); const pull = Math.min(len * 0.5, camp ? 10 : 2);
+    if (len > 0.01) L.addScaledVector(dir.normalize(), pull);
+    if (!camp) L.y = Math.min(L.y, 7.5);
+    const sp = new THREE.Sprite(HOTMAT); sp.position.copy(L); sp.scale.set(0.045, 0.045, 1); sp.renderOrder = 5;
+    hotGroup.add(sp); hotspots.push({ sp, t: st.t, d: st.d, mp: [L.x, -L.z] });
+  }
+}
+function updateHotspots(t) {
+  const camp = player.place === 'campus', R = camp ? 260 : player.place === 'mosque' ? 140 : 45;
+  const show = !photo.on && !(auto && auto.drone);
+  for (let i = 0; i < hotspots.length; i++) {
+    const h = hotspots[i]; const d = Math.hypot(h.sp.position.x - player.pos.x, h.sp.position.z - player.pos.z);
+    h.sp.visible = show && d < R && d > (camp ? 6 : 1.2);
+    const k = (isTouch ? 0.06 : 0.042) * (1 + Math.sin(t * 2.4 + i) * 0.07); h.sp.scale.set(k, k, 1);
+  }
+}
+const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+function pickHot(cx, cy) {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const vis = hotspots.filter((h) => h.sp.visible).map((h) => h.sp); if (!vis.length) return false;
+  const hit = ray.intersectObjects(vis, false)[0]; if (!hit) return false;
+  openInfo(hotspots.find((h) => h.sp === hit.object)); return true;
+}
+const infoEl = $('#info');
+function openInfo(h) {
+  if (!h || !infoEl) return; if (document.pointerLockElement) document.exitPointerLock();
+  infoEl.querySelector('h3').textContent = h.t; infoEl.querySelector('p').textContent = h.d; infoEl.hidden = false;
+  requestAnimationFrame(() => infoEl.classList.add('show')); sfx.event('click');
+}
+function closeInfo() { if (!infoEl) return; infoEl.classList.remove('show'); infoEl.hidden = true; }
+if (infoEl) $('#infoX').onclick = closeInfo;
+function nearestHot() {
+  let best = null, bd = 1e9;
+  for (const h of hotspots) { if (!h.sp.visible) continue; const d = h.sp.position.distanceTo(camera.position); if (d < bd) { bd = d; best = h; } }
+  return best;
 }
 
 // ------------------------------------------------------------------ main loop
 const FRONTCAM = new URLSearchParams(location.search).has('front');
 if (new URLSearchParams(location.search).has('debug')) window.__dbg = { scene, camera, THREE };
 const clock = new THREE.Clock(); const fwd = new THREE.Vector3(), right = new THREE.Vector3(); let walkT = 0;
+const camS = { x: 0, z: 0, yaw: 0, pitch: 0 }; let camSnap = true, bobAmp = 0; const crossEl = $('#cross');
 const hint = $('#hint'); const perf = { n: 0, t: 0, step: 0, fn: 0, ft: 0 };
 const fpsEl = $('#fps'); let showFps = new URLSearchParams(location.search).has('fps');
 if (showFps) fpsEl.hidden = false;
@@ -1479,13 +1776,14 @@ function frame() {
     for (const pt of PLACES[player.place].portals) if (Math.hypot(player.pos.x - pt.at[0], -player.pos.z - pt.at[1]) < pt.r) nearPortal = pt;
     updateDoors(dt);
     if (entering) { nearPortal = null; }
-    if (nearPortal && !auto) { act.style.display = 'inline-flex'; act.textContent = (isTouch ? '' : 'E · ') + nearPortal.text; } else act.style.display = 'none';
+    if (nearPortal && !auto) { act.style.display = 'inline-flex'; act.textContent = (isTouch ? '' : 'E · ') + portalText(nearPortal); } else act.style.display = 'none';
     // avatar + camera
-    const eye = PLACES[player.place].eye; walkT += dt * (player.moving ? player.moving * 0.9 : 0);
-    const bob = player.moving ? Math.sin(walkT) * 0.06 : 0;
+    const eye = PLACES[player.place].eye; walkT += dt * (player.moving ? Math.min(player.moving, 14) * 0.9 : 0);
+    bobAmp += ((OPT.bob && player.moving && !auto ? 1 : 0) - bobAmp) * Math.min(1, dt * 6);
     animateAvatar(dt, clock.elapsedTime, !player.moving && auto && auto.pause > 0);
-    avatar.visible = false; document.getElementById('cross').style.display = '';
-    if (player.third) {
+    avatar.visible = false; crossEl.style.display = auto && auto.drone ? 'none' : '';
+    if (auto && auto.drone) droneCam(dt, eye);
+    else if (player.third) {
       const dist = player.place === 'campus' ? 13 : 8, h = player.place === 'campus' ? 7 : 5.5;
       const back = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
       if (FRONTCAM) back.multiplyScalar(-0.55);
@@ -1500,27 +1798,33 @@ function frame() {
       const ahead = (dist - d) * 0.6;
       camera.lookAt(player.pos.x - back.x * ahead, 3.4 + player.pitch * 6, player.pos.z - back.z * ahead);
     } else {
-      camera.position.set(player.pos.x, eye + bob, player.pos.z);
-      camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+      // Phase 10 (91): smooth camera. Look and position ease towards the target (no jitter from touch or
+      // collisions); the optional head-bob is a soft step rhythm with a little sway.
+      const kl = camSnap ? 1 : 1 - Math.exp(-dt * 24), kp = camSnap ? 1 : 1 - Math.exp(-dt * 16);
+      camS.yaw = angLerp(camS.yaw, player.yaw, kl); camS.pitch += (player.pitch - camS.pitch) * kl;
+      camS.x += (player.pos.x - camS.x) * kp; camS.z += (player.pos.z - camS.z) * kp; camSnap = false;
+      const by = Math.sin(walkT) * 0.075 * bobAmp, bx = Math.cos(walkT * 0.5) * 0.05 * bobAmp;
+      camera.position.set(camS.x + Math.cos(camS.yaw) * bx, eye + by, camS.z - Math.sin(camS.yaw) * bx);
+      camera.rotation.set(camS.pitch, camS.yaw, Math.sin(walkT * 0.5) * 0.005 * bobAmp, 'YXZ');
     }
-    drawMap();
-  }
-  if (player.place === 'campus') {                 // keep the shadow map centred on the player
-    const tx = 2 * SHW / sun.shadow.mapSize.x * 4;           // snap step (a few texels)
-    sun.target.position.set(Math.round(player.pos.x / tx) * tx, 0, Math.round(player.pos.z / tx) * tx);
-    sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 420);
+    if ((++mapTick & 1) === 0) drawMap();
+    updateHotspots(clock.elapsedTime);
+    if (photo.on) photoFocus(dt);
   }
   renderer.info.reset();
-  composer.render(dt);
+  if (LOW && !photo.on) renderer.render(scene, camera);   // low: straight to the screen, no post chain
+  else composer.render(dt);
   // adaptive quality: if the device cannot keep ~35 fps, drop the ambient occlusion and render resolution
   perf.n++; perf.t += dt;
   // adaptive quality, one step at a time: AO off, then lower resolution, then bloom off
-  if (perf.n === 150) {
-    if (perf.t / perf.n > 1 / 35 && perf.step < 3) {
-      perf.step++;
-      if (perf.step === 1 && gtao && gtao.enabled) gtao.enabled = false;
-      else if (perf.step <= 2 && renderer.getPixelRatio() > 1) { const pr = renderer.getPixelRatio() > 1.3 ? 1.25 : 1; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); perf.step = pr > 1 ? 1 : 2; }
-      else { bloom.enabled = false; smaa.enabled = false; perf.step = 3; }
+  // Phase 10: aim for a steady 55+ fps; keep stepping down (AO, resolution, bloom, then below 1x) until it holds
+  if (perf.n === 120) {
+    if (perf.t / perf.n > 1 / 52 && !photo.on) {
+      const pr = renderer.getPixelRatio(); const setPR = (v) => { renderer.setPixelRatio(v); composer.setPixelRatio(v); };
+      if (gtao && gtao.enabled) gtao.enabled = false;
+      else if (pr > 1) setPR(Math.max(1, pr - 0.25));
+      else if (bloom.enabled || smaa.enabled) { bloom.enabled = false; smaa.enabled = false; }
+      else if (pr > 0.7) setPR(Math.max(0.7, pr - 0.1));
     }
     perf.n = 0; perf.t = 0;
   }
@@ -1699,7 +2003,7 @@ $('#rotate').addEventListener('click', gameMode);
     clearInterval(tipT); pbar.style.width = '100%'; ppct.textContent = '100%'; ptext.textContent = 'Concept visualisation of the planned campus · not yet built';
     const st = $('#start'); st.style.display = 'inline-flex';
     st.onclick = () => {
-      sfx.start();
+      sfx.start(); chat.start();
       if (isTouch) { document.body.classList.add('playing'); gameMode(); }
       $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 650); canvas.focus();
       if (player.place === 'campus') { say('Welcome to ILMA Global Academy', 'Use Guided Tour, or walk around yourself. Walk to the main entrance to go inside: the mosque, a smart classroom and the offices.'); if (!at) setTimeout(startAuto, 1800); }
