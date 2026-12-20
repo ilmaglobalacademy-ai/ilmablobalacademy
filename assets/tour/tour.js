@@ -15,7 +15,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { createLife } from './life.js?v=20261220p9f';
-import { createSound } from './sound.js?v=20261220p9';
+import { createSound } from './sound.js?v=20261220p11';
 import { createChat } from './chat.js?v=20261220c1';
 
 const $ = (s) => document.querySelector(s);
@@ -50,6 +50,7 @@ renderer.info.autoReset = false;   // count a whole frame (all post passes), res
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, 4000);
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -597,14 +598,14 @@ const PLACES = {
   },
   lobby: {
     url: 'assets/tour/lobby.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
-    start: { p: [0, 3], yaw: 0 },
+    start: { p: [0, 3], yaw: 0 }, r: 0.95, sg: 1, wing: 'B', floor: 0,
     bounds: [-9.4, 99.4, 0.6, 93.4],                                              // corridor + the indoor passage to the masjid (3 classrooms on it)
     boxes: [
       [9.4, 101, 0, 48.9], [9.4, 101, 60.1, 95],                                    // right side: rooms (only the passage is open)
       ...[22, 34, 54, 74, 94].flatMap((x) => [[x - 0.5, x + 0.5, 48, 49.6], [x - 0.5, x + 0.5, 59.4, 61]]),   // passage arch piers
       [-10, -6.4, 76, 82.2], [-10, -6.4, 84, 90.2],                                // lounge sofas by the garden windows
       [5.6, 10, 1.4, 6.4], [9.1, 10, 7, 13.4], [-7.1, -4.6, 18.9, 24.1],          // reception desk, lift, waiting sofa
-      [-10, -6.2, 2.3, 17.5], [-6.3, -4.75, 15.2, 16.7],                           // staircase, directory pillar
+      [-6.62, -6.2, 3.3, 17.5], [-10, -6.2, 17.4, 17.6], [-6.3, -4.75, 15.2, 16.7],   // stair rail, landing wall, directory pillar
     ],
     circles: [[-5, 79.1, 1.15], [-5, 87.1, 1.15], [-8.1, 75.2, 0.5], [-8.1, 83.2, 0.5],
       [-5.3, 2.0, 0.9], [-8.2, 91.8, 0.8], [8.2, 91.8, 0.8], [-8.6, 91.6, 0.8], [-8.6, 17.6, 0.5],
@@ -632,7 +633,7 @@ const PLACES = {
   const ren = { 'B-101': 'A-101', 'B-102': 'A-102', 'B-103': 'A-103', 'B-104': 'A-104', 'B-105': 'A-105', Founder: 'Principal', Teachers: 'Staff Room' };
   const txt = (t) => t.replace(/B-10(\d)/g, 'A-10$1').replace('Wing B', 'Wing A').replace('Wing – B', 'Wing – A');
   PLACES.lobbyA = {
-    ...L, mirror: true,
+    ...L, mirror: true, sg: -1, wing: 'A',
     start: { p: [0, 3], yaw: 0 },
     bounds: [-L.bounds[1], -L.bounds[0], L.bounds[2], L.bounds[3]],
     boxes: L.boxes.map(([x0, x1, y0, y1]) => [-x1, -x0, y0, y1]),
@@ -642,6 +643,32 @@ const PLACES = {
       ...pt, at: mx(pt.at), text: txt(pt.text), door: pt.door && { ...pt.door, c: mx(pt.door.c), n: [-pt.door.n[0], pt.door.n[1]] } })),
   };
 }
+// Upper floors (1st and 2nd) of both wings: the same corridor, with its own room signs. You get there by the
+// staircase (walk up it) or by the lift (choose a floor on its panel).
+const FLOORS = { B: ['lobby', 'lobby1', 'lobby2'], A: ['lobbyA', 'lobbyA1', 'lobbyA2'] };
+const ORDN = ['Ground', '1st', '2nd'];
+const FLOOR_ROOMS = [null, { owner: 'Science Lab', guest: 'Reading Room', teachers: 'Computer Lab' }, { owner: 'Admin Office', guest: 'Meeting Room', teachers: 'Exam Office' }];
+const ROOMKEY = { Founder: 'owner', Principal: 'owner', Guest: 'guest', Teachers: 'teachers', 'Staff Room': 'teachers' };
+for (const W of ['B', 'A']) {
+  const base = FLOORS[W][0], L = PLACES[base], sg = L.sg;
+  for (const F of [1, 2]) {
+    const n = F + 1, ren = (t) => t.replace(/([AB])-1(0\d)/g, '$1-' + n + '$2'), rooms = FLOOR_ROOMS[F];
+    let mz = 0;
+    PLACES[FLOORS[W][F]] = {
+      ...L, floorOf: base, floor: F,
+      start: { p: [-sg * 8, 19.8], yaw: 0 },
+      labels: L.labels.map(([t, x, y]) => [ROOMKEY[t] ? rooms[ROOMKEY[t]].split(' ')[0] : t === 'Masjid' ? (mz++ ? 'Study' : 'Passage') : ren(t), x, y]),
+      boxes: F === 2 ? [...L.boxes, sg > 0 ? [-10, -6.2, 0.6, 2.3] : [6.2, 10, 0.6, 2.3]] : L.boxes,     // top floor: the stairs up (to the roof) are closed
+      portals: L.portals.filter((pt) => pt.to === 'classroom').map((pt) => ({ ...pt, text: ren(pt.text) })),
+    };
+  }
+}
+// stairs down (upper floors) and the lift (every floor) work like doors without a door leaf
+for (const W of ['B', 'A']) FLOORS[W].forEach((k, F) => {
+  const P = PLACES[k], sg = P.sg;
+  if (F > 0) P.portals = [...P.portals, { at: [-sg * 8, 19.8], r: 2.0, to: FLOORS[W][F - 1], text: '▼ Stairs down to the ' + ORDN[F - 1] + ' floor', nodoor: true, stairs: true }];
+  P.portals = [...P.portals, { at: [sg * 7.3, 10.2], r: 2.3, lift: true, text: '🛗 Use the lift', nodoor: true }];
+});
 // where you arrive when you come back to a place through a door
 const ARRIVE = {
   campus: { lobby: { p: [-20, -17], yaw: Math.PI }, lobbyA: { p: [220, -17], yaw: Math.PI }, mosque: { p: [100, -16], yaw: Math.PI }, any: { p: [100, -16], yaw: Math.PI },
@@ -649,13 +676,17 @@ const ARRIVE = {
     computer: { p: [304, -48], bc: [304, -16], yaw: Math.PI }, dining: { p: [304, -260], bc: [304, -229.5], yaw: Math.PI } },
   mosque: { lobby: { p: [-36, 7], yaw: 0 }, lobbyA: { p: [36, 7], yaw: 0 }, classroom: { p: [36, 7], yaw: 0 } },
   lobbyA: { classroom: { p: [-6.2, 31.25], yaw: -Math.PI / 2 }, mosque: { p: [-94, 54.5], yaw: -Math.PI / 2 } },
+  ...Object.fromEntries(['lobby1', 'lobby2'].map((k) => [k, { classroom: { p: [6.2, 31.25], yaw: Math.PI / 2 } }])),
+  ...Object.fromEntries(['lobbyA1', 'lobbyA2'].map((k) => [k, { classroom: { p: [-6.2, 31.25], yaw: -Math.PI / 2 } }])),
   lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 31.25], yaw: Math.PI / 2 }, mosque: { p: [94, 54.5], yaw: Math.PI / 2 } },
   teachers: { owner: { p: [0, 3.5], yaw: 0 } },
   owner: { teachers: { p: [0, 3.5], yaw: 0 } },
 };
-const NAMES = { lobby: 'Academic Wing – B', lobbyA: 'Academic Wing – A', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office",
+const NAMES = { lobby: 'Academic Wing – B', lobbyA: 'Academic Wing – A', lobby1: 'Wing B – 1st Floor', lobby2: 'Wing B – 2nd Floor', lobbyA1: 'Wing A – 1st Floor', lobbyA2: 'Wing A – 2nd Floor', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office",
   library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
 const INTRO = {
+  ...Object.fromEntries(['B', 'A'].flatMap((W) => [1, 2].map((F) => [FLOORS[W][F], ['Wing ' + W + ' – ' + ORDN[F] + ' Floor',
+    'Smart classrooms ' + W + '-' + (F + 1) + '01 to ' + W + '-' + (F + 1) + '05, with the ' + Object.values(FLOOR_ROOMS[F]).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Take the stairs or the lift to another floor.']]))),
   lobbyA: ['Academic Wing – A', 'The entrance corridor of Academic Wing A, the mirror of Wing B. On the left are two large classrooms, A-101 and A-102, and between them an indoor passage to the Masjid, with doors into A-101 and A-102 and three more classrooms, A-103, A-104 and A-105. On the right are the Principal\'s Office, the Guest Room and the Staff Room.'],
   lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B, with the reception desk on the right. On the left are the Founder & Chairman\'s Office, the Guest Room and the Teachers\' Office; on the right are two large classrooms, B-101 and B-102, and between them an indoor passage to the Masjid, with doors into B-101 and B-102 and three more classrooms, B-103, B-104 and B-105, one after another.'],
   mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar, Qur\'an stands by the qibla wall and a wudu area by the entrance. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
@@ -667,6 +698,11 @@ const INTRO = {
   computer: ['Computer Lab', 'The Digital Skills & AI Center: rows of PCs with coding lessons, a projector screen and a network rack. The door behind you leads back to the campus.'],
   dining: ['Dining Hall', 'Long tables with meal trays, a serving counter with an open kitchen, a halal menu board, drinking water and hand-wash basins. The door behind you leads back to the campus.'],
 };
+for (const W of ['B', 'A']) FLOORS[W].forEach((k, F) => {
+  const sg = PLACES[k].sg; ARRIVE[k] = ARRIVE[k] || {};
+  if (F < 2) ARRIVE[k][FLOORS[W][F + 1]] = { p: [-sg * 8.05, 15.4], yaw: Math.PI };
+  if (F > 0) ARRIVE[k][FLOORS[W][F - 1]] = { p: [-sg * 8, 19.8], yaw: 0 };
+});
 function arriveAt(to, from) { const a = ARRIVE[to]; if (!a) return {}; const v = a[from] || a.any; return v ? { at: v } : {}; }
 
 // ------------------------------------------------------------------ guided tour scripts
@@ -704,9 +740,19 @@ const TOUR = {
     { p: [-36, 40.5] },
     { p: [-36, 10.2], look: [-36, 0, 13.5], t: 'Next: Academic Wing – B', d: 'Through this door is the Wing B corridor with the offices and classrooms.', go: 'lobby' },
   ],
+  ...Object.fromEntries(['B', 'A'].flatMap((W) => [1, 2].map((F) => {
+    const sg = W === 'B' ? 1 : -1, n = F + 1;
+    return [FLOORS[W][F], [
+      { p: [-sg * 3, 22], look: [0, 60, 6], t: 'Wing ' + W + ' – ' + ORDN[F] + ' Floor', d: 'The ' + ORDN[F] + ' floor: smart classrooms ' + W + '-' + n + '01 to ' + W + '-' + n + '05, and the ' + Object.values(FLOOR_ROOMS[F]).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' },
+      { p: [sg * 2, 31.25], look: [sg * 12, 31.25, 5], t: 'Classroom ' + W + '-' + n + '01', d: 'Large smart classrooms ' + W + '-' + n + '01 and ' + W + '-' + n + '02 behind glass fronts.' },
+      { p: [sg * 2, 54.5], look: [sg * 40, 54.5, 5], t: 'Classroom passage', d: 'A lit passage with classrooms ' + W + '-' + n + '03, ' + W + '-' + n + '04 and ' + W + '-' + n + '05.' },
+      { p: [sg * 3, 16], look: [sg * 10, 10.2, 5], t: 'Lift', d: 'The lift serves the Ground, 1st and 2nd floors. Walk up to it and choose a floor; or take the stairs.', end: true },
+    ]];
+  }))),
   lobbyA: [
     { p: [0, 4], look: [0, 60, 6], t: 'Academic Wing – A', d: 'The entrance lobby of Wing A, built like Wing B but mirrored: the classrooms and the way to the Masjid are on the left, the offices on the right.' },
     { p: [0, 12] },
+    { p: [0, 6], look: [8, 9, 7], t: 'Stairs and lift', d: 'Walk up the staircase on the right, or use the lift on the left, to reach the 1st and 2nd floors.' },
     { p: [-2, 31.25], look: [-12, 31.25, 5], t: 'Classroom A-101', d: 'On the left, the large smart classrooms A-101 and A-102 behind glass fronts with arched green signs.' },
     { p: [-2, 54.5], look: [-40, 54.5, 5], t: 'Way to the Masjid', d: 'Between the classrooms, a lit arcade on the left leads indoors straight to the Masjid, so students walk from class to prayer without going outside.' },
     { p: [-36, 56.5], look: [-64, 42, 4], t: 'Classrooms on the passage', d: 'Along the passage are doors into A-101 and A-102, then three more classrooms one after another: A-103, A-104 and A-105, and the Masjid door at the end.' },
@@ -718,6 +764,7 @@ const TOUR = {
   lobby: [
     { p: [0, 4], look: [0, 60, 6], t: 'Academic Wing – B', d: 'The entrance lobby: a lit staircase with green glass to the 1st floor (classrooms, library, labs, admin wing) on the left, the lift on the right, and a lounge for parents and visitors.' },
     { p: [0, 12] },
+    { p: [0, 6], look: [-8, 9, 7], t: 'Stairs and lift', d: 'Walk up the staircase on the left, or use the lift on the right, to reach the 1st and 2nd floors.' },
     { p: [2, 31.25], look: [12, 31.25, 5], t: 'Classroom B-101', d: 'On the right, the large smart classrooms B-101 and B-102 behind glass fronts with arched green signs.' },
     { p: [2, 54.5], look: [40, 54.5, 5], t: 'Way to the Masjid', d: 'Between the classrooms, a lit arcade leads indoors straight to the Masjid, so students walk from class to prayer without going outside.' },
     { p: [36, 56.5], look: [64, 42, 4], t: 'Classrooms on the passage', d: 'Along the passage are doors into B-101 and B-102, then three more classrooms one after another: B-103, B-104 and B-105, and the Masjid door at the end.' },
@@ -874,9 +921,34 @@ function fitShadow() {                                 // one shadow box over th
 // ------------------------------------------------------------------ loading
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const models = {}; const loading = {};
+const FL_SIGNS = { 'Arch_B-101w': 'a01w', 'Arch_B-102w': 'a02w', 'Arch_B-103': 'a03', 'Arch_B-104': 'a04', 'Arch_B-105': 'a05', 'Plaque_B-101': 'p01', 'Plaque_B-102': 'p02',
+  Arch_owner: 'owner', Arch_guest: 'guest', Arch_teachers: 'teachers', Sign_owner: 'rs_owner', Sign_guest: 'rs_guest', Sign_teachers: 'rs_teachers',
+  Arch_masjid: 'masjid', Arch_masjid_door: 'masjid_door', Plaque_MASJID: 'p_masjid', Wing_Sign: 'wing' };
+function floorClone(base, place) {
+  const P = PLACES[place], root = base.clone(true), swapped = new Map();
+  root.userData = { shared: true, dressed: base.userData.dressed };
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const one = (m) => {
+      const k = FL_SIGNS[m.name]; if (!k) return m;
+      if (swapped.has(m)) return swapped.get(m);
+      const c = m.clone(), t = texL.load('assets/tour/tex/fl/' + P.wing + P.floor + '_' + k + '.webp');
+      t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      if (m.map) { t.wrapS = m.map.wrapS; t.wrapT = m.map.wrapT; }
+      if (P.mirror) { t.repeat.x = -1; t.offset.x = 1; }
+      c.map = t; if (m.emissiveMap === m.map) c.emissiveMap = t; swapped.set(m, c); return c;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+  });
+  return root;
+}
 function load(place, onProgress) {
   if (models[place]) return Promise.resolve(models[place]);
   if (loading[place]) return loading[place];
+  if (PLACES[place].floorOf) {
+    loading[place] = load(PLACES[place].floorOf, onProgress).then((base) => (models[place] = floorClone(base, place)));
+    return loading[place];
+  }
   loading[place] = new Promise((res, rej) => {
     loader.load(PLACES[place].url, (g) => {
       const root = g.scene;
@@ -893,6 +965,7 @@ function load(place, onProgress) {
         if (place === 'campus') { o.castShadow = !(isTouch && NOSHADOW.test(ms[0].name || '')); o.receiveShadow = true; } else o.receiveShadow = true;
       });
       if (PLACES[place].mirror) mirrorWing(root);
+      if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       models[place] = root; res(root);
     }, (e) => onProgress && e.total && onProgress(e.loaded / e.total), rej);
   });
@@ -1135,16 +1208,24 @@ function animateAvatar(dt, t, waving) {
 }
 // ------------------------------------------------------------------ P9-88: what the player is walking on
 let lawnAt = null;
-const FLOOR = { lobby: 'tile', lobbyA: 'tile', classroom: 'tile', science: 'tile', computer: 'tile', dining: 'tile', library: 'carpet', teachers: 'wood', owner: 'wood' };
+const FLOOR = { lobby: 'tile', lobbyA: 'tile', lobby1: 'tile', lobby2: 'tile', lobbyA1: 'tile', lobbyA2: 'tile', classroom: 'tile', science: 'tile', computer: 'tile', dining: 'tile', library: 'carpet', teachers: 'wood', owner: 'wood' };
 function floorAt() {
   const pl = player.place;
   if (pl === 'campus') return lawnAt && lawnAt(player.pos.x, player.pos.z) ? 'grass' : 'stone';
   if (pl === 'mosque') return -player.pos.z < 12 ? 'marble' : 'carpet';
+  if (stairH() > 0.2) return 'marble';
   return FLOOR[pl] || 'tile';
 }
+// height of the floor under the player: the staircase rises 11 ft over 16 steps (y 2.5 -> 15), then the landing
+function stairH(px = player.pos.x, py = -player.pos.z) {
+  const P = PLACES[player.place]; if (!P || !P.wing) return 0;
+  const x = px * P.sg; if (x > -6.3 || x < -10.2 || py < 2.5 || py > 17.6) return 0;
+  return Math.min(1, (py - 2.5) / 12.48) * 11;
+}
+let stairBusy = false;
 // ------------------------------------------------------------------ collisions
 function collide(p) {
-  const P = PLACES[player.place]; const r = 1.3;
+  const P = PLACES[player.place]; const r = P.r || 1.3;
   let x = p.x, y = -p.z;
   const [bx0, bx1, by0, by1] = P.bounds;
   x = Math.min(Math.max(x, bx0 + r), bx1 - r); y = Math.min(Math.max(y, by0 + r), by1 - r);
@@ -1165,6 +1246,7 @@ function collide(p) {
 // ------------------------------------------------------------------ memory: free places that are far away
 function disposeModel(place) {
   const root = models[place]; if (!root) return;
+  if (root.userData.shared) { delete models[place]; delete loading[place]; return; }   // a floor shares its wing's geometry
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.geometry.dispose();
@@ -1177,7 +1259,9 @@ function disposeModel(place) {
 }
 function trimMemory(place) {
   if (!LOW) return;
-  const keep = new Set([place, ...PLACES[place].portals.map((pt) => pt.to)]);
+  const keep = new Set([place, ...PLACES[place].portals.map((pt) => pt.to).filter(Boolean)]);
+  const W = PLACES[place].wing; if (W) for (const k of FLOORS[W]) keep.add(k);
+  for (const k of [...keep]) if (PLACES[k] && PLACES[k].floorOf) keep.add(PLACES[k].floorOf);
   for (const k of Object.keys(models)) if (!keep.has(k)) disposeModel(k);
 }
 
@@ -1295,7 +1379,7 @@ function updateTufts(dt) {
 // ------------------------------------------------------------------ switching places
 const fade = $('#fade');
 let wingFrom = 'lobby';
-const portalText = (pt) => (pt.to === 'lobby' && wingFrom === 'lobbyA' ? pt.text.replace('Wing B', 'Wing A') : pt.text);
+const portalText = (pt) => (pt.to === 'lobby' && !pt.stairs && wingFrom !== 'lobby' ? 'Back to the ' + NAMES[wingFrom] + ' corridor' : pt.text);
 async function go(place, opts = {}) {
   fade.style.opacity = 1; await wait(player.place ? 650 : 0);
   if (player.place && models[player.place]) scene.remove(models[player.place]);
@@ -1317,12 +1401,12 @@ async function go(place, opts = {}) {
   applyLight();
   if (place === 'campus') fitShadow();
   $('#bPlace').value = place;
-  buildDoors(place); buildHotspots(place); drawMapBase(); camSnap = true; closeInfo(); fade.style.opacity = 0; trimMemory(place);
+  buildDoors(place); buildHotspots(place); buildLift(place); stairBusy = false; drawMapBase(); camSnap = true; closeInfo(); fade.style.opacity = 0; trimMemory(place);
   if (place === 'campus') { sun.shadow.needsUpdate = true; setTimeout(() => { sun.shadow.needsUpdate = true; }, 1500); }
   life.enter(place); sfx.setPlace(place);
   if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
   if (place === 'campus') load('mosque').catch(() => {});
-  if (!LOW) for (const pt of P.portals) if (pt.to !== 'campus') load(pt.to).catch(() => {});
+  if (!LOW) for (const pt of P.portals) if (pt.to && pt.to !== 'campus') load(pt.to).catch(() => {});
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -1347,7 +1431,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyN') setOpt('eve', !OPT.eve);
   if (e.code === 'KeyB') setOpt('bob', !OPT.bob);
   if (e.code === 'KeyI') { if (!infoEl.hidden) closeInfo(); else openInfo(nearestHot()); }
-  if (e.code === 'Escape') { closeInfo(); if (photo.on) setPhoto(false); }
+  if (e.code === 'Escape') { closeInfo(); closeLift(); if (photo.on) setPhoto(false); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 let drag = null;
@@ -1484,6 +1568,7 @@ function buildDoors(place) {
   doors = [];
   const P = PLACES[place];
   for (const pt of P.portals) {
+    if (pt.nodoor) continue;
     const sp = pt.door || (place !== 'campus' ? { c: [pt.at[0], P.bounds[2] - 0.08], w: 5.2, h: 7.6, n: [0, 1], kind: 'swing' } : null);
     if (!sp) continue;
     const root = new THREE.Group(); const z0 = sp.z0 ?? 0;
@@ -1535,6 +1620,8 @@ function updateDoors(dt) {
 let entering = null, reach = 0;
 async function usePortal(pt) {
   if (entering) return;
+  if (pt.lift) { openLift(); return; }
+  if (pt.stairs) { stopAuto(); sfx.step('marble'); go(pt.to, arriveAt(pt.to, player.place)); return; }
   stopAuto();
   const d = doors.find((q) => q.pt === pt);
   if (!d) { go(pt.to, arriveAt(pt.to, player.place)); return; }
@@ -1560,7 +1647,7 @@ async function usePortal(pt) {
     step();
   });
   reach = 0;
-  const to = pt.to === 'lobby' && wingFrom === 'lobbyA' ? 'lobbyA' : pt.to;
+  const to = pt.to === 'lobby' && wingFrom !== 'lobby' ? wingFrom : pt.to;
   await go(to, arriveAt(to, player.place));
   entering = null;
 }
@@ -1672,7 +1759,7 @@ function drawMapBase() {
   g.strokeStyle = '#e5b65a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#f8dd98'; g.font = '800 14px Inter,sans-serif'; g.fillText('N', c.width - 24, 29);
   mapBase = c; const nm = $('#mapName'); if (nm) nm.textContent = PLACE_NAME[player.place] || '';
 }
-const PLACE_NAME = { campus: 'Campus', mosque: 'Masjid', lobby: 'Wing B', lobbyA: 'Wing A', classroom: 'Classroom', teachers: 'Teachers', owner: 'Founder\'s Office', library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
+const PLACE_NAME = { campus: 'Campus', mosque: 'Masjid', lobby: 'Wing B · G', lobbyA: 'Wing A · G', lobby1: 'Wing B · 1F', lobby2: 'Wing B · 2F', lobbyA1: 'Wing A · 1F', lobbyA2: 'Wing A · 2F', classroom: 'Classroom', teachers: 'Teachers', owner: 'Founder\'s Office', library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
 let mapTick = 0;
 function drawMap() {
   if (!mapBase) return; mg.drawImage(mapBase, 0, 0);
@@ -1684,6 +1771,144 @@ function drawMap() {
   mg.fillStyle = '#f8dd98'; mg.strokeStyle = '#04140c'; mg.lineWidth = 2;
   mg.beginPath(); mg.moveTo(0, -12); mg.lineTo(8, 8); mg.lineTo(0, 3); mg.lineTo(-8, 8); mg.closePath(); mg.fill(); mg.stroke();
   mg.restore();
+}
+
+// ------------------------------------------------------------------ the lift (every floor of both wings)
+// The opening in the wall is cut with clipping planes (the wall and the static door picture are hidden there);
+// behind it is a lift car: gold steel walls, a mirror with the ILMA emblem, a lit ceiling, a handrail and a
+// floor display. Two door leaves slide apart. Choose a floor on the panel: the doors open, you step in and turn,
+// the doors close, the display counts the floors, and the doors open on the new floor.
+function liftCutout(root, sg) {
+  const x0 = sg > 0 ? 8.95 : -10.6, x1 = sg > 0 ? 10.6 : -8.95;
+  const planes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -x1), new THREE.Plane(new THREE.Vector3(-1, 0, 0), x0),
+    new THREE.Plane(new THREE.Vector3(0, 1, 0), -7.68), new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.02),
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), 8.45), new THREE.Plane(new THREE.Vector3(0, 0, -1), -11.95)];
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!/^(Marble_Green|Lift_Door|Wall_White|Gold_Lattice|Gold_Glow)$/.test(m.name)) continue;
+      m.clippingPlanes = planes; m.clipIntersection = true; m.needsUpdate = true;
+      if (m.name === 'Lift_Door' && !LIFTMAT.door) { LIFTMAT.door = m.clone(); LIFTMAT.door.clippingPlanes = null; LIFTMAT.door.side = THREE.DoubleSide; }
+    }
+  });
+}
+const LIFTMAT = {
+  wall: new THREE.MeshStandardMaterial({ color: 0xc9ae78, metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide }),
+  mirror: new THREE.MeshStandardMaterial({ color: 0xe6e2d8, metalness: 1, roughness: 0.06, side: THREE.DoubleSide }),
+  floor: new THREE.MeshStandardMaterial({ color: 0x0f3a28, metalness: 0.15, roughness: 0.22, side: THREE.DoubleSide }),
+  ceil: new THREE.MeshStandardMaterial({ color: 0xfff6e6, emissive: 0xfff1d8, emissiveIntensity: 1.5, side: THREE.DoubleSide }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xe0b45e, metalness: 1, roughness: 0.22 }),
+  leaf: new THREE.MeshStandardMaterial({ color: 0xd8b468, metalness: 0.95, roughness: 0.25, side: THREE.DoubleSide }),
+  door: null,
+};
+const lift = { group: null, leaves: [], open: 0, target: 0, ride: false, disp: null, floor: 0, arrow: '' };
+function liftDisplay() {
+  const d = lift.disp; if (!d) return; const g = d.g;
+  g.fillStyle = '#050b07'; g.fillRect(0, 0, 256, 128);
+  g.strokeStyle = '#e5b65a'; g.lineWidth = 4; g.strokeRect(4, 4, 248, 120);
+  g.fillStyle = '#ffcf5a'; g.font = '800 76px ui-monospace,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText((lift.arrow || ' ') + ' ' + (lift.floor ? String(lift.floor) : 'G'), 128, 68); d.t.needsUpdate = true;
+}
+function buildLift(place) {
+  if (lift.group) { scene.remove(lift.group); lift.group = null; }
+  const P = PLACES[place]; if (!P.wing) return;
+  const g = new THREE.Group(); g.scale.x = P.sg; lift.leaves = [];
+  const add = (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.copy(B(x, y, z)); m.rotation.y = ry; g.add(m); return m; };
+  const X0 = 9.0, X1 = 14.6, Y0 = 8.35, Y1 = 12.05, H = 8.4;
+  add(new THREE.PlaneGeometry(X1 - X0, Y1 - Y0), LIFTMAT.floor, (X0 + X1) / 2, (Y0 + Y1) / 2, 0.015).rotation.x = -Math.PI / 2;
+  add(new THREE.PlaneGeometry(X1 - X0, Y1 - Y0), LIFTMAT.ceil, (X0 + X1) / 2, (Y0 + Y1) / 2, H).rotation.x = Math.PI / 2;
+  add(new THREE.PlaneGeometry(X1 - X0, H), LIFTMAT.wall, (X0 + X1) / 2, Y0, H / 2);
+  add(new THREE.PlaneGeometry(X1 - X0, H), LIFTMAT.wall, (X0 + X1) / 2, Y1, H / 2);
+  add(new THREE.PlaneGeometry(Y1 - Y0, H), LIFTMAT.mirror, X1, (Y0 + Y1) / 2, H / 2, Math.PI / 2);
+  add(new THREE.PlaneGeometry(Y1 - Y0, H - 7.68), LIFTMAT.wall, X0 + 0.04, (Y0 + Y1) / 2, (H + 7.68) / 2, Math.PI / 2);
+  const em = new THREE.MeshStandardMaterial({ map: new THREE.TextureLoader().load('assets/emblem.png'), transparent: true, roughness: 0.4, metalness: 0.3 });
+  em.map.colorSpace = THREE.SRGBColorSpace;
+  add(new THREE.PlaneGeometry(1.5, 1.5), em, X1 - 0.03, (Y0 + Y1) / 2, 5.4, -Math.PI / 2);
+  const rail = new THREE.CylinderGeometry(0.06, 0.06, Y1 - Y0 - 0.4, 12); rail.rotateX(Math.PI / 2);
+  add(rail, LIFTMAT.gold, X1 - 0.25, (Y0 + Y1) / 2, 3.1);
+  for (const yy of [Y0 + 0.25, Y1 - 0.25]) { const r2 = new THREE.CylinderGeometry(0.05, 0.05, X1 - X0 - 1.4, 12); r2.rotateZ(Math.PI / 2); add(r2, LIFTMAT.gold, (X0 + X1) / 2 + 0.6, yy, 3.1); }
+  // floor display above the door (inside) and a button panel
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  lift.disp = { g: c.getContext('2d'), t }; lift.floor = P.floor; lift.arrow = ''; liftDisplay();
+  add(new THREE.PlaneGeometry(1.4, 0.7), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), X0 + 0.08, (Y0 + Y1) / 2, 8.03, Math.PI / 2);
+  const bp = document.createElement('canvas'); bp.width = 128; bp.height = 320; const bg = bp.getContext('2d');
+  bg.fillStyle = '#0b0f0c'; bg.fillRect(0, 0, 128, 320); bg.strokeStyle = '#e5b65a'; bg.lineWidth = 6; bg.strokeRect(3, 3, 122, 314);
+  ['2', '1', 'G'].forEach((f, i) => { bg.beginPath(); bg.arc(64, 70 + i * 90, 32, 0, Math.PI * 2); bg.fillStyle = '#1d2a22'; bg.fill(); bg.strokeStyle = '#ffd27a'; bg.lineWidth = 4; bg.stroke(); bg.fillStyle = '#ffe3a0'; bg.font = '800 34px Inter,sans-serif'; bg.textAlign = 'center'; bg.textBaseline = 'middle'; bg.fillText(f, 64, 72 + i * 90); });
+  const bt = new THREE.CanvasTexture(bp); bt.colorSpace = THREE.SRGBColorSpace;
+  add(new THREE.PlaneGeometry(0.55, 1.4), new THREE.MeshStandardMaterial({ map: bt, emissive: 0xffffff, emissiveMap: bt, emissiveIntensity: 0.6, roughness: 0.3 }), X0 + 0.9, Y1 - 0.03, 4.4, 0);
+  // door leaves: the static door picture is split in two halves
+  const mat = LIFTMAT.door || LIFTMAT.leaf;
+  for (const [yc, u0] of [[11.075, 0], [9.325, 0.5]]) {
+    const geo = new THREE.PlaneGeometry(1.75, 7.66); const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * 0.5, 1 - uv.getY(i));   // glTF textures are not flipped
+    const m = add(geo, mat, X0 - 0.02, yc, 7.66 / 2, -Math.PI / 2); m.userData.y0 = yc; lift.leaves.push(m);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 7.66), LIFTMAT.wall);   // plain brushed metal on the car side
+    back.rotation.y = Math.PI; back.position.z = -0.04; m.add(back);
+  }
+  if (P.floor === 2) {                                // stairs up to the roof: closed
+    for (const xx of [-9.6, -6.8]) add(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 12), LIFTMAT.gold, xx, 2.0, 1.6);
+    const rope = new THREE.CylinderGeometry(0.05, 0.05, 2.8, 8); rope.rotateZ(Math.PI / 2);
+    add(rope, new THREE.MeshStandardMaterial({ color: 0x0f5a3a, roughness: 0.6 }), -8.2, 2.0, 2.7);
+    const sc = document.createElement('canvas'); sc.width = 256; sc.height = 96; const sx = sc.getContext('2d');
+    sx.fillStyle = '#0e4826'; sx.fillRect(0, 0, 256, 96); sx.strokeStyle = '#e5b65a'; sx.lineWidth = 6; sx.strokeRect(3, 3, 250, 90);
+    sx.fillStyle = '#fbf0d6'; sx.font = '700 30px Georgia,serif'; sx.textAlign = 'center'; sx.fillText('Roof', 128, 42); sx.font = '600 20px Inter,sans-serif'; sx.fillText('staff only', 128, 74);
+    const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
+    add(new THREE.PlaneGeometry(1.3, 0.5), new THREE.MeshStandardMaterial({ map: st, side: THREE.DoubleSide, roughness: 0.5 }), -8.2, 1.97, 2.3);
+  }
+  // upper floors: a lit "stairs down" sign on the stairwell wall
+  if (P.floor > 0) {
+    const sc = document.createElement('canvas'); sc.width = 320; sc.height = 110; const sx = sc.getContext('2d');
+    sx.fillStyle = '#0e4826'; sx.fillRect(0, 0, 320, 110); sx.strokeStyle = '#e5b65a'; sx.lineWidth = 6; sx.strokeRect(3, 3, 314, 104);
+    sx.fillStyle = '#fbf0d6'; sx.font = '700 34px Georgia,serif'; sx.textAlign = 'center'; sx.fillText('▼ Stairs down', 160, 50);
+    sx.font = '600 20px Inter,sans-serif'; sx.fillStyle = '#f8dd98'; sx.fillText('to the ' + ORDN[P.floor - 1] + ' floor', 160, 84);
+    const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
+    const sm = new THREE.MeshStandardMaterial({ map: st, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.5, side: THREE.DoubleSide, roughness: 0.5 });
+    add(new THREE.PlaneGeometry(2.6, 0.9), sm, -8.2, 17.66, 6.6, Math.PI);
+  }
+  lift.open = lift.target = 0; scene.add(g); lift.group = g;
+}
+function updateLift(dt) {
+  if (!lift.group) return;
+  lift.open += Math.sign(lift.target - lift.open) * Math.min(Math.abs(lift.target - lift.open), dt / 1.1);
+  const e = lift.open * lift.open * (3 - 2 * lift.open);
+  lift.leaves.forEach((m, i) => { m.position.z = -(m.userData.y0 + (i ? -1 : 1) * e * 1.66); });
+}
+const liftUI = $('#liftUI');
+function openLift() {
+  const P = PLACES[player.place]; if (!P.wing || lift.ride) return;
+  stopAuto(); if (document.pointerLockElement) document.exitPointerLock();
+  liftUI.querySelector('h3').textContent = 'Lift · Wing ' + P.wing;
+  liftUI.querySelector('output').textContent = P.floor ? P.floor : 'G';
+  liftUI.querySelectorAll('[data-fl]').forEach((b) => { const f = +b.dataset.fl; b.disabled = f === P.floor; b.classList.toggle('here', f === P.floor); });
+  liftUI.hidden = false; sfx.event('click');
+}
+function closeLift() { liftUI.hidden = true; }
+liftUI.querySelectorAll('[data-fl]').forEach((b) => { b.onclick = () => rideLift(+b.dataset.fl); });
+$('#liftX').onclick = closeLift;
+const tween = (ms, fn) => new Promise((res) => { const t0 = performance.now(); const st = () => { const u = Math.min(1, (performance.now() - t0) / ms); fn(u); if (u < 1) requestAnimationFrame(st); else res(); }; st(); });
+async function walkTo(px, py, yaw, ms) {
+  const sx = player.pos.x, sz = player.pos.z, tx = px, tz = -py, y0 = player.yaw;
+  await tween(ms, (u) => { const e = u * u * (3 - 2 * u); player.pos.x = sx + (tx - sx) * e; player.pos.z = sz + (tz - sz) * e; player.yaw = angLerp(y0, yaw, Math.min(1, u * 2.2)); player.moving = u < 0.95 ? 4 : 0; });
+  player.moving = 0;
+}
+async function rideLift(F) {
+  const P = PLACES[player.place]; if (!P.wing || lift.ride || F === P.floor) return;
+  closeLift(); stopAuto(); lift.ride = true; entering = { lift: true }; const sg = P.sg, from = P.floor, W = P.wing;
+  const hud = $('#liftHud'), out = hud.querySelector('b');
+  sfx.event('ding'); await wait(450); lift.target = 1; sfx.door('slide'); await wait(1000);
+  await walkTo(sg * 12.2, 10.2, -sg * Math.PI / 2, 1500);          // step in
+  await walkTo(sg * 12.2, 10.2, sg * Math.PI / 2, 700);            // turn to face the doors
+  lift.target = 0; sfx.door('slide'); await wait(1150);
+  lift.arrow = F > from ? '▲' : '▼'; liftDisplay(); hud.hidden = false; sfx.event('lift');
+  const show = (f) => { lift.floor = f; liftDisplay(); out.textContent = lift.arrow + ' ' + (f ? f : 'G'); };
+  show(from);
+  for (let f = from; f !== F;) { await wait(1300); f += F > from ? 1 : -1; show(f); }
+  await go(FLOORS[W][F], { at: { p: [sg * 12.2, 10.2], yaw: sg * Math.PI / 2 }, silent: true });
+  lift.arrow = ''; show(F); await wait(350); sfx.event('ding'); await wait(500);
+  hud.hidden = true; lift.target = 1; sfx.door('slide'); await wait(1050);
+  await walkTo(sg * 6.6, 10.2, sg * Math.PI / 2, 1500);            // step out
+  lift.ride = false; entering = null; await wait(600); lift.target = 0;
+  say(NAMES[FLOORS[W][F]], INTRO[FLOORS[W][F]] ? INTRO[FLOORS[W][F]][1] : '', 5000);
 }
 
 // ------------------------------------------------------------------ Phase 10 (94): info points
@@ -1770,13 +1995,20 @@ function frame() {
         player.pos.addScaledVector(fwd, mz * speed * dt).addScaledVector(right, mx * speed * dt); player.moving = speed;
       } else player.moving = 0;
     }
-    collide(player.pos);
+    if (!lift.ride) collide(player.pos);
+    // walking up the stairs: at the top landing the next floor loads
+    const sh = stairH();
+    if (!stairBusy && !entering && sh > 10.9 && -player.pos.z > 15.95 && PLACES[player.place].wing) {
+      const W = PLACES[player.place].wing, F = PLACES[player.place].floor;
+      if (F < 2) { stairBusy = true; stopAuto(); go(FLOORS[W][F + 1], arriveAt(FLOORS[W][F + 1], player.place)); }
+    }
+    updateLift(dt);
     // portals
     nearPortal = null;
     for (const pt of PLACES[player.place].portals) if (Math.hypot(player.pos.x - pt.at[0], -player.pos.z - pt.at[1]) < pt.r) nearPortal = pt;
     updateDoors(dt);
     if (entering) { nearPortal = null; }
-    if (nearPortal && !auto) { act.style.display = 'inline-flex'; act.textContent = (isTouch ? '' : 'E · ') + portalText(nearPortal); } else act.style.display = 'none';
+    if (nearPortal && !auto && !lift.ride) { act.style.display = 'inline-flex'; act.textContent = (isTouch ? '' : 'E · ') + portalText(nearPortal); } else act.style.display = 'none';
     // avatar + camera
     const eye = PLACES[player.place].eye; walkT += dt * (player.moving ? Math.min(player.moving, 14) * 0.9 : 0);
     bobAmp += ((OPT.bob && player.moving && !auto ? 1 : 0) - bobAmp) * Math.min(1, dt * 6);
@@ -1801,10 +2033,12 @@ function frame() {
       // Phase 10 (91): smooth camera. Look and position ease towards the target (no jitter from touch or
       // collisions); the optional head-bob is a soft step rhythm with a little sway.
       const kl = camSnap ? 1 : 1 - Math.exp(-dt * 24), kp = camSnap ? 1 : 1 - Math.exp(-dt * 16);
+      if (camSnap) camS.h = sh;
       camS.yaw = angLerp(camS.yaw, player.yaw, kl); camS.pitch += (player.pitch - camS.pitch) * kl;
       camS.x += (player.pos.x - camS.x) * kp; camS.z += (player.pos.z - camS.z) * kp; camSnap = false;
       const by = Math.sin(walkT) * 0.075 * bobAmp, bx = Math.cos(walkT * 0.5) * 0.05 * bobAmp;
-      camera.position.set(camS.x + Math.cos(camS.yaw) * bx, eye + by, camS.z - Math.sin(camS.yaw) * bx);
+      camS.h = camSnap || camS.h === undefined ? sh : camS.h + (sh - camS.h) * Math.min(1, dt * 12);
+      camera.position.set(camS.x + Math.cos(camS.yaw) * bx, eye + camS.h + by, camS.z - Math.sin(camS.yaw) * bx);
       camera.rotation.set(camS.pitch, camS.yaw, Math.sin(walkT * 0.5) * 0.005 * bobAmp, 'YXZ');
     }
     if ((++mapTick & 1) === 0) drawMap();
@@ -1847,6 +2081,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 const ROOMENV = {};
 function roomEnv(place, root) {
   if (ROOMENV[place]) return;
+  const fo = PLACES[place].floorOf; if (fo && ROOMENV[fo]) { ROOMENV[place] = ROOMENV[fo]; return; }
   const P = PLACES[place], b = P.bounds, c = B((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, place === 'mosque' ? 31 : 6);
   const tmp = new THREE.Scene(); tmp.background = new THREE.Color(0xd8d2c6);
   tmp.add(new THREE.HemisphereLight(0xfff3e4, 0x8d8476, 1.4));

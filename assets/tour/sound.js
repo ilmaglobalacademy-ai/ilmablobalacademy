@@ -119,6 +119,8 @@ export function createSound() {
     chair() { const fl = burst({ type: 'bandpass', f: 500, q: 6, amp: 0.035, tau: 0.12, att: 0.08, pan: R() - 0.5, rate: 0.6 }); fl.frequency.setTargetAtTime(900, ctx.currentTime, 0.15); },
     marker() { const o = tone({ f: 1700 + R() * 700, f2: 2100 + R() * 600, dur: 0.12 + R() * 0.2, tau: 0.03, amp: 0.012, type: 'triangle', pan: 0.15 }); void o; },
     keys() { const n = 5 + Math.floor(R() * 10), pan = R() - 0.5; let at = 0; for (let i = 0; i < n; i++) { burst({ type: 'highpass', f: 2200, amp: 0.025, tau: 0.006, at, pan }); at += 0.07 + R() * 0.1; } },
+    ding() { for (const [f, at] of [[1318.5, 0], [1046.5, 0.34]]) for (const r of [1, 2.01, 3.03]) tone({ f: f * r, amp: 0.06 / (r * r), tau: 0.9 / r, at }); },
+    lift() { burst({ type: 'lowpass', f: 200, amp: 0.06, tau: 1.6, att: 0.6, rate: 0.5 }); tone({ f: 62, amp: 0.04, tau: 1.4, att: 0.5, dur: 2.6 }); },
     click() { burst({ type: 'highpass', f: 3000, amp: 0.03, tau: 0.004 }); burst({ type: 'highpass', f: 3000, amp: 0.025, tau: 0.004, at: 0.09 }); },
     clink() { const pan = R() * 1.4 - 0.7, a = 0.012 + R() * 0.015, f = 2600 + R() * 1800; for (const r of [1, 1.52, 2.31]) tone({ f: f * r, amp: a / r, tau: 0.18, pan }); },
     glass() { const f = 3200 + R() * 1500; for (const r of [1, 2.76]) tone({ f: f * r, amp: 0.012 / r, tau: 0.35, pan: R() - 0.5 }); },
