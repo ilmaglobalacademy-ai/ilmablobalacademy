@@ -783,11 +783,7 @@ function setupPanel() {          // sound + outfit panel (called once the avatar
   vol.oninput = () => { sfx.setVolume(vol.value / 100); show(); };
   mute.onclick = () => { sfx.setMuted(!sfx.muted); show(); };
   addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) pop.hidden = true; });
-  let outfit = 'hoodie'; try { outfit = localStorage.getItem('ilmaTourOutfit') === 'uniform' ? 'uniform' : 'hoodie'; } catch (e) {}
-  const seg = pop.querySelectorAll('[data-o]');
-  const wear = (o) => { outfit = o; avatar.userData.setOutfit(o); seg.forEach((b) => b.classList.toggle('on', b.dataset.o === o)); try { localStorage.setItem('ilmaTourOutfit', o); } catch (e) {} };
-  seg.forEach((b) => (b.onclick = () => { wear(b.dataset.o); if (!player.third) toggleView(); }));
-  wear(outfit); show();
+  show();
 }
 
 // ------------------------------------------------------------------ loading
@@ -818,7 +814,7 @@ function load(place, onProgress) {
 }
 
 // ------------------------------------------------------------------ player, avatar
-const player = { place: null, pos: new THREE.Vector3(), yaw: 0, pitch: -0.05, third: true, moving: 0 };
+const player = { place: null, pos: new THREE.Vector3(), yaw: 0, pitch: -0.05, third: false, moving: 0 };   // first-person only: the walking character was removed
 // The ILMA mascot: cute chibi student in a black hoodie with the academy logo on the chest,
 // gold hood ring and drawstrings, black trousers, white trainers with a gold stripe.
 const avatar = new THREE.Group();
@@ -1227,7 +1223,6 @@ addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
   keys[e.code] = true;
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { stopAuto(); e.preventDefault(); }
-  if (e.code === 'KeyV') toggleView();
   if (e.code === 'KeyT') startAuto();
   if (e.code === 'KeyF') { showFps = !showFps; fpsEl.hidden = !showFps; }
   if (e.code === 'KeyE' && nearPortal) usePortal(nearPortal);
@@ -1280,8 +1275,6 @@ addEventListener('touchend', (e) => {
   }
 });
 
-function toggleView() { player.third = !player.third; $('#bView').classList.toggle('on', player.third); $('#bView').textContent = player.third ? '👁 First-person view' : '👤 Character view'; }
-$('#bView').onclick = toggleView;
 $('#bAuto').onclick = () => (auto ? stopAuto() : startAuto());
 $('#bPlace').onchange = (e) => { stopAuto(); const to = e.target.value; if (to !== player.place) go(to, to === 'campus' && player.place !== 'campus' ? arriveAt('campus') : {}); e.target.blur(); };
 
@@ -1491,7 +1484,7 @@ function frame() {
     const eye = PLACES[player.place].eye; walkT += dt * (player.moving ? player.moving * 0.9 : 0);
     const bob = player.moving ? Math.sin(walkT) * 0.06 : 0;
     animateAvatar(dt, clock.elapsedTime, !player.moving && auto && auto.pause > 0);
-    avatar.visible = player.third; document.getElementById('cross').style.display = player.third ? 'none' : '';
+    avatar.visible = false; document.getElementById('cross').style.display = '';
     if (player.third) {
       const dist = player.place === 'campus' ? 13 : 8, h = player.place === 'campus' ? 7 : 5.5;
       const back = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
@@ -1694,7 +1687,7 @@ $('#rotate').addEventListener('click', gameMode);
 // ------------------------------------------------------------------ boot
 (async () => {
   const pbar = $('#pbar'), ptext = $('#ptext'), ppct = $('#ppct'), ptip = $('#ptip');
-  const TIPS = ['Tip: press T or tap Guided Tour for an automatic walk-through.', 'Tip: walk up to a door and it opens by itself.', 'Tip: hold Shift to run, press V to switch the camera.',
+  const TIPS = ['Tip: press T or tap Guided Tour for an automatic walk-through.', 'Tip: walk up to a door and it opens by itself.', 'Tip: hold Shift to run.',
     'Tip: on a phone, drag the gold joystick to walk and swipe to look around.', 'Tip: the Quality menu makes the tour smoother on older phones.', 'Tip: press F to show the frame rate.'];
   let ti = Math.floor(Math.random() * TIPS.length); ptip.textContent = TIPS[ti];
   const tipT = setInterval(() => { ti = (ti + 1) % TIPS.length; ptip.textContent = TIPS[ti]; }, 3500);

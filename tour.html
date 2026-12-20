@@ -107,7 +107,6 @@ body.touch #joy{display:block}
   <a class="brand glass" href="index.html" title="Back to the website"><img src="assets/emblem.png" alt=""><span><b>ILMA Global Academy</b><small>Virtual Tour</small></span></a>
   <div class="btns">
     <button class="btn gold" id="bAuto">▶ Guided Tour</button>
-    <button class="btn on" id="bView" title="Switch between first-person and character view (V)">👁 First-person view</button>
     <select class="btn" id="bPlace" title="Go to a place">
       <option value="campus">🌳 Campus</option>
       <option value="mosque">🕌 Mosque (central dome)</option>
@@ -126,17 +125,15 @@ body.touch #joy{display:block}
       <option value="medium">⚙ Quality: Medium</option>
       <option value="low">⚙ Quality: Low</option>
     </select>
-    <button class="btn" id="bSnd" title="Sound and character">🔊</button>
+    <button class="btn" id="bSnd" title="Sound">🔊</button>
     <a class="btn" href="index.html">✕ Exit</a>
   </div>
 </div>
-<div id="help" class="glass"><b>FPS meter</b> F<br><b>Walk</b> W A S D / arrow keys<br><b>Look</b> drag the mouse (click for mouse-look)<br><b>Run</b> hold Shift<br><b>View</b> V · <b>Enter / exit</b> E<br><b>Guided tour</b> T<br><b>Sound &amp; outfit</b> 🔊 button</div>
+<div id="help" class="glass"><b>FPS meter</b> F<br><b>Walk</b> W A S D / arrow keys<br><b>Look</b> drag the mouse (click for mouse-look)<br><b>Run</b> hold Shift<br><b>Enter / exit</b> E<br><b>Guided tour</b> T<br><b>Sound</b> 🔊 button</div>
 <div id="sndPop" class="glass" hidden>
   <div class="sp-row"><b>Sound</b><output id="volOut">60%</output></div>
   <input type="range" id="vol" min="0" max="100" step="1" aria-label="Volume">
   <button class="btn" id="bMute" type="button">Mute</button>
-  <div class="sp-row"><b>Your character</b></div>
-  <div class="sp-seg"><button type="button" data-o="hoodie">ILMA hoodie</button><button type="button" data-o="uniform">School uniform</button></div>
   <p>Birds, wind, a quiet classroom and a calm masjid · all sound is made live in your browser.</p>
 </div>
 <div id="caption" class="glass"><h3></h3><p></p></div>
@@ -160,7 +157,7 @@ body.touch #joy{display:block}
   <button class="btn gold" id="start">Start the tour</button>
 </div>
 <noscript><p style="padding:30px">The virtual tour needs JavaScript and WebGL.</p></noscript>
-<script type="module" src="assets/tour/tour.js?v=20261220P9c"></script>
+<script type="module" src="assets/tour/tour.js?v=20261220P9d"></script>
 <script src="assets/track.js?v=20261215b" defer></script>
 </body>
 </html>
