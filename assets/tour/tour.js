@@ -596,6 +596,19 @@ const PLACES = {
     labels: [],
     portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
   },
+  dorm: {
+    url: 'assets/tour/dorm.glb?v=20261220d1', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    start: { p: [0, 4], yaw: 0 },
+    bounds: [-10.5, 10.5, 1.0, 45.4],
+    boxes: [
+      [6.9, 11, 2.4, 38.2], [-11, -6.9, 2.4, 38.2],                      // bunk beds, ladders and shelves on both sides
+      [3.0, 11, 0, 1.8], [-11, -3.0, 0, 1.8],                            // lockers by the door
+      [-4.6, 4.6, 44.2, 46], [4.8, 11, 44.6, 46], [-11, -4.8, 44.6, 46],  // logo wall cabinet, pilasters, niches
+    ],
+    circles: [[-10.1, 44.6, 0.8], [10.1, 44.6, 0.8]],
+    labels: [],
+    portals: [{ at: [0, 1.6], r: 3.2, to: 'lobby', text: 'Back to the corridor', back: true }],
+  },
   lobby: {
     url: 'assets/tour/lobby.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3], yaw: 0 }, r: 0.95, sg: 1, wing: 'B', floor: 0,
@@ -645,21 +658,25 @@ const PLACES = {
 }
 // Upper floors (1st and 2nd) of both wings: the same corridor, with its own room signs. You get there by the
 // staircase (walk up it) or by the lift (choose a floor on its panel).
-const FLOORS = { B: ['lobby', 'lobby1', 'lobby2'], A: ['lobbyA', 'lobbyA1', 'lobbyA2'] };
-const ORDN = ['Ground', '1st', '2nd'];
-const FLOOR_ROOMS = [null, { owner: 'Science Lab', guest: 'Reading Room', teachers: 'Computer Lab' }, { owner: 'Admin Office', guest: 'Meeting Room', teachers: 'Exam Office' }];
+const FLOORS = { B: ['lobby', 'lobby1', 'lobby2', 'lobby3', 'lobby4'], A: ['lobbyA', 'lobbyA1', 'lobbyA2', 'lobbyA3', 'lobbyA4'] };
+const TOPF = 4, UPPER = [1, 2, 3, 4], HOSTEL = (F) => F >= 3;
+const ORDN = ['Ground', '1st', '2nd', '3rd', '4th'];
+const FLOOR_ROOMS = [null, { owner: 'Science Lab', guest: 'Reading Room', teachers: 'Computer Lab' }, { owner: 'Admin Office', guest: 'Meeting Room', teachers: 'Exam Office' },
+  { owner: 'Warden Office', guest: 'Common Room', teachers: 'Laundry Room' }, { owner: 'Prayer Room', guest: 'Study Hall', teachers: 'Sick Bay' }];
+const HOSTEL_OF = { B: "Boys' Hostel", A: "Girls' Hostel" };
 const ROOMKEY = { Founder: 'owner', Principal: 'owner', Guest: 'guest', Teachers: 'teachers', 'Staff Room': 'teachers' };
 for (const W of ['B', 'A']) {
   const base = FLOORS[W][0], L = PLACES[base], sg = L.sg;
-  for (const F of [1, 2]) {
-    const n = F + 1, ren = (t) => t.replace(/([AB])-1(0\d)/g, '$1-' + n + '$2'), rooms = FLOOR_ROOMS[F];
+  for (const F of UPPER) {
+    const n = F + 1, rooms = FLOOR_ROOMS[F];
+    const ren = (t) => { t = t.replace(/([AB])-1(0\d)/g, '$1-' + n + '$2'); return HOSTEL(F) ? t.replace('Classroom', 'Dormitory') : t; };
     let mz = 0;
     PLACES[FLOORS[W][F]] = {
       ...L, floorOf: base, floor: F,
       start: { p: [-sg * 8, 19.8], yaw: 0 },
-      labels: L.labels.map(([t, x, y]) => [ROOMKEY[t] ? rooms[ROOMKEY[t]].split(' ')[0] : t === 'Masjid' ? (mz++ ? 'Study' : 'Passage') : ren(t), x, y]),
-      boxes: F === 2 ? [...L.boxes, sg > 0 ? [-10, -6.2, 0.6, 2.3] : [6.2, 10, 0.6, 2.3]] : L.boxes,     // top floor: the stairs up (to the roof) are closed
-      portals: L.portals.filter((pt) => pt.to === 'classroom').map((pt) => ({ ...pt, text: ren(pt.text) })),
+      labels: L.labels.map(([t, x, y]) => [ROOMKEY[t] ? rooms[ROOMKEY[t]].split(' ')[0] : t === 'Masjid' ? (mz++ ? (HOSTEL(F) ? 'Wudu' : 'Study') : 'Passage') : ren(t), x, y]),
+      boxes: F === TOPF ? [...L.boxes, sg > 0 ? [-10, -6.2, 0.6, 2.3] : [6.2, 10, 0.6, 2.3]] : L.boxes,     // top floor: the stairs up (to the roof) are closed
+      portals: L.portals.filter((pt) => pt.to === 'classroom').map((pt) => ({ ...pt, to: HOSTEL(F) ? 'dorm' : 'classroom', text: ren(pt.text) })),
     };
   }
 }
@@ -676,17 +693,19 @@ const ARRIVE = {
     computer: { p: [304, -48], bc: [304, -16], yaw: Math.PI }, dining: { p: [304, -260], bc: [304, -229.5], yaw: Math.PI } },
   mosque: { lobby: { p: [-36, 7], yaw: 0 }, lobbyA: { p: [36, 7], yaw: 0 }, classroom: { p: [36, 7], yaw: 0 } },
   lobbyA: { classroom: { p: [-6.2, 31.25], yaw: -Math.PI / 2 }, mosque: { p: [-94, 54.5], yaw: -Math.PI / 2 } },
-  ...Object.fromEntries(['lobby1', 'lobby2'].map((k) => [k, { classroom: { p: [6.2, 31.25], yaw: Math.PI / 2 } }])),
-  ...Object.fromEntries(['lobbyA1', 'lobbyA2'].map((k) => [k, { classroom: { p: [-6.2, 31.25], yaw: -Math.PI / 2 } }])),
+  ...Object.fromEntries(['lobby1', 'lobby2', 'lobby3', 'lobby4'].map((k) => [k, { classroom: { p: [6.2, 31.25], yaw: Math.PI / 2 }, dorm: { p: [6.2, 31.25], yaw: Math.PI / 2 } }])),
+  ...Object.fromEntries(['lobbyA1', 'lobbyA2', 'lobbyA3', 'lobbyA4'].map((k) => [k, { classroom: { p: [-6.2, 31.25], yaw: -Math.PI / 2 }, dorm: { p: [-6.2, 31.25], yaw: -Math.PI / 2 } }])),
   lobby: { owner: { p: [-6.2, 35], yaw: -Math.PI / 2 }, teachers: { p: [-6.2, 67], yaw: -Math.PI / 2 }, classroom: { p: [6.2, 31.25], yaw: Math.PI / 2 }, mosque: { p: [94, 54.5], yaw: Math.PI / 2 } },
   teachers: { owner: { p: [0, 3.5], yaw: 0 } },
   owner: { teachers: { p: [0, 3.5], yaw: 0 } },
 };
-const NAMES = { lobby: 'Academic Wing – B', lobbyA: 'Academic Wing – A', lobby1: 'Wing B – 1st Floor', lobby2: 'Wing B – 2nd Floor', lobbyA1: 'Wing A – 1st Floor', lobbyA2: 'Wing A – 2nd Floor', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office",
+const NAMES = { lobby: 'Academic Wing – B', lobbyA: 'Academic Wing – A', lobby1: 'Wing B – 1st Floor', lobby2: 'Wing B – 2nd Floor', lobbyA1: 'Wing A – 1st Floor', lobbyA2: 'Wing A – 2nd Floor',
+  lobby3: "Wing B – 3rd Floor · Boys' Hostel", lobby4: "Wing B – 4th Floor · Boys' Hostel", lobbyA3: "Wing A – 3rd Floor · Girls' Hostel", lobbyA4: "Wing A – 4th Floor · Girls' Hostel",
+  dorm: 'Hostel Dormitory', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office",
   library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
 const INTRO = {
-  ...Object.fromEntries(['B', 'A'].flatMap((W) => [1, 2].map((F) => [FLOORS[W][F], ['Wing ' + W + ' – ' + ORDN[F] + ' Floor',
-    'Smart classrooms ' + W + '-' + (F + 1) + '01 to ' + W + '-' + (F + 1) + '05, with the ' + Object.values(FLOOR_ROOMS[F]).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Take the stairs or the lift to another floor.']]))),
+  ...Object.fromEntries(['B', 'A'].flatMap((W) => UPPER.map((F) => [FLOORS[W][F], [NAMES[FLOORS[W][F]],
+    (HOSTEL(F) ? 'The ' + HOSTEL_OF[W] + ': dormitories ' : 'Smart classrooms ') + W + '-' + (F + 1) + '01 to ' + W + '-' + (F + 1) + '05, with the ' + Object.values(FLOOR_ROOMS[F]).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Take the stairs or the lift to another floor.']]))),
   lobbyA: ['Academic Wing – A', 'The entrance corridor of Academic Wing A, the mirror of Wing B. On the left are two large classrooms, A-101 and A-102, and between them an indoor passage to the Masjid, with doors into A-101 and A-102 and three more classrooms, A-103, A-104 and A-105. On the right are the Principal\'s Office, the Guest Room and the Staff Room.'],
   lobby: ['Academic Wing – B', 'The entrance corridor of Academic Wing B, with the reception desk on the right. On the left are the Founder & Chairman\'s Office, the Guest Room and the Teachers\' Office; on the right are two large classrooms, B-101 and B-102, and between them an indoor passage to the Masjid, with doors into B-101 and B-102 and three more classrooms, B-103, B-104 and B-105, one after another.'],
   mosque: ['Campus Mosque', 'The prayer hall under the central green dome: a gold ring chandelier, stained-glass drum windows, the mihrab and the minbar, Qur\'an stands by the qibla wall and a wudu area by the entrance. Doors behind you lead back out, to the classrooms (left) and the offices (right).'],
@@ -698,9 +717,12 @@ const INTRO = {
   computer: ['Computer Lab', 'The Digital Skills & AI Center: rows of PCs with coding lessons, a projector screen and a network rack. The door behind you leads back to the campus.'],
   dining: ['Dining Hall', 'Long tables with meal trays, a serving counter with an open kitchen, a halal menu board, drinking water and hand-wash basins. The door behind you leads back to the campus.'],
 };
+// the dormitory card says whose hostel it is (Wing B: boys, Wing A: girls)
+Object.defineProperty(INTRO, 'dorm', { enumerable: true, get: () => { const W = wingFrom && PLACES[wingFrom] ? PLACES[wingFrom].wing : 'B';
+  return [HOSTEL_OF[W] + ' · Dormitory', 'A calm, bright dormitory: 16 bunk beds with numbered places, green quilts and ILMA pillows, lit shelves between the beds, lockers by the door and a green runner down the middle to the ILMA logo wall. The door behind you leads back to the corridor.']; } });
 for (const W of ['B', 'A']) FLOORS[W].forEach((k, F) => {
   const sg = PLACES[k].sg; ARRIVE[k] = ARRIVE[k] || {};
-  if (F < 2) ARRIVE[k][FLOORS[W][F + 1]] = { p: [-sg * 8.05, 15.4], yaw: Math.PI };
+  if (F < TOPF) ARRIVE[k][FLOORS[W][F + 1]] = { p: [-sg * 8.05, 15.4], yaw: Math.PI };
   if (F > 0) ARRIVE[k][FLOORS[W][F - 1]] = { p: [-sg * 8, 19.8], yaw: 0 };
 });
 function arriveAt(to, from) { const a = ARRIVE[to]; if (!a) return {}; const v = a[from] || a.any; return v ? { at: v } : {}; }
@@ -746,9 +768,25 @@ const TOUR = {
       { p: [-sg * 3, 22], look: [0, 60, 6], t: 'Wing ' + W + ' – ' + ORDN[F] + ' Floor', d: 'The ' + ORDN[F] + ' floor: smart classrooms ' + W + '-' + n + '01 to ' + W + '-' + n + '05, and the ' + Object.values(FLOOR_ROOMS[F]).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' },
       { p: [sg * 2, 31.25], look: [sg * 12, 31.25, 5], t: 'Classroom ' + W + '-' + n + '01', d: 'Large smart classrooms ' + W + '-' + n + '01 and ' + W + '-' + n + '02 behind glass fronts.' },
       { p: [sg * 2, 54.5], look: [sg * 40, 54.5, 5], t: 'Classroom passage', d: 'A lit passage with classrooms ' + W + '-' + n + '03, ' + W + '-' + n + '04 and ' + W + '-' + n + '05.' },
-      { p: [sg * 3, 16], look: [sg * 10, 10.2, 5], t: 'Lift', d: 'The lift serves the Ground, 1st and 2nd floors. Walk up to it and choose a floor; or take the stairs.', end: true },
+      { p: [sg * 3, 16], look: [sg * 10, 10.2, 5], t: 'Lift', d: 'The lift serves all five floors: Ground, 1st and 2nd (classrooms), 3rd and 4th (hostel). Walk up to it and choose a floor; or take the stairs.', end: true },
     ]];
   }))),
+  ...Object.fromEntries(['B', 'A'].flatMap((W) => [3, 4].map((F) => {
+    const sg = W === 'B' ? 1 : -1, n = F + 1;
+    return [FLOORS[W][F], [
+      { p: [-sg * 3, 22], look: [0, 60, 6], t: NAMES[FLOORS[W][F]], d: 'The ' + HOSTEL_OF[W] + ' (' + ORDN[F] + ' floor): dormitories ' + W + '-' + n + '01 to ' + W + '-' + n + '05, and the ' + Object.values(FLOOR_ROOMS[F]).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' },
+      { p: [sg * 2, 31.25], look: [sg * 12, 31.25, 5], t: 'Dormitory ' + W + '-' + n + '01', d: 'Walk up to the door of dormitory ' + W + '-' + n + '01 and press E to look inside.' },
+      { p: [sg * 2, 54.5], look: [sg * 40, 54.5, 5], t: 'Dormitory passage', d: 'A lit passage with dormitories ' + W + '-' + n + '03, ' + W + '-' + n + '04 and ' + W + '-' + n + '05, and the wudu and wash room at the end.' },
+      { p: [sg * 3, 16], look: [sg * 10, 10.2, 5], t: 'Lift', d: 'The lift serves all five floors. Walk up to it and choose a floor; or take the stairs.', end: true },
+    ]];
+  }))),
+  dorm: [
+    { p: [0, 5], look: [0, 46, 7], t: 'Hostel Dormitory', d: '16 bunk beds in two rows, each place numbered, with a green runner down the middle to the ILMA logo wall.' },
+    { p: [-3, 14], look: [9, 18, 3], t: 'Bunk beds', d: 'White bunk beds with green quilted covers and ILMA pillows, a reading light under every upper bed, storage drawers and a ladder with green steps.' },
+    { p: [3, 21.5], look: [-11, 20.6, 4], t: 'Lit shelves', d: 'Between the beds, lit shelves for books and plants, and a cupboard for each student.' },
+    { p: [0, 36], look: [0, 46, 6.5], t: 'Learn · Grow · Achieve', d: '"Dream Big, Learn Well, Be Righteous" and "A Better Muslim, A Brighter Future" on the walls, ceiling fans and cove lighting overhead.' },
+    { p: [0, 8], look: [0, 0, 4], t: 'Lockers', d: 'Lockers by the door for every student. The door leads back to the corridor.', end: true },
+  ],
   lobbyA: [
     { p: [0, 4], look: [0, 60, 6], t: 'Academic Wing – A', d: 'The entrance lobby of Wing A, built like Wing B but mirrored: the classrooms and the way to the Masjid are on the left, the offices on the right.' },
     { p: [0, 12] },
@@ -1208,7 +1246,7 @@ function animateAvatar(dt, t, waving) {
 }
 // ------------------------------------------------------------------ P9-88: what the player is walking on
 let lawnAt = null;
-const FLOOR = { lobby: 'tile', lobbyA: 'tile', lobby1: 'tile', lobby2: 'tile', lobbyA1: 'tile', lobbyA2: 'tile', classroom: 'tile', science: 'tile', computer: 'tile', dining: 'tile', library: 'carpet', teachers: 'wood', owner: 'wood' };
+const FLOOR = { lobby: 'tile', lobbyA: 'tile', lobby1: 'tile', lobby2: 'tile', lobbyA1: 'tile', lobbyA2: 'tile', lobby3: 'tile', lobby4: 'tile', lobbyA3: 'tile', lobbyA4: 'tile', dorm: 'tile', classroom: 'tile', science: 'tile', computer: 'tile', dining: 'tile', library: 'carpet', teachers: 'wood', owner: 'wood' };
 function floorAt() {
   const pl = player.place;
   if (pl === 'campus') return lawnAt && lawnAt(player.pos.x, player.pos.z) ? 'grass' : 'stone';
@@ -1759,7 +1797,7 @@ function drawMapBase() {
   g.strokeStyle = '#e5b65a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#f8dd98'; g.font = '800 14px Inter,sans-serif'; g.fillText('N', c.width - 24, 29);
   mapBase = c; const nm = $('#mapName'); if (nm) nm.textContent = PLACE_NAME[player.place] || '';
 }
-const PLACE_NAME = { campus: 'Campus', mosque: 'Masjid', lobby: 'Wing B · G', lobbyA: 'Wing A · G', lobby1: 'Wing B · 1F', lobby2: 'Wing B · 2F', lobbyA1: 'Wing A · 1F', lobbyA2: 'Wing A · 2F', classroom: 'Classroom', teachers: 'Teachers', owner: 'Founder\'s Office', library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
+const PLACE_NAME = { campus: 'Campus', mosque: 'Masjid', lobby: 'Wing B · G', lobbyA: 'Wing A · G', lobby1: 'Wing B · 1F', lobby2: 'Wing B · 2F', lobbyA1: 'Wing A · 1F', lobbyA2: 'Wing A · 2F', lobby3: 'Wing B · 3F', lobby4: 'Wing B · 4F', lobbyA3: 'Wing A · 3F', lobbyA4: 'Wing A · 4F', dorm: 'Dormitory', classroom: 'Classroom', teachers: 'Teachers', owner: 'Founder\'s Office', library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
 let mapTick = 0;
 function drawMap() {
   if (!mapBase) return; mg.drawImage(mapBase, 0, 0);
@@ -1833,7 +1871,8 @@ function buildLift(place) {
   add(new THREE.PlaneGeometry(1.4, 0.7), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), X0 + 0.08, (Y0 + Y1) / 2, 8.03, Math.PI / 2);
   const bp = document.createElement('canvas'); bp.width = 128; bp.height = 320; const bg = bp.getContext('2d');
   bg.fillStyle = '#0b0f0c'; bg.fillRect(0, 0, 128, 320); bg.strokeStyle = '#e5b65a'; bg.lineWidth = 6; bg.strokeRect(3, 3, 122, 314);
-  ['2', '1', 'G'].forEach((f, i) => { bg.beginPath(); bg.arc(64, 70 + i * 90, 32, 0, Math.PI * 2); bg.fillStyle = '#1d2a22'; bg.fill(); bg.strokeStyle = '#ffd27a'; bg.lineWidth = 4; bg.stroke(); bg.fillStyle = '#ffe3a0'; bg.font = '800 34px Inter,sans-serif'; bg.textAlign = 'center'; bg.textBaseline = 'middle'; bg.fillText(f, 64, 72 + i * 90); });
+  [['4', 38, 58], ['3', 90, 58], ['2', 38, 138], ['1', 90, 138], ['G', 64, 218]].forEach(([f, cx, cy]) => { bg.beginPath(); bg.arc(cx, cy, 22, 0, Math.PI * 2); bg.fillStyle = '#1d2a22'; bg.fill(); bg.strokeStyle = '#ffd27a'; bg.lineWidth = 4; bg.stroke(); bg.fillStyle = '#ffe3a0'; bg.font = '800 26px Inter,sans-serif'; bg.textAlign = 'center'; bg.textBaseline = 'middle'; bg.fillText(f, cx, cy + 2); });
+  bg.fillStyle = '#e5b65a'; bg.font = '700 15px Inter,sans-serif'; bg.textAlign = 'center'; bg.fillText('3·4 HOSTEL', 64, 282);
   const bt = new THREE.CanvasTexture(bp); bt.colorSpace = THREE.SRGBColorSpace;
   add(new THREE.PlaneGeometry(0.55, 1.4), new THREE.MeshStandardMaterial({ map: bt, emissive: 0xffffff, emissiveMap: bt, emissiveIntensity: 0.6, roughness: 0.3 }), X0 + 0.9, Y1 - 0.03, 4.4, 0);
   // door leaves: the static door picture is split in two halves
@@ -1845,7 +1884,7 @@ function buildLift(place) {
     const back = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 7.66), LIFTMAT.wall);   // plain brushed metal on the car side
     back.rotation.y = Math.PI; back.position.z = -0.04; m.add(back);
   }
-  if (P.floor === 2) {                                // stairs up to the roof: closed
+  if (P.floor === TOPF) {                             // stairs up to the roof: closed
     for (const xx of [-9.6, -6.8]) add(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 12), LIFTMAT.gold, xx, 2.0, 1.6);
     const rope = new THREE.CylinderGeometry(0.05, 0.05, 2.8, 8); rope.rotateZ(Math.PI / 2);
     add(rope, new THREE.MeshStandardMaterial({ color: 0x0f5a3a, roughness: 0.6 }), -8.2, 2.0, 2.7);
@@ -1854,6 +1893,19 @@ function buildLift(place) {
     sx.fillStyle = '#fbf0d6'; sx.font = '700 30px Georgia,serif'; sx.textAlign = 'center'; sx.fillText('Roof', 128, 42); sx.font = '600 20px Inter,sans-serif'; sx.fillText('staff only', 128, 74);
     const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
     add(new THREE.PlaneGeometry(1.3, 0.5), new THREE.MeshStandardMaterial({ map: st, side: THREE.DoubleSide, roughness: 0.5 }), -8.2, 1.97, 2.3);
+  }
+  // hostel floors: the glass fronts of the two big rooms are frosted, for the residents' privacy
+  if (HOSTEL(P.floor)) {
+    const c2 = document.createElement('canvas'); c2.width = 1024; c2.height = 300; const x2 = c2.getContext('2d');
+    const gr = x2.createLinearGradient(0, 0, 0, 300); gr.addColorStop(0, '#e9e6df'); gr.addColorStop(0.5, '#f6f4ef'); gr.addColorStop(1, '#e4e1d9');
+    x2.fillStyle = gr; x2.fillRect(0, 0, 1024, 300);
+    for (let i = 0; i < 1024; i += 6) { x2.fillStyle = i % 12 ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.025)'; x2.fillRect(i, 0, 3, 300); }
+    x2.fillStyle = '#0f5a32'; x2.fillRect(0, 108, 1024, 34); x2.fillStyle = '#d9b263'; x2.fillRect(0, 104, 1024, 4); x2.fillRect(0, 142, 1024, 4);
+    x2.fillStyle = '#f6edd2'; x2.font = '700 17px Inter,sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle';
+    for (let i = 0; i < 3; i++) x2.fillText(HOSTEL_OF[P.wing].toUpperCase() + '  ·  RESIDENTS ONLY', 171 + i * 341, 126);
+    const ft = new THREE.CanvasTexture(c2); ft.colorSpace = THREE.SRGBColorSpace; if (P.sg < 0) { ft.repeat.x = -1; ft.offset.x = 1; ft.wrapS = THREE.RepeatWrapping; }
+    const fm = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.85, transparent: true, opacity: 0.96, side: THREE.DoubleSide });
+    for (const [y0, y1] of [[17.5, 45.0], [64.0, 91.5]]) add(new THREE.PlaneGeometry(y1 - y0 - 0.3, 7.9), fm, 9.86, (y0 + y1) / 2, 4.1, -Math.PI / 2);
   }
   // upper floors: a lit "stairs down" sign on the stairwell wall
   if (P.floor > 0) {
@@ -2000,7 +2052,7 @@ function frame() {
     const sh = stairH();
     if (!stairBusy && !entering && sh > 10.9 && -player.pos.z > 15.95 && PLACES[player.place].wing) {
       const W = PLACES[player.place].wing, F = PLACES[player.place].floor;
-      if (F < 2) { stairBusy = true; stopAuto(); go(FLOORS[W][F + 1], arriveAt(FLOORS[W][F + 1], player.place)); }
+      if (F < TOPF) { stairBusy = true; stopAuto(); go(FLOORS[W][F + 1], arriveAt(FLOORS[W][F + 1], player.place)); }
     }
     updateLift(dt);
     // portals
