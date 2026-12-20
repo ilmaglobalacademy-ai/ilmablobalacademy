@@ -23,7 +23,7 @@
   const st = { range: "7d", metric: "visitors", a: null, live: null, timer: 0, ltimer: 0 };
 
   /* ---------- sections ---------- */
-  const SEC = { ov: "#sec-ov", vis: "#visitors", don: "#sec-don", con: "#sec-con", set: "#sec-set" };
+  const SEC = { ov: "#sec-ov", vis: "#visitors", ids: "#sec-ids", pv: "#sec-pv", tm: "#sec-tm", cty: "#sec-cty", don: "#sec-don", con: "#sec-con", set: "#sec-set" };
   const show = (s, scroll) => {
     for (const [k, sel] of Object.entries(SEC)) { const el = $(sel); if (el) el.hidden = k !== s; }
     { const tb = $("#apTabs"), host = $(SEC[s]), hero = host && $(":scope > .dm-hero", host); if (tb) { if (hero) hero.after(tb); else { const h = $(".ap-hello"); if (h && h.nextElementSibling !== tb) h.after(tb); } } }
@@ -31,13 +31,14 @@
     $$("#apTabs [data-s], #apBar [data-s]").forEach((b) => b.classList.toggle("on", b.dataset.s === s));
     const t = $(`#apTabs [data-s="${s}"]`); if (t) t.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
     if (scroll !== false) scrollTo({ top: 0, behavior: "instant" });
-    if (s === "ov") load();
+    if (s === "ov") { load(); loadMoney(); }
+    document.dispatchEvent(new CustomEvent("ap:show", { detail: s }));
     if (s === "con") renderContent();
     if (s === "set") renderSettings();
     history.replaceState(null, "", s === "ov" ? location.pathname : "#" + s);
   };
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("#apTabs [data-s], #apBar [data-s], .dm-crumb [data-s]"); if (!b) return;
+    const b = e.target.closest("#apTabs [data-s], #apBar [data-s], .dm-crumb [data-s], .ap-go[data-s]"); if (!b) return;
     show(b.dataset.s);
   });
 
@@ -82,6 +83,21 @@
   async function load(quiet) {
     try { st.a = await call("admin/analytics?range=" + st.range); render(); }
     catch (e) { if (!quiet) $("#apUpd").textContent = "Could not load analytics: " + e.message; }
+  }
+  async function loadMoney() {
+    try {
+      const j = await call("admin/donations");
+      const P = j.public || {}, B = j.base || {}, rows = j.rows || [];
+      const total = P.raised || 0, founder = B.raised || 0, pub = Math.max(0, total - founder);
+      const pubDonors = Math.max(0, (P.donors || 0) - (B.donors || 0)), gifts = P.gifts || 0;
+      const pend = rows.filter((r) => r.status === "pending"), pendAmt = pend.reduce((a, r) => a + (+r.amount || 0), 0);
+      const inr = (n) => n >= 1e7 ? "₹" + +(n / 1e7).toFixed(2) + " Cr" : n >= 1e5 ? "₹" + +(n / 1e5).toFixed(2) + " L" : "₹" + N(n);
+      const goal = (window.ILMA || {}).goal || 0, pc = goal ? (100 * total) / goal : 0;
+      $("#apMoney").innerHTML = `
+        <div class="ap-card ap-mtot"><span class="ap-ml">Total Collected</span><b>${inr(total)}</b><small>${goal ? (pc < 1 ? pc.toFixed(2) : pc.toFixed(1)) + "% of " + inr(goal) + " goal" : ""}</small><i class="vzb"><i style="width:${Math.max(1, Math.min(100, pc)).toFixed(2)}%"></i></i></div>
+        <div class="ap-card ap-mpub"><span class="ap-ml">Public Donations</span><b>${inr(pub)}</b><small>${N(pubDonors)} donor${pubDonors === 1 ? "" : "s"} · ${N(gifts)} verified gift${gifts === 1 ? "" : "s"} · founder not included</small></div>
+        <div class="ap-card ap-mfnd"><span class="ap-ml">Founder Contribution</span><b>${inr(founder)}</b><small>${pend.length ? N(pend.length) + " pending gift" + (pend.length > 1 ? "s" : "") + " (" + inr(pendAmt) + ") waiting to verify" : "No pending gifts"}</small></div>`;
+    } catch (e) { $("#apMoney").innerHTML = ""; }
   }
   async function loadLive() { try { st.live = await call("admin/analytics/live"); renderLive(); } catch (e) {} }
 

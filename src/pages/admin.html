@@ -3,7 +3,7 @@ title: Admin · ILMA Global Academy
 desc: Private admin dashboard for ILMA Global Academy donations.
 search: Private admin dashboard for a school fundraising site. Password login, donation KPIs, a filterable table of submitted gifts with verify, reject and delete actions, a form to add offline gifts, CSV export and a live leaderboard. Royal navy and gold design.
 robots: noindex
-scripts: assets/admin.js?v=20261216g assets/admin-ov.js?v=20261216g
+scripts: assets/admin.js?v=20261220a assets/admin-ov.js?v=20261220a assets/admin-x.js?v=20261220a
 -->
 <section class="adm">
   <div class="wrap">
@@ -25,12 +25,17 @@ scripts: assets/admin.js?v=20261216g assets/admin-ov.js?v=20261216g
       <nav class="ap-tabs" id="apTabs" aria-label="Admin sections">
         <button type="button" data-s="ov" class="on"><svg class="i"><use href="#i-grid"/></svg>Overview</button>
         <button type="button" data-s="vis"><svg class="i"><use href="#i-users"/></svg>Visitors</button>
+        <button type="button" data-s="ids"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="11" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Visitor IDs</button>
+        <button type="button" data-s="pv"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>Page Views</button>
+        <button type="button" data-s="tm"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 9v4l2.5 2M10 2h4M12 2v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Time on Page</button>
+        <button type="button" data-s="cty"><svg class="i"><use href="#i-globe"/></svg>Countries</button>
         <button type="button" data-s="don"><svg class="i"><use href="#i-heart"/></svg>Donations</button>
         <button type="button" data-s="con"><svg class="i"><use href="#i-layers"/></svg>Content</button>
         <button type="button" data-s="set"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
       </nav>
 
       <section class="ap-sec" id="sec-ov" aria-label="Overview">
+        <div class="ap-money" id="apMoney"></div>
         <div class="ap-kpis" id="apKpis"></div>
         <div class="ap-card ap-trend">
           <div class="ap-h"><h3><span class="ap-ic bars"><i></i><i></i><i></i></span>Traffic Trend</h3>
@@ -41,13 +46,13 @@ scripts: assets/admin.js?v=20261216g assets/admin-ov.js?v=20261216g
         <div class="ap-two">
           <div class="ap-card ap-live"><div class="ap-h"><h3><span class="ap-radar"><i></i></span>Live Now</h3></div>
             <div class="ap-live-b"><div><b id="apOnline">0</b><span>Active visitors</span><small>(in last 5 minutes)</small></div><div class="ap-eq" id="apEq"></div></div></div>
-          <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-globe"/></svg>Top Countries</h3></div><div class="ap-cty" id="apCty"></div></div>
+          <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-globe"/></svg>Top Countries</h3><button type="button" class="ap-go" data-s="cty" aria-label="All countries"><svg class="i"><use href="#i-chev"/></svg></button></div><div class="ap-cty" id="apCty"></div></div>
         </div>
         <div class="ap-two">
           <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-link"/></svg>Traffic Sources</h3></div><div class="ap-src" id="apSrc"></div></div>
           <div class="ap-card"><div class="ap-h"><h3><svg class="i" viewBox="0 0 24 24"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Donation Funnel</h3></div><div class="ap-fun" id="apFun"></div></div>
         </div>
-        <div class="ap-card ap-pages"><div class="ap-h"><h3><svg class="i"><use href="#i-receipt"/></svg>Popular Pages</h3><a href="analytics.html" class="ap-go" aria-label="Open full analytics"><svg class="i"><use href="#i-chev"/></svg></a></div>
+        <div class="ap-card ap-pages"><div class="ap-h"><h3><svg class="i"><use href="#i-receipt"/></svg>Popular Pages</h3><button type="button" class="ap-go" data-s="pv" aria-label="All page views"><svg class="i"><use href="#i-chev"/></svg></button></div>
           <div class="ap-tbl"><div class="ap-tr ap-th"><span>Page</span><span>Visitors</span><span>Views</span><span>Avg. time</span></div><div id="apPages"></div></div></div>
         <p class="ap-upd" id="apUpd"></p>
       </section>
@@ -144,6 +149,72 @@ scripts: assets/admin.js?v=20261216g assets/admin-ov.js?v=20261216g
           <div class="vz-card"><div class="vz-h"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Browsers</h3></div><div id="vBrs" class="vz-mini"></div></div>
         </div>
         <p class="vnote vz-note" id="vGeo"></p>
+      </section>
+
+      <section class="ap-sec dm vz xr" id="sec-ids" hidden aria-labelledby="xt-ids">
+        <div class="dm-hero vz-hero">
+          <nav class="dm-crumb" aria-label="Breadcrumb"><button type="button" data-s="ov">Admin</button><svg class="i"><use href="#i-chev"/></svg><span>Visitor IDs</span></nav>
+          <h1 id="xt-ids">Visitor IDs</h1>
+          <p>Every visitor who opened the website. Tap an ID to see their full path.</p>
+        </div>
+        <div class="dm-tabs vz-range xr-range" role="group" aria-label="Date range"><button type="button" class="tab" data-d="today">Today</button><button type="button" class="tab on" data-d="7d">7 Days</button><button type="button" class="tab" data-d="30d">30 Days</button><button type="button" class="tab" data-d="90d">90 Days</button></div>
+        <div class="dm-kpis" id="xk-ids"></div>
+        <div class="vz-card">
+          <div class="vz-h"><h3>All visitors</h3><small id="xn-ids"></small></div>
+          <label class="dm-q xr-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="xq-ids" type="search" placeholder="Search ID, country, IP, page" aria-label="Search visitors"></label>
+          <div id="xl-ids"></div>
+          <button type="button" class="dm-b vz-more" id="xm-ids" hidden>Show more</button>
+        </div>
+        <p class="vnote vz-note">IDs are anonymous: made from a scrambled IP, shown with only part of the IP. Your own visits are not counted while logged in.</p>
+      </section>
+
+      <section class="ap-sec dm vz xr" id="sec-pv" hidden aria-labelledby="xt-pv">
+        <div class="dm-hero vz-hero">
+          <nav class="dm-crumb" aria-label="Breadcrumb"><button type="button" data-s="ov">Admin</button><svg class="i"><use href="#i-chev"/></svg><span>Page Views</span></nav>
+          <h1 id="xt-pv">Page Views</h1>
+          <p>How many times each page was opened, and by how many people.</p>
+        </div>
+        <div class="dm-tabs vz-range xr-range" role="group" aria-label="Date range"><button type="button" class="tab" data-d="today">Today</button><button type="button" class="tab on" data-d="7d">7 Days</button><button type="button" class="tab" data-d="30d">30 Days</button><button type="button" class="tab" data-d="90d">90 Days</button></div>
+        <div class="dm-kpis" id="xk-pv"></div>
+        <div class="vz-card">
+          <div class="vz-h"><h3>Views by page</h3><small>most viewed first</small></div>
+          <div class="vz-th xr-pv"><span>Page</span><span>Views</span><span>Visitors</span><span>Entries</span><span>Bounce</span></div>
+          <div id="xl-pv"></div>
+        </div>
+        <div class="vz-card">
+          <div class="vz-h"><h3>Views by hour</h3><small>India time</small></div>
+          <div id="xh-pv" class="xr-hours"></div>
+        </div>
+      </section>
+
+      <section class="ap-sec dm vz xr" id="sec-tm" hidden aria-labelledby="xt-tm">
+        <div class="dm-hero vz-hero">
+          <nav class="dm-crumb" aria-label="Breadcrumb"><button type="button" data-s="ov">Admin</button><svg class="i"><use href="#i-chev"/></svg><span>Time on Page</span></nav>
+          <h1 id="xt-tm">Time on Page</h1>
+          <p>Which page people stay on the longest.</p>
+        </div>
+        <div class="dm-tabs vz-range xr-range" role="group" aria-label="Date range"><button type="button" class="tab" data-d="today">Today</button><button type="button" class="tab on" data-d="7d">7 Days</button><button type="button" class="tab" data-d="30d">30 Days</button><button type="button" class="tab" data-d="90d">90 Days</button></div>
+        <div class="dm-kpis" id="xk-tm"></div>
+        <div class="vz-card">
+          <div class="vz-h"><h3>Longest average time</h3><small>time counts only while the page is on screen</small></div>
+          <div class="vz-th xr-tm"><span>Page</span><span>Avg. time</span><span>Total time</span><span>Views</span><span>Scroll</span></div>
+          <div id="xl-tm"></div>
+        </div>
+      </section>
+
+      <section class="ap-sec dm vz xr" id="sec-cty" hidden aria-labelledby="xt-cty">
+        <div class="dm-hero vz-hero">
+          <nav class="dm-crumb" aria-label="Breadcrumb"><button type="button" data-s="ov">Admin</button><svg class="i"><use href="#i-chev"/></svg><span>Countries</span></nav>
+          <h1 id="xt-cty">Countries</h1>
+          <p>Where your visitors come from.</p>
+        </div>
+        <div class="dm-tabs vz-range xr-range" role="group" aria-label="Date range"><button type="button" class="tab" data-d="today">Today</button><button type="button" class="tab on" data-d="7d">7 Days</button><button type="button" class="tab" data-d="30d">30 Days</button><button type="button" class="tab" data-d="90d">90 Days</button></div>
+        <div class="dm-kpis" id="xk-cty"></div>
+        <div class="vz-card">
+          <div class="vz-h"><h3>All countries</h3><small id="xn-cty"></small></div>
+          <div class="vz-th xr-ct"><span>Country</span><span>Visitors</span><span>Views</span><span>Avg. time</span><span>Share</span></div>
+          <div id="xl-cty"></div>
+        </div>
       </section>
 
       <section class="ap-sec" id="sec-con" hidden aria-label="Content">

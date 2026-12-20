@@ -3269,3 +3269,62 @@ body:not([data-page=admin]):not([data-page=analytics]) .ftr{background:linear-gr
 .dv-steps3 li{margin:2px 0}.dv-steps3 b{color:#f3d58c}
 .dv-steps3[hidden],.dv-saveqr[hidden]{display:none}
 .dv-saveqr{margin-top:10px;width:100%;padding:10px 14px;border-radius:999px;border:1px solid rgba(232,192,106,.6);background:rgba(232,192,106,.12);color:#f3d58c;font:600 .9rem var(--sans,inherit);cursor:pointer}
+
+/* v18: admin money cards + detail pages (Visitor IDs, Page Views, Time on Page, Countries) */
+.ap-money{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:14px}
+.ap-money .ap-card{padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.ap-ml{font:600 .78rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#cfe0d6}
+.ap-money b{font:800 1.9rem/1.1 var(--sans);color:#fff}
+.ap-money small{color:#b9cfc2;font-size:.82rem;line-height:1.35}
+.ap-mtot{border-color:rgba(240,193,92,.55)!important;background:linear-gradient(135deg,rgba(240,193,92,.22),rgba(6,44,28,.85))!important}
+.ap-mtot b{color:#f6d27e}
+.ap-mtot .vzb{margin-top:8px}
+.ap-mpub b{color:#7ee08f}
+@media (min-width:700px){.ap-money{grid-template-columns:1.2fr 1fr 1fr;gap:14px}}
+.ap-h .ap-go{background:none;border:0;cursor:pointer}
+.xr .dm-k{min-height:0}
+.xr .dm-k b{word-break:break-word}
+.xr-range{margin-top:calc(20*var(--k))}
+.xr-q{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.xr-pv,.xr-tm,.xr-ct{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,minmax(44px,calc(92*var(--k))));align-items:center;gap:calc(10*var(--k))}
+.xr-cn .rk{flex:none;width:calc(30*var(--k));min-width:16px;color:#b9cfc2;font-size:max(10px,calc(18*var(--k)))}
+.xr-cn .fl{flex:none;font-size:max(18px,calc(34*var(--k)))}
+.vz-tr .xr-cn{display:flex;align-items:center;gap:calc(12*var(--k))}
+.xr-v{border-bottom:1px solid rgba(255,255,255,.08)}
+.xr-v:last-child{border-bottom:0}
+.xr-vh{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px}
+.xr-vh:focus-visible{outline:2px solid #f0c15c;border-radius:10px}
+.xr-vh .fl{font-size:1.6rem}
+.xr-vh .mn{display:flex;flex-direction:column;gap:3px;min-width:0}
+.xr-vh .l1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.xr-vh code{font:700 .95rem ui-monospace,monospace;color:#f6d27e;letter-spacing:.04em}
+.xr-vh .ct{color:#fff;font-weight:600;font-size:.9rem}
+.xr-vh em{font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px}
+.xr-vh em.nw{background:rgba(126,224,143,.18);color:#7ee08f}
+.xr-vh em.rt{background:rgba(79,182,255,.18);color:#8fd0ff}
+.xr-vh .l2{color:#b9cfc2;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xr-vh .tm{text-align:right;display:flex;flex-direction:column}
+.xr-vh .tm b{color:#fff;font-size:.95rem}
+.xr-vh .tm small{color:#b9cfc2;font-size:.72rem;white-space:nowrap}
+.xr-vd{padding:4px 4px 14px 40px}
+.xr-vs{margin:0 0 8px;color:#cfe0d6;font-size:.8rem}
+.xr-ses{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(3,20,13,.45);border:1px solid rgba(80,190,130,.2)}
+.xr-sh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.8rem;color:#b9cfc2}
+.xr-sh b{color:#fff}
+.xr-ses ol{margin:8px 0 0;padding-left:20px;color:#fff;font-size:.82rem}
+.xr-ses li{margin:3px 0}
+.xr-ses li small{color:#b9cfc2;margin-left:8px}
+.xr-ses li em{display:block;color:#f6d27e;font-style:normal;font-size:.74rem}
+.xr-bars{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;height:140px;align-items:end}
+.xr-bars>div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.xr-bars i{display:block;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#7ee08f,#2c9c5e)}
+.xr-bars i.on{background:linear-gradient(180deg,#ffe39a,#e5b65a)}
+.xr-bars small{height:14px;font-size:.62rem;color:#b9cfc2}
+@media (max-width:560px){.xr-vd{padding-left:4px}.xr-vh .l2:last-child{display:none}}
+/* v18b: more admin tabs, so the tab bar scrolls sideways instead of squeezing */
+body.ap-on .ap-tabs{justify-content:flex-start;overflow-x:auto}
+body.ap-on .ap-tabs button,body.ap-on .ap-tabs a{flex:none}
+.xr-ct .pg b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15}
+@media (max-width:560px){.xr-pv,.xr-tm,.xr-ct{grid-template-columns:minmax(0,1fr) repeat(4,minmax(38px,auto))}}
+.xr .dm-k>div{min-width:0}
+.xr .dm-k.tx b{white-space:normal;font-size:max(15px,calc(30*var(--k)));line-height:1.15}
