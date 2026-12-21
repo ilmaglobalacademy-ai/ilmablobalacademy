@@ -558,6 +558,43 @@ const PLACES = {
     labels: [],
     portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
   },
+  common: {
+    url: 'assets/tour/common.glb?v=20261221p12', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    start: { p: [0, 4], yaw: 0 },
+    bounds: [-19.2, 19.2, 1, 31],
+    boxes: [
+      [6.3, 17.4, 4.4, 25.6], [18.1, 20, 9.4, 20.6],                                       // sofas + coffee table, TV console
+      [-8.4, -2.6, 11.4, 20.6], [-17.6, -11.4, 21.4, 27.6],                                // table tennis, carrom
+      [-18.2, -6.8, 30.5, 32], [6.8, 18.2, 30.5, 32], [-19.4, -13.3, 3.7, 9.5],            // games shelves, bean bags
+    ],
+    circles: [[18.6, 30.4, 0.8], [-18.6, 30.4, 0.8], [18.4, 2.0, 0.8], [-4.2, 1.0, 0.5]],
+    labels: [],
+    portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
+  },
+  prayer: {
+    url: 'assets/tour/prayer.glb?v=20261221p12', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    start: { p: [0, 4], yaw: 0 },
+    bounds: [-19.2, 19.2, 1, 31],
+    boxes: [
+      [18.5, 20, 5.8, 18.2], [18.3, 20, 20.3, 27.7],                                        // Qur'an shelf, rehal table
+      [-18.6, -4.9, 0, 1.6], [4.9, 18.6, 0, 1.6], [-3.7, 3.7, 31, 32],                     // shoe racks, mihrab
+    ],
+    circles: [[18.6, 31, 0.8], [-18.6, 31, 0.8]],
+    labels: [],
+    portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
+  },
+  study: {
+    url: 'assets/tour/study.glb?v=20261221p12', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    start: { p: [0, 4], yaw: 0 },
+    bounds: [-19.2, 19.2, 1, 31],
+    boxes: [
+      ...[11, 21].flatMap((c) => [[-17.7, -2.5, c - 3.6, c + 3.6], [2.5, 17.7, c - 3.6, c + 3.6]]),   // study carrels + chairs
+      [18.5, 20, 3.8, 28.2], [-19.3, -14.9, 27.9, 31.3],                                   // bookcase, newspaper table
+    ],
+    circles: [[18.6, 30.4, 0.8], [-18.6, 30.4, 0.8], [-4.2, 1.0, 0.5]],
+    labels: [],
+    portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
+  },
   science: {
     url: 'assets/tour/science.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 4], yaw: 0 },
@@ -685,12 +722,15 @@ const FLOOR_ROOMS = [null, { owner: 'Science Lab', guest: 'Reading Room', teache
   { owner: 'Warden Office', guest: 'Common Room', teachers: 'Laundry Room' }, { owner: 'Prayer Room', guest: 'Study Hall', teachers: 'Sick Bay' }];
 const HOSTEL_OF = { B: "Boys' Hostel", A: "Girls' Hostel" };
 // side rooms that open (slot -> place); the others keep a frosted front with their name
-const SIDE_ROOM = [null, { owner: 'science', guest: 'library', teachers: 'computer' }, { guest: 'teachers' }, {}, {}];
+const SIDE_ROOM = [null, { owner: 'science', guest: 'library', teachers: 'computer' }, { guest: 'teachers' }, { guest: 'common' }, { owner: 'prayer', guest: 'study' }];
 const SIDE_Y = { owner: 35, guest: 51, teachers: 67 };
 const ROOM_INTRO = {
   science: 'Lab benches with sinks, microscopes, beakers and burners, a periodic table, safety rules and a fume hood.',
   library: 'A quiet reading room: reading tables with green lamps, tall bookshelves, a reading corner and the first word revealed in the Qur\'an: Iqra.',
   computer: 'The Digital Skills & AI Center: rows of PCs with coding lessons, a projector screen and a network rack.',
+  common: 'The hostel common room: sofas around a TV lounge, a table-tennis table, a carrom board, shelves of board games and bean bags.',
+  prayer: 'The hostel prayer room: saff lines on the carpet, a mihrab facing the qibla, Qur\'an shelves with rehals, shoe racks by the door and the verse "Establish prayer for My remembrance" (Qur\'an 20:14).',
+  study: 'The silent study hall: study carrels with task lights, bookshelves and the hadith "Seeking knowledge is an obligation upon every Muslim" (Sunan Ibn Majah 224).',
   teachers: 'The meeting room of the 2nd floor: a long table for staff and parent meetings, with a screen and notice boards.',
 };
 const ROOMKEY = { Founder: 'owner', Principal: 'owner', Guest: 'guest', Teachers: 'teachers', 'Staff Room': 'teachers' };
@@ -733,7 +773,7 @@ const ARRIVE = {
 const NAMES = { lobby: 'Academic Wing – B', lobbyA: 'Academic Wing – A', lobby1: 'Wing B – 1st Floor', lobby2: 'Wing B – 2nd Floor', lobbyA1: 'Wing A – 1st Floor', lobbyA2: 'Wing A – 2nd Floor',
   lobby3: "Wing B – 3rd Floor · Boys' Hostel", lobby4: "Wing B – 4th Floor · Boys' Hostel", lobbyA3: "Wing A – 3rd Floor · Girls' Hostel", lobbyA4: "Wing A – 4th Floor · Girls' Hostel",
   dorm: 'Hostel Dormitory', roofB: 'Roof Garden – Wing B', roofA: 'Roof Garden – Wing A', campus: 'Campus', mosque: 'Mosque', classroom: 'Smart Classroom', teachers: "Teachers' Office", owner: "Founder & Chairman's Office",
-  library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
+  library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall', common: 'Hostel Common Room', prayer: 'Hostel Prayer Room', study: 'Hostel Study Hall' };
 const INTRO = {
   ...Object.fromEntries(['B', 'A'].flatMap((W) => UPPER.map((F) => [FLOORS[W][F], [NAMES[FLOORS[W][F]],
     (HOSTEL(F) ? 'The ' + HOSTEL_OF[W] + ': dormitories ' : 'Smart classrooms ') + W + '-' + (F + 1) + '01 to ' + W + '-' + (F + 1) + '05, with the ' + Object.values(FLOOR_ROOMS[F]).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Take the stairs or the lift to another floor.']]))),
@@ -746,6 +786,9 @@ const INTRO = {
   library: ['Library', 'Reading tables with green lamps, tall bookshelves, a reading corner by the windows and the first word revealed in the Qur\'an: Iqra. The door behind you leads back to the campus.'],
   science: ['Science Lab', 'Lab benches with sinks, microscopes, beakers and burners, a periodic table, safety rules and a fume hood. The door behind you leads back to the campus.'],
   computer: ['Computer Lab', 'The Digital Skills & AI Center: rows of PCs with coding lessons, a projector screen and a network rack. The door behind you leads back to the campus.'],
+  common: ['Hostel Common Room', 'Sofas around a TV lounge, a table-tennis table, a carrom board, board games and bean bags. The door behind you leads back to the campus.'],
+  prayer: ['Hostel Prayer Room', 'Saff lines on the carpet, a mihrab facing the qibla, Qur\'an shelves with rehals and shoe racks by the door. The door behind you leads back to the campus.'],
+  study: ['Hostel Study Hall', 'A silent study hall with study carrels, task lights and bookshelves. The door behind you leads back to the campus.'],
   dining: ['Dining Hall', 'Long tables with meal trays, a serving counter with an open kitchen, a halal menu board, drinking water and hand-wash basins. The door behind you leads back to the campus.'],
 };
 // the dormitory card says whose hostel it is (Wing B: boys, Wing A: girls)
@@ -875,6 +918,26 @@ const TOUR = {
     { p: [-7.5, 8], look: [-17, 6, 2], t: 'Reading Corner', d: 'Bean bags, a floor lamp and a globe by the windows for quiet reading.' },
     { p: [-7.5, 4] },
     { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned library. Help us build it.', end: true },
+  ],
+  common: [
+    { p: [0, 4], look: [0, 32, 6], t: 'Common Room', d: 'The hostel common room, where residents relax, play and connect after studies.' },
+    { p: [2.5, 9] },
+    { p: [2.5, 15], look: [20, 15, 6], t: 'TV Lounge', d: 'Sofas around a TV for news, nasheeds and educational programmes at set times.' },
+    { p: [-1, 15], look: [-6, 16, 2.5], t: 'Table Tennis and Carrom', d: 'A table-tennis table and a carrom board, with shelves of board games along the wall.' },
+    { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned hostel common room. Help us build it.', end: true },
+  ],
+  prayer: [
+    { p: [0, 4], look: [0, 32, 6], t: 'Prayer Room', d: 'The hostel musalla, so residents can pray on time on their own floor.' },
+    { p: [0, 15] },
+    { p: [0, 22], look: [0, 32, 5], t: 'Mihrab', d: 'The mihrab faces the qibla, with the verse "Establish prayer for My remembrance" (Qur\'an 20:14).' },
+    { p: [12, 22], look: [20, 20, 3.5], t: 'Qur\'an Shelf', d: 'Mushafs on the shelves and rehals (Qur\'an stands) for recitation after salah.' },
+    { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned hostel prayer room. Help us build it.', end: true },
+  ],
+  study: [
+    { p: [0, 4], look: [0, 32, 6], t: 'Study Hall', d: 'A silent study hall for homework and revision in the evening study hours.' },
+    { p: [0, 16], look: [-10, 21, 3], t: 'Study Carrels', d: 'Each place has a divider and a task light, so every student can focus.' },
+    { p: [0, 26], look: [-12, 32, 6], t: 'Seeking Knowledge', d: '"Seeking knowledge is an obligation upon every Muslim." (Sunan Ibn Majah 224)' },
+    { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned hostel study hall. Help us build it.', end: true },
   ],
   science: [
     { p: [0, 4], look: [0, 32, 6], t: 'Science Lab', d: 'Black-top lab benches with sinks and gas taps, microscopes, beakers and Bunsen burners.' },
@@ -1290,7 +1353,7 @@ function animateAvatar(dt, t, waving) {
 }
 // ------------------------------------------------------------------ P9-88: what the player is walking on
 let lawnAt = null;
-const FLOOR = { lobby: 'tile', lobbyA: 'tile', lobby1: 'tile', lobby2: 'tile', lobbyA1: 'tile', lobbyA2: 'tile', lobby3: 'tile', lobby4: 'tile', lobbyA3: 'tile', lobbyA4: 'tile', dorm: 'tile', classroom: 'tile', science: 'tile', computer: 'tile', dining: 'tile', library: 'carpet', teachers: 'wood', owner: 'wood' };
+const FLOOR = { lobby: 'tile', lobbyA: 'tile', lobby1: 'tile', lobby2: 'tile', lobbyA1: 'tile', lobbyA2: 'tile', lobby3: 'tile', lobby4: 'tile', lobbyA3: 'tile', lobbyA4: 'tile', dorm: 'tile', classroom: 'tile', science: 'tile', computer: 'tile', dining: 'tile', common: 'tile', prayer: 'carpet', study: 'tile', library: 'carpet', teachers: 'wood', owner: 'wood' };
 function floorAt() {
   const pl = player.place;
   if (pl === 'campus') return lawnAt && lawnAt(player.pos.x, player.pos.z) ? 'grass' : 'stone';
@@ -1851,7 +1914,7 @@ function drawMapBase() {
   g.strokeStyle = '#e5b65a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#f8dd98'; g.font = '800 14px Inter,sans-serif'; g.fillText('N', c.width - 24, 29);
   mapBase = c; const nm = $('#mapName'); if (nm) nm.textContent = PLACE_NAME[player.place] || '';
 }
-const PLACE_NAME = { campus: 'Campus', mosque: 'Masjid', lobby: 'Wing B · G', lobbyA: 'Wing A · G', lobby1: 'Wing B · 1F', lobby2: 'Wing B · 2F', lobbyA1: 'Wing A · 1F', lobbyA2: 'Wing A · 2F', roofB: 'Roof · Wing B', roofA: 'Roof · Wing A', lobby3: 'Wing B · 3F', lobby4: 'Wing B · 4F', lobbyA3: 'Wing A · 3F', lobbyA4: 'Wing A · 4F', dorm: 'Dormitory', classroom: 'Classroom', teachers: 'Teachers', owner: 'Founder\'s Office', library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall' };
+const PLACE_NAME = { campus: 'Campus', mosque: 'Masjid', lobby: 'Wing B · G', lobbyA: 'Wing A · G', lobby1: 'Wing B · 1F', lobby2: 'Wing B · 2F', lobbyA1: 'Wing A · 1F', lobbyA2: 'Wing A · 2F', roofB: 'Roof · Wing B', roofA: 'Roof · Wing A', lobby3: 'Wing B · 3F', lobby4: 'Wing B · 4F', lobbyA3: 'Wing A · 3F', lobbyA4: 'Wing A · 4F', dorm: 'Dormitory', classroom: 'Classroom', teachers: 'Teachers', owner: 'Founder\'s Office', library: 'Library', science: 'Science Lab', computer: 'Computer Lab', dining: 'Dining Hall', common: 'Common Room', prayer: 'Prayer Room', study: 'Study Hall' };
 let mapTick = 0;
 function drawMap() {
   if (!mapBase) return; mg.drawImage(mapBase, 0, 0);
