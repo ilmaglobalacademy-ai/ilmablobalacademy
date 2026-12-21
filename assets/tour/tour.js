@@ -1096,6 +1096,16 @@ const CMB = (b) => {
   for (const pt of C.portals) { pt.at = SH(pt.at, pt.bc); if (pt.door) pt.door.c = SH(pt.door.c, pt.bc); }
   for (const k in ARRIVE.campus) ARRIVE.campus[k].p = SH(ARRIVE.campus[k].p, ARRIVE.campus[k].bc);
   for (const st of TOUR.campus) { if (st.p) st.p = CM(st.p); if (st.look) st.look = CM(st.look); }
+  // Phase 15 (real coordinates): kids' play zone and cricket nets on the lawns inside the main gate
+  C.boxes.push([-108, -87.5, -340.5, -329.5], [-86, -62, -340, -334], [-62, -48, -337.4, -334.6], [-31.4, -27.6, -341.2, -328.8],
+    [-22.4, -9.6, -344.4, -337], [-22.6, -9.4, -327.8, -326], [128.8, 183.4, -345.3, -344.7], [128.8, 183.4, -335.3, -334.7], [128.8, 183.4, -325.3, -324.7], [182.7, 183.4, -345.3, -324.7], [184.4, 188.6, -333.6, -328.4]);
+  C.circles.push([-40, -335, 3.9]);
+  C.labels.push(['Play Zone', -58, -335], ['Cricket', 156, -335]);
+  const iSG = TOUR.campus.findIndex((st) => st.t === 'Sports Ground');
+  TOUR.campus.splice(iSG + 1, 0,
+    { p: [156, -317], look: [156, -336, 3], t: 'Cricket Nets', d: 'Two cricket practice nets with turf pitches and stumps, for batting and bowling practice.' },
+    { p: [100, -317] },
+    { p: [-58, -317], look: [-58, -336, 2], t: "Kids' Play Zone", d: 'A safe play zone for our youngest students on a soft rubber floor: swings, a slide tower, a see-saw, a merry-go-round, spring riders and a sandpit, with benches for parents.' });
 }
 
 // ------------------------------------------------------------------ Phase 9: people + sound
@@ -1581,7 +1591,7 @@ function setupTufts(root) {
     const x = tris[t + 1] + u * (tris[t + 4] - tris[t + 1]) + v * (tris[t + 7] - tris[t + 1]);
     const y = tris[t + 2] + u * (tris[t + 5] - tris[t + 2]) + v * (tris[t + 8] - tris[t + 2]);
     const z = tris[t + 3] + u * (tris[t + 6] - tris[t + 3]) + v * (tris[t + 9] - tris[t + 3]);
-    if (!onLawn(x, z)) continue;
+    if (!onLawn(x, z) || [PLAY, NETS].some((r) => x > r.x0 - 1 && x < r.x1 + 1 && -z > r.y0 - 1 && -z < r.y1 + 1)) continue;
     const key = Math.floor(x / TUFT_CELL) + ',' + Math.floor(z / TUFT_CELL);
     let c = cells.get(key); if (!c) cells.set(key, (c = [])); c.push(x, y, z);
   }
@@ -1651,7 +1661,7 @@ async function go(place, opts = {}) {
   applyLight();
   if (CL) fitShadow();
   $('#bPlace').value = place;
-  buildDoors(place); buildHotspots(place); buildLift(place); buildRoof(place); stairBusy = false; drawMapBase(); camSnap = true; closeInfo(); fade.style.opacity = 0; trimMemory(place);
+  buildDoors(place); buildHotspots(place); buildLift(place); buildRoof(place); buildPlay(place); stairBusy = false; drawMapBase(); camSnap = true; closeInfo(); fade.style.opacity = 0; trimMemory(place);
   if (CL) { sun.shadow.needsUpdate = true; setTimeout(() => { sun.shadow.needsUpdate = true; }, 1500); }
   life.enter(place); sfx.setPlace(CL ? 'campus' : place);
   if (roomBack && ROOM_INTRO[place] && !opts.silent) say(roomBack.label + ' · ' + ORDN[PLACES[roomBack.to].floor] + ' Floor', ROOM_INTRO[place] + ' The door behind you leads back to the corridor.', 8000);
@@ -2151,6 +2161,135 @@ function buildLift(place) {
     add(new THREE.PlaneGeometry(2.6, 0.9), sm, -8.2, 17.66, 6.6, Math.PI);
   }
   lift.open = lift.target = 0; scene.add(g); lift.group = g;
+}
+
+// ------------------------------------------------------------------ Phase 15: kids' play zone + cricket nets
+// Built in the browser on the two lawns inside the main gate (real campus coordinates, after the CM mapping):
+// the west lawn gets a play zone for the little ones (swings, slide tower, see-saw, merry-go-round, spring riders,
+// sandpit, benches for parents) on a soft rubber floor; the east lawn gets two cricket practice nets.
+const PLAY = { x0: -112, x1: -6, y0: -345, y1: -325 }, NETS = { x0: 129, x1: 183, y0: -345, y1: -325 };
+let playGroup = null;
+function playMats() {
+  const M = roofMats();
+  if (M.rubber) return M;
+  const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const rubber = cv(512, 128, (g, w, h) => {
+    g.fillStyle = '#2f8a4a'; g.fillRect(0, 0, w, h);
+    const blob = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); g.fill(); };
+    blob(70, 64, 40, '#2c6fb0'); blob(205, 70, 34, '#e08a2a'); blob(330, 58, 44, '#2c6fb0'); blob(450, 66, 32, '#e0c23a');
+    for (let k = 0; k < 5000; k++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},.05)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  });
+  const net = cv(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(20,20,20,.85)'; g.lineWidth = 2;
+    for (let i = 0; i <= w; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } });
+  net.wrapS = net.wrapT = THREE.RepeatWrapping;
+  const turf = cv(256, 256, (g, w, h) => { g.fillStyle = '#2b6e33'; g.fillRect(0, 0, w, h); for (let k = 0; k < 6000; k++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(20,60,20,.4)' : 'rgba(90,150,70,.35)'; g.fillRect(Math.random() * w, Math.random() * h, 1, 3); } });
+  turf.wrapS = turf.wrapT = THREE.RepeatWrapping;
+  Object.assign(M, {
+    rubber: new THREE.MeshStandardMaterial({ map: rubber, roughness: 0.95 }),
+    turf: new THREE.MeshStandardMaterial({ map: turf, roughness: 0.95 }),
+    net: new THREE.MeshStandardMaterial({ map: net, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.9 }),
+    sand: new THREE.MeshStandardMaterial({ color: 0xe2c98f, roughness: 1 }),
+    red: new THREE.MeshStandardMaterial({ color: 0xd8432f, roughness: 0.4 }),
+    yellow: new THREE.MeshStandardMaterial({ color: 0xf0c23a, roughness: 0.4 }),
+    blue: new THREE.MeshStandardMaterial({ color: 0x2f74c0, roughness: 0.4 }),
+    orange: new THREE.MeshStandardMaterial({ color: 0xe8862a, roughness: 0.4 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0xb9bec4, roughness: 0.3, metalness: 0.9 }),
+    chalk: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }),
+  });
+  return M;
+}
+function buildPlay(place) {
+  if (playGroup) { scene.remove(playGroup); playGroup.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); }); playGroup = null; }
+  if (place !== 'campus') return;
+  const M = playMats(), g = new THREE.Group(); playGroup = g; const Z = 0.05;
+  const box = (mat, x0, x1, y0, y1, z0, z1, sh = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, z1 - z0, y1 - y0), mat);
+    m.position.copy(B((x0 + x1) / 2, (y0 + y1) / 2, Z + (z0 + z1) / 2)); m.castShadow = sh; m.receiveShadow = true; g.add(m); return m; };
+  const cyl = (mat, x, y, z0, z1, r0, r1 = r0, n = 14) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, z1 - z0, n), mat);
+    m.position.copy(B(x, y, Z + (z0 + z1) / 2)); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  const rod = (mat, a, b, r = 0.12) => {               // a, b = [x, y, z] plan points
+    const A = B(a[0], a[1], Z + a[2]), C = B(b[0], b[1], Z + b[2]), d = C.clone().sub(A);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), mat); m.position.copy(A).add(C).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; g.add(m); return m; };
+  const flat = (mat, x0, x1, y0, y1, z, rx = 1, ry = 1) => { const geo = new THREE.PlaneGeometry(x1 - x0, y1 - y0); const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rx, uv.getY(i) * ry);
+    const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.copy(B((x0 + x1) / 2, (y0 + y1) / 2, Z + z)); m.receiveShadow = true; g.add(m); return m; };
+  const sign = (title, sub, x, y, face) => {           // face +1: readable from +y (the field side)
+    for (const dx of [-3.4, 3.4]) cyl(M.green, x + dx, y, 0, 6.4, 0.18);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 2.6), roofSign(title, sub)); s.position.copy(B(x, y + face * 0.12, Z + 5.0)); s.rotation.y = face > 0 ? Math.PI : 0; g.add(s);
+    box(M.green, x - 3.95, x + 3.95, y - 0.1, y + 0.1, 3.55, 6.45); };
+
+  // ---------------- kids' play zone
+  const { x0, x1, y0, y1 } = PLAY;
+  flat(M.rubber, x0, x1, y0, y1, 0.14, 1, 1);
+  for (const [a, b, c, d] of [[x0 - 0.4, x1 + 0.4, y0 - 0.4, y0], [x0 - 0.4, x1 + 0.4, y1, y1 + 0.4], [x0 - 0.4, x0, y0, y1], [x1, x1 + 0.4, y0, y1]]) box(M.white, a, b, c, d, 0, 0.45);
+  sign("Kids' Play Zone", 'Play  ·  Laugh  ·  Grow', -58, y1 + 1.2, 1);
+  // swings: two A-frames and a top bar, three swings
+  const sw = [-107, -89], syc = -335;
+  for (const x of sw) { rod(M.blue, [x, syc - 4.5, 0], [x, syc, 9.2], 0.22); rod(M.blue, [x, syc + 4.5, 0], [x, syc, 9.2], 0.22); }
+  rod(M.yellow, [sw[0], syc, 9.2], [sw[1], syc, 9.2], 0.25);
+  for (const [k, x] of [-103, -98, -93].entries()) {
+    for (const dx of [-0.8, 0.8]) rod(M.steel, [x + dx, syc, 9.1], [x + dx, syc, 2.0], 0.05);
+    box([M.red, M.orange, M.green][k], x - 1.0, x + 1.0, syc - 0.6, syc + 0.6, 1.8, 2.05);
+  }
+  // slide tower: platform, roof, ladder and a slide down to +x
+  const tx = -79, ty = -337;
+  for (const [dx, dy] of [[-2.5, -2.5], [2.5, -2.5], [-2.5, 2.5], [2.5, 2.5]]) cyl(M.yellow, tx + dx, ty + dy, 0, 10, 0.22);
+  box(M.wood, tx - 2.7, tx + 2.7, ty - 2.7, ty + 2.7, 5.0, 5.35);
+  for (const s of [-1, 1]) box(M.green, tx - 2.7, tx + 2.7, ty + s * 2.6 - 0.08, ty + s * 2.6 + 0.08, 5.35, 7.4);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 3.2, 4), M.red); roof.position.copy(B(tx, ty, Z + 11.6)); roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof);
+  for (const s of [-1, 1]) rod(M.blue, [tx - 6.2, ty + s * 1.1, 0], [tx - 2.7, ty + s * 1.1, 5.2], 0.14);       // ladder rails
+  for (let k = 1; k <= 6; k++) { const t = k / 7; rod(M.blue, [tx - 6.2 + 3.5 * t, ty - 1.1, 5.2 * t], [tx - 6.2 + 3.5 * t, ty + 1.1, 5.2 * t], 0.09); }
+  {
+    const L = 12.5, H = 4.9, ang = Math.atan2(H, L - 1.5);
+    const sl = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(L - 1.5, H), 0.25, 2.4), M.orange);
+    sl.position.copy(B(tx + 2.7 + (L - 1.5) / 2, ty, Z + 0.4 + H / 2)); sl.rotation.z = -ang; sl.castShadow = true; g.add(sl);
+    for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(L - 1.5, H), 0.9, 0.2), M.orange); w.position.copy(B(tx + 2.7 + (L - 1.5) / 2, ty + s * 1.25, Z + 0.85 + H / 2)); w.rotation.z = -ang; w.castShadow = true; g.add(w); }
+    box(M.orange, tx + 2.7 + L - 1.5, tx + 2.7 + L, ty - 1.2, ty + 1.2, 0, 0.45);
+  }
+  // see-saw
+  const qx = -55, qy = -336;
+  box(M.blue, qx - 0.6, qx + 0.6, qy - 0.8, qy + 0.8, 0, 1.6);
+  { const pl = new THREE.Mesh(new THREE.BoxGeometry(12, 0.3, 1.1), M.yellow); pl.position.copy(B(qx, qy, Z + 1.75)); pl.rotation.z = 0.12; pl.castShadow = true; g.add(pl);
+    for (const s of [-1, 1]) { const hx = qx + s * 4.6, hz = 1.75 - s * 0.12 * 4.6; rod(M.red, [hx, qy - 0.45, hz], [hx, qy - 0.45, hz + 1.6], 0.08); rod(M.red, [hx, qy + 0.45, hz], [hx, qy + 0.45, hz + 1.6], 0.08); rod(M.red, [hx, qy - 0.45, hz + 1.6], [hx, qy + 0.45, hz + 1.6], 0.08); } }
+  // merry-go-round
+  const mx = -40, my = -335;
+  cyl(M.steel, mx, my, 0, 0.8, 0.5); cyl(M.blue, mx, my, 0.8, 1.15, 3.6, 3.6, 28);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; rod(M.yellow, [mx + 0.3 * Math.cos(a), my + 0.3 * Math.sin(a), 1.15], [mx + 3.1 * Math.cos(a), my + 3.1 * Math.sin(a), 3.0], 0.09);
+    rod(M.yellow, [mx + 3.1 * Math.cos(a), my + 3.1 * Math.sin(a), 1.15], [mx + 3.1 * Math.cos(a), my + 3.1 * Math.sin(a), 3.0], 0.09); }
+  cyl(M.red, mx, my, 1.15, 3.4, 0.25);
+  // spring riders
+  for (const [x, y, mat] of [[-29, -330, M.red], [-29, -340, M.green]]) { cyl(M.steel, x, y, 0, 1.4, 0.25, 0.25, 10);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), mat); b.scale.set(1.3, 0.8, 0.7); b.position.copy(B(x, y, Z + 2.1)); b.castShadow = true; g.add(b);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), mat); h.position.copy(B(x + 1.2, y, Z + 3.0)); g.add(h); rod(M.yellow, [x + 0.9, y - 0.6, 2.8], [x + 0.9, y + 0.6, 2.8], 0.07); }
+  // sandpit with a kerb
+  box(M.white, -22.4, -9.6, -344.4, -343.8, 0, 0.9); box(M.white, -22.4, -9.6, -337.6, -337.0, 0, 0.9); box(M.white, -22.4, -21.8, -344.4, -337.0, 0, 0.9); box(M.white, -10.2, -9.6, -344.4, -337.0, 0, 0.9);
+  box(M.sand, -21.8, -10.2, -343.8, -337.6, 0, 0.6);
+  for (const [x, y, mat] of [[-18, -341, M.red], [-13.5, -339.5, M.blue]]) cyl(mat, x, y, 0.6, 1.3, 0.45, 0.6, 12);
+  // benches for parents, facing the play zone
+  for (const x of [-20, -12]) { box(M.wood, x - 2.4, x + 2.4, -327.6, -326.2, 1.4, 1.6); box(M.wood, x - 2.4, x + 2.4, -326.3, -326.1, 1.6, 3.2);
+    for (const dx of [-2.0, 2.0]) box(M.planter, x + dx - 0.12, x + dx + 0.12, -327.5, -326.3, 0, 1.4); }
+
+  // ---------------- cricket practice nets: two lanes, batting end at +x
+  const N = NETS, lanes = [-330, -340];
+  for (const ly of lanes) {
+    flat(M.turf, N.x0, N.x1, ly - 4.2, ly + 4.2, 0.12, 8, 1);
+    for (const cx of [N.x0 + 8, N.x1 - 6]) { box(M.chalk, cx - 0.12, cx + 0.12, ly - 3.0, ly + 3.0, 0.12, 0.16, false);
+      for (const dy of [-0.35, 0, 0.35]) cyl(M.chalk, cx + (cx > 160 ? 1.2 : -1.2), ly + dy, 0, 2.35, 0.06, 0.06, 8);
+      box(M.wood, cx + (cx > 160 ? 1.1 : -1.3), cx + (cx > 160 ? 1.3 : -1.1), ly - 0.45, ly + 0.45, 2.35, 2.45); }
+  }
+  for (const y of [N.y0, (N.y0 + N.y1) / 2, N.y1]) for (let x = N.x0; x <= N.x1 + 0.1; x += 13.5) cyl(M.steel, x, y, 0, 12, 0.14);
+  for (let x = N.x0; x <= N.x1 + 0.1; x += 13.5) rod(M.steel, [x, N.y0, 12], [x, N.y1, 12], 0.1);
+  const netWall = (xa, xb, ya, yb) => { const len = Math.hypot(xb - xa, yb - ya), m = new THREE.Mesh(new THREE.PlaneGeometry(len, 12), M.net);
+    const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * len / 4, uv.getY(i) * 3);
+    m.position.copy(B((xa + xb) / 2, (ya + yb) / 2, Z + 6)); m.rotation.y = Math.atan2(-(yb - ya), xb - xa); g.add(m); };
+  for (const y of [N.y0, (N.y0 + N.y1) / 2, N.y1]) netWall(N.x0, N.x1, y, y);
+  netWall(N.x1, N.x1, N.y0, N.y1);
+  { const r = new THREE.Mesh(new THREE.PlaneGeometry(N.x1 - N.x0, N.y1 - N.y0), M.net); const uv = r.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (N.x1 - N.x0) / 4, uv.getY(i) * (N.y1 - N.y0) / 4);
+    r.rotation.x = -Math.PI / 2; r.position.copy(B((N.x0 + N.x1) / 2, (N.y0 + N.y1) / 2, Z + 12)); g.add(r); }
+  sign('Cricket Nets', 'Practice  ·  Teamwork', (N.x0 + N.x1) / 2, N.y1 + 1.2, 1);
+  // a kit box by the batting end
+  box(M.blue, N.x1 + 1.6, N.x1 + 5.2, -333.2, -328.8, 0, 1.6); box(M.wood, N.x1 + 1.4, N.x1 + 5.4, -333.4, -328.6, 1.6, 1.75);
+  scene.add(g);
 }
 
 // ------------------------------------------------------------------ Phase 11: roof garden on top of each wing
