@@ -283,15 +283,15 @@ function foliage(m, o) {
         vec3 pc = q * (2.0 + float(L) * 0.9) + float(L) * 0.37; vec3 cc = floor(pc);
         vec3 f = fract(pc) - 0.5 + (vec3(h21(cc.xy + 1.3), h21(cc.yz + 2.1), h21(cc.zx + 3.7)) - 0.5) * 0.35;
         float r = length(f), an = atan(f.z, f.x + f.y * 0.5);
-        float petal = 0.27 + 0.1 * cos(an * 5.0 + h21(cc.xz) * 6.28);
-        dotp = max(dotp, (1.0 - smoothstep(petal - 0.06, petal, r)) * step(0.35, h21(cc.xz + cc.y * 7.13 + float(L))));
+        float petal = ${o.dense ? '0.33' : '0.27'} + 0.1 * cos(an * 5.0 + h21(cc.xz) * 6.28);
+        dotp = max(dotp, (1.0 - smoothstep(petal - 0.06, petal, r)) * step(${o.dense ? '0.06' : '0.35'}, h21(cc.xz + cc.y * 7.13 + float(L))));
       }
       col = mix(col, diffuseColor.rgb * (0.8 + 0.4 * vnoise(q.xz * 3.1 + q.y)) * (0.75 + 0.5 * ld), dotp);` : ''}
       diffuseColor.rgb = col;
     }` : ''}
   }`);
   };
-  m.customProgramCacheKey = () => 'fol' + [H0, H1, SW, FL, VA, CL, AA, AC, o.leaf || 0, o.petal ? 1 : 0].join('_');
+  m.customProgramCacheKey = () => 'fol' + [H0, H1, SW, FL, VA, CL, AA, AC, o.leaf || 0, o.petal ? 1 : 0, o.dense ? 1 : 0].join('_');
   m.needsUpdate = true;
 }
 // 46: water ripples (moving wave normals) with a sharp sky reflection
@@ -671,6 +671,28 @@ function buildFountain(root) {
     const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.25), new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.5, roughness: 0.35, metalness: 0.15, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.18 }));
     pm.position.set(0, 1.2, FNT.wall + 0.32); G.add(pm);
   }
+  // Phase 26b: a clipped hedge round the garden, and beds of pink and white flowers inside it, as in the concept
+  {
+    const ring = (r0, r1, h, box) => {           // a mounded bed (or a clipped hedge), lumpy so it reads as plants, not a band
+      const p = [], rc = (r0 + r1) / 2, rw = (r1 - r0) / 2;
+      for (let i = 0; i <= 10; i++) { const t = Math.PI * i / 10, sx = Math.cos(Math.PI - t), sy = Math.sin(t);
+        p.push(new THREE.Vector2(rc + rw * (box ? Math.sign(sx) * Math.pow(Math.abs(sx), 0.35) : sx), h * (box ? Math.pow(sy, 0.3) : sy))); }
+      const g = new THREE.LatheGeometry(p, LOW || isTouch ? 120 : 240), P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z);
+        if (y < 0.02) continue;
+        const k = box ? 0.05 : 0.16, n = Math.sin(a * 53 + r * 3.1) * 0.5 + Math.sin(a * 131 + y * 9.0) * 0.3 + Math.sin(a * 17 + 1.3) * 0.2;
+        const f = 1 + (n * k) / Math.max(r, 1) * 3.0;
+        P.setXYZ(i, x * (1 + (f - 1) * 0.2), y * (1 + n * k * 1.5), z * (1 + (f - 1) * 0.2));
+      }
+      g.computeVertexNormals(); return g; };
+    const hedgeM = new THREE.MeshStandardMaterial({ color: 0x1f5a1d, roughness: 0.9 }); foliage(hedgeM, { h0: 0, h1: 3, sway: 0.02, flutter: 0.01, vary: 0.1, clump: 0.35, rough: 0.9, leaf: 4.2 });
+    const pinkM = new THREE.MeshStandardMaterial({ color: 0xe0407c, roughness: 0.6 }); foliage(pinkM, { h0: 0, h1: 3, sway: 0.03, flutter: 0.02, vary: 0.12, rough: 0.6, leaf: 4.4, petal: true, dense: true });
+    const whiteM = new THREE.MeshStandardMaterial({ color: 0xfaf4ea, roughness: 0.6 }); foliage(whiteM, { h0: 0, h1: 3, sway: 0.03, flutter: 0.02, vary: 0.08, rough: 0.6, leaf: 4.4, petal: true, dense: true });
+    for (const [r0, r1, h, mat] of [[13.6, 14.55, 1.0, hedgeM], [9.95, 11.0, 0.75, pinkM], [11.1, 12.05, 0.62, whiteM], [12.4, 13.45, 0.7, pinkM]]) {
+      const me = new THREE.Mesh(ring(r0, r1, h, mat === hedgeM), mat); me.position.y = 0.33; me.castShadow = !isTouch; me.receiveShadow = true; G.add(me);
+    }
+  }
   // a soft white churn at the foot of the centre column
   const boil = new THREE.Mesh(new THREE.CircleGeometry(1.0, 40), ring.material); boil.rotation.x = -Math.PI / 2; boil.position.y = 1.99; boil.scale.setScalar(0.9); G.add(boil);
   G.position.set(C.x, 0, C.z);
@@ -809,9 +831,52 @@ function INTERIOR_PBR(m, n, place) {
   }
   return false;
 }
+// Phase 26b: the great entrance glass shows a lit lobby behind it (rows of ceiling lights, a chandelier glow,
+// brighter at floor level) and mirrors the sky at a glance, instead of one flat orange sheet
+function entranceGlass(m) {
+  m.roughness = 0.04; m.metalness = 0; m.envMapIntensity = 1.7; m.emissive.set(0xffd6a0); m.emissiveIntensity = 1;
+  if ('clearcoat' in m) { m.clearcoat = 1; m.clearcoatRoughness = 0.03; }
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      {
+        float y = vGW.y, x = vGW.x;
+        float e = mix(0.16, 0.5, 1.0 - smoothstep(1.0, 22.0, y));                 // the lobby is brightest near the floor
+        float fl = fract(y / 6.6);                                                // floor slabs: a darker band, then lit ceiling
+        e *= 0.55 + 0.45 * smoothstep(0.0, 0.08, fl) * (1.0 - smoothstep(0.86, 0.94, fl) * 0.6);
+        vec2 c = vec2(fract(x / 2.4) - 0.5, (fl - 0.88) * 6.6);                   // ceiling lights: rows of warm dots
+        e += 2.2 * exp(-dot(c, c) * 9.0) * step(1.0, y);
+        e += 0.9 * exp(-pow(length(vec2(x - 100.0, (y - 13.0) * 0.8)) / 6.0, 2.0));   // chandelier glow in the middle
+        e *= 0.9 + 0.2 * sin(x * 0.37 + floor(y / 6.6) * 1.7);                    // rooms are not all equally lit
+        totalEmissiveRadiance *= e;
+      }`);
+  };
+  m.customProgramCacheKey = () => 'entGlass'; m.needsUpdate = true;
+}
+// Phase 26b: garden lamps are bronze posts with a glowing glass lantern on top, not glowing blocks
+function gardenLamp(m) {
+  m.emissiveIntensity = 2.6; m.roughness = 0.35; m.metalness = 0.4;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvLW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLW;\nfloat lampTop;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      lampTop = 1.0;
+      if (vLW.y < 1.3) {
+        lampTop = smoothstep(0.6, 0.64, vLW.y) * (1.0 - smoothstep(0.9, 0.93, vLW.y));
+        diffuseColor.rgb = mix(vec3(0.085, 0.07, 0.055), diffuseColor.rgb, lampTop);
+      }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= lampTop;');
+  };
+  m.customProgramCacheKey = () => 'gLamp'; m.needsUpdate = true;
+}
 function upgradeMaterial(m, place) {
   const n = (m.name || '').replace(/\.\d+$/, '');
   if (place === 'campus' && exteriorMaterial(m, n)) return;
+  if (place === 'campus' && n === 'Entrance_Glass') { entranceGlass(m); return; }
+  if (place === 'campus' && n === 'Garden_Light') { gardenLamp(m); return; }
   if (place === 'campus' && n === 'Lattice') { m.emissiveIntensity = 2.4; m.roughness = 0.3; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; if (m.map) { m.map.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); m.map.needsUpdate = true; } }   // Phase 26: the gold jali reads evenly in sun and shade
   if (natureMaterial(m, n)) return;
   if (n === 'Lawn' || n === 'Shrub_Ground') pbr(m, 'grass', { tint: 0x8fd16a, scale: 0.09, ns: 0.8, blend: true, macro: 0.16, dry: 0.45 });
