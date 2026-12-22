@@ -46,12 +46,13 @@ const HDSET = new Set(['ceil', 'fabric', 'leather', 'marble', 'oak', 'velvet', '
 // Phase 28: the campus lawns and roads get 2K maps too (same Poly Haven CC0 sets as the 1K ones: leafy_grass, asphalt_02)
 for (const n of ['grass_diff', 'grass_nor', 'grass_rough', 'asphalt_diff']) HDSET.add(n);
 const QSET = {
-  low: { pr: 1, shadow: 2048, shadowType: THREE.PCFShadowMap, bloom: false, smaa: isTouch },   // phones: keep edges clean (cheap at this resolution)
+  low: { pr: isTouch ? 1.25 : 1, shadow: 2048, shadowType: THREE.PCFShadowMap, bloom: false, smaa: isTouch },   // phones: keep edges clean (cheap at this resolution)
   medium: { pr: isTouch ? 1.5 : 1.25, shadow: 2048, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
   high: { pr: 1.5, shadow: 4096, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
   ultra: { pr: 2, shadow: 4096, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
 }[Q];
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+// Phase 31: Low draws straight to the screen (no post chain, so no SMAA): the GPU's own 4x edge smoothing keeps edges clean
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: LOW, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, QSET.pr));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = QSET.shadowType;
 renderer.info.autoReset = false;   // count a whole frame (all post passes), reset in frame()
@@ -105,11 +106,12 @@ const smaa = new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * r
 smaa.enabled = QSET.smaa; composer.addPass(smaa);
 
 // ------------------------------------------------------------------ realistic PBR surfaces (Poly Haven CC0 textures)
-const texL = new THREE.TextureLoader(); const texCache = {};
+const texL = new THREE.TextureLoader(); const texCache = {}; let texPending = 0;
 const TEX_JPG = new Set(['grass_diff', 'grass_nor']);   // these stay JPEG (smaller than WebP at the same quality)
 function ptex(name, srgb) {
   if (texCache[name]) return texCache[name];
-  const hd = HDTEX && HDSET.has(name); const t = texL.load('assets/tour/tex/' + (hd ? 'hd/' : '') + name + (!hd && TEX_JPG.has(name) ? '.jpg' : '.webp')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const hd = HDTEX && HDSET.has(name); texPending++; const done = () => { texPending--; };
+  const t = texL.load('assets/tour/tex/' + (hd ? 'hd/' : '') + name + (!hd && TEX_JPG.has(name) ? '.jpg' : '.webp'), done, undefined, done); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (texCache[name] = t);
 }
 // world-space (top-down) UVs, so the ground textures tile at their real size whatever the model's own UVs are.
@@ -2682,6 +2684,29 @@ const fade = $('#fade'); const fadeMsg = $('#fadeMsg');
 let wingFrom = 'lobby';
 let roomBack = null;      // { to, at, label }: set when a room is entered from an upper-floor corridor
 const portalText = (pt) => (pt.back && roomBack ? 'Back to the ' + NAMES[roomBack.to] + ' corridor' :pt.to === 'lobby' && !pt.stairs && wingFrom !== 'lobby' ? 'Back to the ' + NAMES[wingFrom] + ' corridor' : pt.text);
+// Phase 31: like a game, a place opens only when it is fully ready: every texture downloaded and on the GPU, every
+// shader (the far, light versions too) compiled, and a few frames drawn all round, so nothing pops in or stutters
+// on the first steps.
+async function prepareView(place) {
+  const t0 = performance.now();
+  const pt = document.getElementById('ptext'); if (pt && document.getElementById('load')) pt.textContent = 'Preparing high-quality graphics…';
+  while (texPending > 0 && performance.now() - t0 < 30000) await wait(100);
+  const P = PLACES[place];
+  camera.position.set(player.pos.x, P.eye + (P.base || 0), player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); camera.updateMatrixWorld();
+  const seen = new Set();
+  scene.traverse((o) => { if (!o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'bumpMap', 'aoMap', 'alphaMap']) {
+    const t = m[k]; if (t && t.image && !seen.has(t)) { seen.add(t); try { renderer.initTexture(t); } catch (e) {} } } });
+  const shown = []; for (const L of LODS) for (const o of [L.near, L.far]) if (o && !o.visible) { o.visible = true; shown.push(o); }
+  try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), wait(25000)]); else renderer.compile(scene, camera); } catch (e) {}
+  for (const o of shown) o.visible = false; if (LODS.length && place === 'campus') updateLOD();
+  const ry = player.yaw;
+  for (let i = 0; i < 4; i++) {
+    camera.rotation.set(player.pitch, ry + i * Math.PI / 2, 0, 'YXZ'); camera.updateMatrixWorld();
+    try { if (LOW) renderer.render(scene, camera); else composer.render(0.016); } catch (e) {}
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  camera.rotation.set(player.pitch, ry, 0, 'YXZ');
+}
 async function go(place, opts = {}) {
   if (drone.on) setDrone(false);
   const CL = OUTD(place);
@@ -2712,7 +2737,7 @@ async function go(place, opts = {}) {
   applyLight();
   if (CL) fitShadow(); else if (INSHADOW) fitRoomShadow(place, root);
   $('#bPlace').value = place;
-  buildDoors(place); buildHotspots(place); buildLift(place); buildRoof(place); buildPlay(place); stairBusy = false; climb = null; drawMapBase(); camSnap = true; closeInfo(); fade.style.opacity = 0; trimMemory(place);
+  buildDoors(place); buildHotspots(place); buildLift(place); buildRoof(place); buildPlay(place); stairBusy = false; climb = null; drawMapBase(); camSnap = true; closeInfo(); await prepareView(place); fade.style.opacity = 0; trimMemory(place);
   if (CL) { sun.shadow.needsUpdate = true; setTimeout(() => { sun.shadow.needsUpdate = true; }, 1500); }
   life.enter(place); sfx.setPlace(CL ? 'campus' : place);
   if (roomBack && ROOM_INTRO[place] && !opts.silent) say(roomBack.label + ' · ' + ORDN[PLACES[roomBack.to].floor] + ' Floor', ROOM_INTRO[place] + ' The door behind you leads back to the corridor.', 8000);
@@ -4165,7 +4190,7 @@ function frame() {
       const pr = renderer.getPixelRatio(); const setPR = (v) => { perf.badPR = pr; perf.pendPR = v; };
       if (gtao && gtao.enabled) { if (!perf.aoOff) perf.aoOff = true; }
       else if (pr > 1) setPR(Math.max(1, pr - 0.25));
-      else if (pr > 0.8) setPR(Math.max(0.8, pr - 0.1));
+      // Phase 31: never below 1x: under it the picture breaks up into blocks
     }
     perf.n = 0; perf.t = 0;
   }
@@ -4332,6 +4357,8 @@ $('#rotate').addEventListener('click', gameMode);
 
 // ------------------------------------------------------------------ boot
 (async () => {
+  // Phase 31: register the storage worker first, so this very first download is already kept on the device
+  try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); } catch (e) {}
   const pbar = $('#pbar'), ptext = $('#ptext'), ppct = $('#ppct'), ptip = $('#ptip');
   const TIPS = ['Tip: press T or tap Guided Tour for an automatic walk-through.', 'Tip: walk up to a door and it opens by itself.', 'Tip: hold Shift to run.',
     'Tip: on a phone, drag the gold joystick to walk and swipe to look around.', 'Tip: the Quality menu makes the tour smoother on older phones.', 'Tip: press F to show the frame rate.'];
@@ -4362,6 +4389,13 @@ $('#rotate').addEventListener('click', gameMode);
     show();
     await Promise.all([go(want, { ...atOpt, progress: (f) => { gF = f; show(); }, silent: true }), hdWait]);
     clearInterval(tipT); pbar.style.width = '100%'; ppct.textContent = '100%'; ptext.textContent = 'Concept visualisation of the planned campus · not yet built';
+    // Phase 31: after the first visit every file stays on the device (service worker), and the other places download
+    // quietly in the background on Wi-Fi / 4G, so going inside any building later opens from storage
+    setTimeout(async () => {
+      const cn = navigator.connection || {}; if (cn.saveData || /2g|3g/.test(cn.effectiveType || '')) return;
+      const urls = [...new Set(Object.values(PLACES).map((p) => p.url).filter(Boolean))];
+      for (const u of urls) { try { await fetch(u, { priority: 'low' }); } catch (e) {} await wait(300); }
+    }, 8000);
     const st = $('#start'); st.style.display = 'inline-flex';
     st.onclick = () => {
       sfx.start(); chat.start();
