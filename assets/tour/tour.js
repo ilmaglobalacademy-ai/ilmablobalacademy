@@ -681,8 +681,11 @@ function buildPlazaDecor(root) {
     for (let x = x0 + 1; x <= x1 - 1; x += 1.25) { lights.push([x, y + inw * 0.3, 0.62 + Math.sin(x * 0.9) * 0.05]); }
     for (let x = x0 + 1.5; x <= x1 - 1.5; x += 1.9 + R(++n) * 1.6) { if (R(n * 3) < 0.15) continue; fl.push([x, y + inw * (1.0 + R(n * 5) * 0.7), 0.8 + R(n * 7) * 0.6, n]); }
   }
-  const fg = new THREE.IcosahedronGeometry(1, 1); { const p = fg.attributes.position; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i); const k = 0.78 + 0.32 * Math.abs(Math.sin(v.x * 5.1) * Math.cos(v.z * 4.3 + v.y * 3)); p.setXYZ(i, v.x * k, Math.max(-0.2, v.y) * k * 0.8, v.z * k); } fg.computeVertexNormals(); }
-  const fm = new THREE.MeshStandardMaterial({ roughness: 0.78, color: 0xffffff });
+  // Phase 33: soft round shrubs (smooth normals, gentle lumps) covered in small leaves and five-petal blossoms,
+  // instead of faceted coloured blobs
+  const fg = new THREE.SphereGeometry(1, 28, 18); { const p = fg.attributes.position; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i); const k = 0.86 + 0.14 * Math.sin(v.x * 4.1 + v.z * 2.3) * Math.cos(v.z * 3.7 - v.y * 2.9) + 0.04 * Math.sin(v.y * 5.0 + v.x * 4.0); p.setXYZ(i, v.x * k, Math.max(-0.25, v.y) * k * 0.82, v.z * k); } fg.computeVertexNormals(); }
+  const fm = new THREE.MeshStandardMaterial({ roughness: 0.62, color: 0xffffff });
+  foliage(fm, { h0: 0, h1: 3, sway: 0.03, flutter: 0.02, vary: 0.1, rough: 0.6, clump: 0.15, leaf: 1.9, petal: true, dense: true });
   const F = new THREE.InstancedMesh(fg, fm, fl.length), col = new THREE.Color(), pinks = [0xd9407f, 0xe85a9c, 0xc23270, 0xf07fb4, 0xf4f0e8];
   fl.forEach(([x, y, r, k], i) => { m4.compose(new THREE.Vector3(x, r * 0.55, -y), q.setFromAxisAngle(up, k), new THREE.Vector3(r * 1.25, r, r * 1.1)); F.setMatrixAt(i, m4); F.setColorAt(i, col.setHex(pinks[k % 5])); });
   const lg = new THREE.SphereGeometry(0.11, 6, 4), lm = new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffc46e, emissiveIntensity: 4 });
