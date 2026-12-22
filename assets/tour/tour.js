@@ -390,8 +390,9 @@ function crownGeo(fronds, seg, seed) {
   const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
   for (let k = 0; k < fronds; k++) {
     const yaw = k * 2.39996 + rnd() * 0.2, age = k / fronds;           // young fronds stand up, old ones bend down
-    frondParts(4.6 + rnd() * 1.4, 1.0 + rnd() * 0.15, seg, 0.85 - age * 1.2, yaw, false, out);
+    frondParts(5.4 + rnd() * 1.6, 1.12 + rnd() * 0.15, seg, 0.8 - age * 1.25, yaw, false, out);
   }
+  for (let k = 0; k < (fronds / 3 | 0); k++) frondParts(3.6 + rnd() * 1.0, 0.95, Math.max(5, seg - 3), 1.05 + rnd() * 0.25, k * 2.39996 + 1.1, false, out);
   for (let k = 0; k < 4; k++) frondParts(2.8 + rnd(), 0.4, Math.max(4, seg / 2 | 0), -1.0 - rnd() * 0.3, k * 1.7 + rnd(), true, out);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(out.P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(out.U, 2));
@@ -405,7 +406,7 @@ function trunkGeo(bend, radial) {
   const p = g.attributes.position, uv = g.attributes.uv, c = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     const s = uv.getX(i); curve.getPointAt(s, c);
-    const rad = 0.34 - 0.1 * s + 0.07 * Math.exp(-s * 18) + 0.09 * Math.exp(-(1 - s) * 14);
+    const rad = 0.42 - 0.11 * s + 0.1 * Math.exp(-s * 16) + 0.11 * Math.exp(-(1 - s) * 12);
     p.setXYZ(i, c.x + (p.getX(i) - c.x) * rad, c.y, c.z + (p.getZ(i) - c.z) * rad);
     uv.setXY(i, uv.getY(i), s * 7);
   }
@@ -472,10 +473,13 @@ function buildPalms(root) {
   const trunks = palms.map((c) => ({ x: c.bx, z: c.bz, lo: c.bl, hi: c.th, tx: c.tx, tz: c.tz }));
   if (!trunks.length) return;
   const LITE = isTouch || LOW, bark = palmBarkTex(), frond = palmFrondTex();
-  const tMat = new THREE.MeshStandardMaterial({ map: bark, bumpMap: bark, bumpScale: 2.2, roughness: 0.92, color: 0xd8cfc4 }); palmWind(tMat, false);
+  const tMat = new THREE.MeshStandardMaterial({ map: bark, bumpMap: bark, bumpScale: 3.4, roughness: 0.92, color: 0xd8cfc4, emissive: 0xffa75a, emissiveIntensity: 0.5 }); palmWind(tMat, false);
+  { const ob = tMat.onBeforeCompile; tMat.onBeforeCompile = (sh, r) => { ob(sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= exp(-vMapUv.y * 0.75) * (0.6 + 0.4 * diffuseColor.r);'); };
+    const ok = tMat.customProgramCacheKey; tMat.customProgramCacheKey = () => ok.call(tMat) + 'up'; }
   const cMat = new THREE.MeshStandardMaterial({ map: frond, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.62, metalness: 0, vertexColors: true, color: 0xe8f0d8 }); palmWind(cMat, true);
   const shapes = [trunkGeo(0.0, LITE ? 7 : 10), trunkGeo(0.04, LITE ? 7 : 10), trunkGeo(0.07, LITE ? 7 : 10)];
-  const crowns = [crownGeo(LITE ? 18 : 28, LITE ? 7 : 12, 7), crownGeo(LITE ? 18 : 28, LITE ? 7 : 12, 91)];
+  const crowns = [crownGeo(LITE ? 24 : 38, LITE ? 7 : 12, 7), crownGeo(LITE ? 24 : 38, LITE ? 7 : 12, 91)];
   const inv = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const T = shapes.map((s) => new THREE.InstancedMesh(s.g, tMat, trunks.length)), Cr = crowns.map((g) => new THREE.InstancedMesh(g, cMat, trunks.length));
   const tn = [0, 0, 0], cn = [0, 0];
@@ -485,10 +489,18 @@ function buildPalms(root) {
     sc.set(1 + (i % 5) * 0.04, h, 1 + (i % 5) * 0.04); pos.set(t.x, t.lo - 0.15, t.z);
     m4.compose(pos, q, sc).premultiply(inv); T[vi].setMatrixAt(tn[vi]++, m4);
     const top = shapes[vi].top.clone().multiply(sc).applyQuaternion(q).add(pos);
-    const cs = 0.92 + ((i * 13) % 7) * 0.04; sc.set(cs, cs, cs);
+    const cs = 1.08 + ((i * 13) % 7) * 0.045; sc.set(cs, cs, cs);
     q.setFromAxisAngle(up, yaw * 1.7 + 0.5); m4.compose(top, q, sc).premultiply(inv); Cr[ci].setMatrixAt(cn[ci]++, m4);
   });
   const G = new THREE.Group(); G.name = 'Palms';
+  {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,196,120,0.75)'); gr.addColorStop(0.35, 'rgba(255,170,90,0.3)'); gr.addColorStop(1, 'rgba(255,160,80,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const gm = new THREE.InstancedMesh(new THREE.PlaneGeometry(4.2, 4.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.55 }), trunks.length);
+    trunks.forEach((t, i) => { m4.makeTranslation(t.x, t.lo + 0.06, t.z).premultiply(inv); gm.setMatrixAt(i, m4); });
+    gm.renderOrder = 1; gm.computeBoundingSphere(); G.add(gm);
+  }
   T.forEach((m, i) => { m.count = tn[i]; m.castShadow = !isTouch; m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); });
   Cr.forEach((m, i) => { m.count = cn[i]; m.castShadow = !isTouch; m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); });
   root.add(G);
