@@ -47,6 +47,18 @@ select.btn{padding-right:14px}select.btn option{background:#0a1a3c;color:#f3ecdc
 #act{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:6;display:none}
 #map{position:fixed;right:14px;bottom:14px;width:170px;height:170px;z-index:5;padding:0;overflow:hidden}
 #map canvas{width:100%;height:100%;display:block}
+body.capon #act{bottom:var(--capTop)!important}
+#pass{position:fixed;right:14px;bottom:192px;z-index:6;padding:6px 12px;border-radius:99px;color:#f3e6c4;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;border:1px solid rgba(229,182,90,.55)}
+#pass b{color:#e8c66a}#pass.done{background:linear-gradient(180deg,#fdeaa9,#e0ad46);color:#1a1405}#pass.done b{color:#1a1405}
+#pass.pop{animation:passpop .9s ease}@keyframes passpop{0%{transform:scale(1)}30%{transform:scale(1.35);box-shadow:0 0 0 6px rgba(232,198,106,.35)}100%{transform:scale(1)}}
+#passPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:18px 20px;opacity:0;transition:opacity .25s}
+#passPanel.show{opacity:1}#passPanel small{color:var(--gold-l);font-size:11.5px;letter-spacing:.04em}#passPanel h3{font-family:"Playfair Display",serif;color:var(--gold-l);font-size:21px;margin:4px 0 2px}
+#passPanel .pp-sub{color:var(--muted);font-size:13.5px}.pp-bar{height:6px;border-radius:9px;background:rgba(255,255,255,.12);margin:10px 0 12px;overflow:hidden}.pp-bar i{display:block;height:100%;background:linear-gradient(90deg,#e0ad46,#fdeaa9)}
+#passPanel ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin:0;padding:0}
+#passPanel li button{width:100%;text-align:left;padding:7px 9px;border-radius:10px;border:1px dashed rgba(255,255,255,.25);background:transparent;color:var(--muted);font:500 12.5px/1.3 system-ui,sans-serif;cursor:pointer}
+#passPanel li button.seen{border:1px solid rgba(232,198,106,.6);background:rgba(232,198,106,.12);color:#f3e6c4}#passPanel li button.seen::after{content:" ✓";color:#e8c66a;font-weight:700}
+.pp-cert{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}.pp-cert label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}.pp-cert input{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid rgba(232,198,106,.5);background:rgba(0,0,0,.25);color:#fff;font-size:14px}
+#passPanel .ic-x{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(229,182,90,.4);background:rgba(8,23,56,.7);color:var(--ink);cursor:pointer;font-size:14px}
 #help{position:fixed;right:14px;top:72px;z-index:5;padding:12px 14px;font-size:12px;line-height:1.7;color:var(--muted);max-width:240px}
 #help b{color:var(--ink)}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at center,#0d2250,#040c22 70%);z-index:20;transition:opacity .6s}
@@ -126,7 +138,7 @@ body.touch #joy{display:block}
 #photoBar input[type=checkbox]{accent-color:#e5b65a;width:16px;height:16px}
 #photoBar input[type=range]{width:110px;accent-color:#e5b65a}
 #photoBar .pb-cv{font-size:10.5px;color:var(--muted);max-width:150px;white-space:normal;line-height:1.3}
-body.photo .top,body.photo #caption,body.photo #map,body.photo #joy,body.photo #help,body.photo #act,body.photo .cv,body.photo #live,body.photo #fps{display:none!important}
+body.photo .top,body.photo #caption,body.photo #map,body.photo #pass,body.photo #joy,body.photo #help,body.photo #act,body.photo .cv,body.photo #live,body.photo #fps{display:none!important}
 body.photo #cross{width:34px;height:34px;margin:-17px;background:none;border:1.5px solid rgba(248,221,152,.85);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:16}
 #flash.go{animation:fl .55s ease-out}
@@ -287,6 +299,8 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
 <div id="caption" class="glass"><h3></h3><p></p><span class="cap-row"><a class="cap-don" data-donate="room" href="donate.html?for=brick&amp;src=tour">🧱 Help build ILMA</a><a class="cap-don cap-sh" data-share href="#">🔗 Share</a></span></div>
 <div id="hint" class="glass"></div>
 <button class="btn gold" id="act"></button>
+<button class="glass" id="pass" type="button" aria-label="Explorer Passport"></button>
+<div id="passPanel" class="glass" hidden role="dialog" aria-label="Explorer Passport"><button class="ic-x" id="ppX" type="button" aria-label="Close">✕</button><small>Explorer Passport · saved on this device</small><h3></h3><p class="pp-sub"></p><div class="pp-bar"><i></i></div><ul></ul><div class="pp-cert" hidden><label for="ppName">Name on the certificate (optional)</label><input id="ppName" maxlength="40" placeholder="e.g. Abdullah Rahman" autocomplete="name"><div class="ic-btns"><button class="btn gold" id="ppSave" type="button">⬇ Save certificate</button><button class="btn" id="ppShare" type="button">🔗 Share</button><a class="btn" data-donate="room" href="donate.html?for=brick&amp;src=tour">🧱 Help build it</a></div></div></div>
 <div id="map" class="glass"><canvas width="340" height="340"></canvas><b id="mapName"></b></div>
 <button id="chatBtn" type="button" hidden aria-label="Live chat (C)" title="Live chat (C)">💬<i id="chatBadge" hidden></i><small>Chat</small></button>
 <div id="chatFeed" aria-hidden="true"></div>
@@ -325,7 +339,7 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
   <button class="btn gold" id="start">Start the tour</button>
 </div>
 <noscript><p style="padding:30px">The virtual tour needs JavaScript and WebGL.</p></noscript>
-<script type="module" src="assets/tour/tour.js?v=20261222P19"></script>
+<script type="module" src="assets/tour/tour.js?v=20261222P20"></script>
 <script src="assets/track.js?v=20261215b" defer></script>
 </body>
 </html>

@@ -1695,7 +1695,7 @@ async function go(place, opts = {}) {
   life.enter(place); sfx.setPlace(CL ? 'campus' : place);
   if (roomBack && ROOM_INTRO[place] && !opts.silent) say(roomBack.label + ' · ' + ORDN[PLACES[roomBack.to].floor] + ' Floor', ROOM_INTRO[place] + ' The door behind you leads back to the corridor.', 8000);
   else if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
-  setDonate();
+  setDonate(); passVisit();
   if (place === 'campus') load('mosque').catch(() => {});
   if (!LOW) for (const pt of P.portals) if (pt.to && pt.to !== 'campus') load(pt.to).catch(() => {});
 }
@@ -1705,7 +1705,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const cap = $('#caption'); let capTimer;
 function say(t, d, ms = 6500) {
   cap.querySelector('h3').textContent = t; cap.querySelector('p').textContent = d; cap.classList.add('show');
-  clearTimeout(capTimer); capTimer = setTimeout(() => cap.classList.remove('show'), ms);
+  // Phase 20: lift the 'E · …' door prompt above the card so it no longer covers the title
+  document.body.style.setProperty('--capTop', (innerHeight - cap.getBoundingClientRect().top + 10) + 'px'); document.body.classList.add('capon');
+  clearTimeout(capTimer); capTimer = setTimeout(() => { cap.classList.remove('show'); document.body.classList.remove('capon'); }, ms);
 }
 
 // ------------------------------------------------------------------ input
@@ -2551,6 +2553,89 @@ async function shareRoom() {
   window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
   say(copied ? 'Link copied' : 'Share this place', url, 6000);
 }
+// ------------------------------------------------------------------ Phase 20: Explorer Passport
+// Counts the places you have been inside (kept on this device only). All of them -> a certificate to save or share.
+const PASS_KEY = 'ilmaPassport1';
+const passEl = $('#pass'), passPanel = $('#passPanel');
+let passSeen = new Set(); try { passSeen = new Set(JSON.parse(localStorage.getItem(PASS_KEY) || '[]')); } catch (e) {}
+const PASS_LIST = [...document.querySelectorAll('#bPlace option')].filter((o) => SHARE_PAGES.has(o.value)).map((o) => ({ k: o.value, label: o.textContent }));
+const passTotal = PASS_LIST.length;
+const passCount = () => PASS_LIST.filter((p) => passSeen.has(p.k)).length;
+function placePass() {
+  const r = $('#map').getBoundingClientRect(); if (!r.width) return;
+  passEl.style.right = Math.max(8, innerWidth - r.right) + 'px'; passEl.style.bottom = (innerHeight - r.top + 8) + 'px';
+}
+function drawPass(pop) {
+  const n = passCount();
+  passEl.innerHTML = '🧭 <b>' + n + '</b>/' + passTotal; passEl.title = 'Explorer Passport: ' + n + ' of ' + passTotal + ' places explored';
+  passEl.classList.toggle('done', n >= passTotal);
+  if (pop) { passEl.classList.remove('pop'); void passEl.offsetWidth; passEl.classList.add('pop'); }
+  placePass();
+}
+function passVisit() {
+  const k = shareKey(); if (!k || passSeen.has(k)) { drawPass(false); return; }
+  passSeen.add(k); try { localStorage.setItem(PASS_KEY, JSON.stringify([...passSeen])); } catch (e) {}
+  drawPass(true);
+  const n = passCount();
+  if (n >= passTotal) setTimeout(() => openPass(true), 2500);
+  else if (n === Math.ceil(passTotal / 2)) setTimeout(() => say('Halfway there!', 'You have explored ' + n + ' of ' + passTotal + ' places. Explore them all to earn your ILMA Explorer certificate.', 7000), 9000);
+}
+function openPass(finished) {
+  if (document.pointerLockElement) document.exitPointerLock();
+  const n = passCount(), all = n >= passTotal;
+  passPanel.querySelector('h3').textContent = all ? 'MashaAllah, you explored them all!' : 'Explorer Passport';
+  passPanel.querySelector('.pp-sub').textContent = all ? 'All ' + passTotal + ' places of the planned campus. Your certificate is ready.' : n + ' of ' + passTotal + ' places explored. Tap a place to go there.';
+  const ul = passPanel.querySelector('ul'); ul.innerHTML = '';
+  for (const p of PASS_LIST) {
+    const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button';
+    b.textContent = p.label; b.className = passSeen.has(p.k) ? 'seen' : '';
+    b.onclick = () => { closePass(); stopAuto(); roomBack = null; if (p.k !== player.place) go(p.k, p.k === 'campus' && player.place !== 'campus' ? arriveAt('campus') : {}); };
+    li.appendChild(b); ul.appendChild(li);
+  }
+  passPanel.querySelector('.pp-cert').hidden = !all;
+  passPanel.querySelector('.pp-bar i').style.width = (n / passTotal * 100).toFixed(1) + '%';
+  passPanel.hidden = false; requestAnimationFrame(() => passPanel.classList.add('show'));
+  if (finished) sfx.event('click');
+}
+function closePass() { passPanel.classList.remove('show'); passPanel.hidden = true; }
+passEl.onclick = () => openPass(false);
+$('#ppX').onclick = closePass;
+addEventListener('resize', placePass);
+// certificate: drawn here in the browser; the name never leaves this device
+async function certBlob() {
+  const nm = ($('#ppName').value || '').replace(/[<>]/g, '').trim().slice(0, 40) || 'A Friend of ILMA';
+  const W = 1600, H = 1130, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { await Promise.all(['700 80px "Playfair Display"', '600 30px Inter', '400 30px Inter'].map((f) => document.fonts.load(f))); } catch (e) {}
+  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#fbf6e9'); bg.addColorStop(1, '#f1e6c8'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#0e482c'; g.lineWidth = 26; g.strokeRect(13, 13, W - 26, H - 26);
+  g.strokeStyle = '#c99a3c'; g.lineWidth = 4; g.strokeRect(46, 46, W - 92, H - 92); g.lineWidth = 1.5; g.strokeRect(58, 58, W - 116, H - 116);
+  const emb = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'assets/emblem.png'; });
+  if (emb) g.drawImage(emb, W / 2 - 80, 92, 160, 160 * emb.height / emb.width);
+  g.textAlign = 'center'; g.fillStyle = '#0e482c';
+  g.font = '600 30px Inter, sans-serif'; g.fillText('ILMA GLOBAL ACADEMY  ·  3D VIRTUAL TOUR', W / 2, 300);
+  g.font = '700 84px "Playfair Display", serif'; g.fillStyle = '#0b3a24'; g.fillText('Certificate of Exploration', W / 2, 400);
+  g.fillStyle = '#c99a3c'; g.fillRect(W / 2 - 160, 432, 320, 4);
+  g.font = '400 32px Inter, sans-serif'; g.fillStyle = '#3d3a30'; g.fillText('This is to certify that', W / 2, 510);
+  let fs = 78; g.font = '700 ' + fs + 'px "Playfair Display", serif'; while (g.measureText(nm).width > W - 300 && fs > 40) { fs -= 4; g.font = '700 ' + fs + 'px "Playfair Display", serif'; }
+  g.fillStyle = '#8a6418'; g.fillText(nm, W / 2, 610);
+  g.font = '400 32px Inter, sans-serif'; g.fillStyle = '#3d3a30';
+  g.fillText('explored all ' + passTotal + ' places of the planned ILMA Global Academy campus:', W / 2, 690);
+  g.fillText('the masjid, classrooms, labs, library, hostels and offices.', W / 2, 736);
+  const d = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  g.font = '600 28px Inter, sans-serif'; g.fillStyle = '#0e482c'; g.fillText(d, W / 2, 830);
+  g.font = 'italic 400 30px "Playfair Display", serif'; g.fillStyle = '#5b5444'; g.fillText('“Seeking knowledge is an obligation upon every Muslim.” (Sunan Ibn Majah 224)', W / 2, 920);
+  g.font = '400 22px Inter, sans-serif'; g.fillStyle = '#6d6656';
+  g.fillText('Concept visualisation of a planned campus, not yet built  ·  academy.ilmah.in', W / 2, 1030);
+  return new Promise((res) => c.toBlob(res, 'image/png'));
+}
+$('#ppSave').onclick = async () => { const b = await certBlob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ILMA-Explorer-Certificate.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+$('#ppShare').onclick = async () => {
+  const b = await certBlob(); const f = new File([b], 'ILMA-Explorer-Certificate.png', { type: 'image/png' });
+  const text = 'I explored all ' + passTotal + ' places of the planned ILMA Global Academy campus in 3D (a concept visualisation). Walk it yourself: https://academy.ilmah.in/tour.html · Help build it: https://academy.ilmah.in/donate.html';
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text }); return; } if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  $('#ppSave').click(); window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+};
+drawPass(false);
 for (const b of document.querySelectorAll('[data-share]')) b.addEventListener('click', (e) => { e.preventDefault(); shareRoom(); });
 function setDonate() {
   try { const q = new URLSearchParams(location.search); q.set('place', player.place); q.delete('at'); q.delete('src'); history.replaceState(null, '', location.pathname + '?' + q.toString()); } catch (e) {}
