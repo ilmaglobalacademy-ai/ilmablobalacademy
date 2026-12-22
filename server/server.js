@@ -192,6 +192,7 @@ const server = http.createServer(async (req, res) => {
         id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: "pending",
         name: clean(b.name, 60), country: clean(b.country, 40), city: clean(b.city, 40), contact: clean(b.contact, 60),
         purpose: PURPOSES.includes(b.purpose) ? b.purpose : "General donation", amount,
+        room: clean(b.room, 50).replace(/[^A-Za-z0-9 '&·–-]/g, ""),
         utr: clean(b.utr, 22).replace(/[^A-Za-z0-9]/g, ""), public: b.public !== false, source: "website", ip: crypto.createHash("sha256").update(ip).digest("hex").slice(0, 12)
       };
       if (!r.country) r.country = ccName(ccOf(req, ip)) || "Not shared";

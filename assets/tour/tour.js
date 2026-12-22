@@ -1695,6 +1695,7 @@ async function go(place, opts = {}) {
   life.enter(place); sfx.setPlace(CL ? 'campus' : place);
   if (roomBack && ROOM_INTRO[place] && !opts.silent) say(roomBack.label + ' · ' + ORDN[PLACES[roomBack.to].floor] + ' Floor', ROOM_INTRO[place] + ' The door behind you leads back to the corridor.', 8000);
   else if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
+  setDonate();
   if (place === 'campus') load('mosque').catch(() => {});
   if (!LOW) for (const pt of P.portals) if (pt.to && pt.to !== 'campus') load(pt.to).catch(() => {});
 }
@@ -1978,6 +1979,10 @@ function startAuto() {
   }
 }
 function endDrone() { const D = auto && auto.drone; if (!D) return; if (D.fog && scene.fog) { scene.fog.near = D.fog[0]; scene.fog.far = D.fog[1]; scene.fog.color.setHex(D.fog[2]); } auto.drone = null; camSnap = true; }
+// end of a guided tour: a thank-you and a way to help, kept on screen longer
+function thankVisitor() {
+  setDonate(); say('JazakAllahu khairan for visiting', 'This campus is planned, not yet built. Every brick you sponsor brings the ' + roomName().replace(/ \(.*\)$/, '') + ' one step closer, in sha Allah.', 16000);
+}
 function stopAuto() { if (!auto) return; endDrone(); auto = null; $('#bAuto').textContent = '▶ Guided Tour'; }
 const ease = (u) => u * u * (3 - 2 * u);
 function droneCam(dt, eye) {
@@ -2008,15 +2013,15 @@ function runAuto(dt) {
     }
     if (auto.pause <= 0) {
       if (s.go) { const to = s.go, from = player.place; stopAuto(); go(to, { ...arriveAt(to, from), silent: true }).then(() => startAuto()); return; }
-      if (s.end) { stopAuto(); return; }
-      auto.i++; if (auto.i >= auto.steps.length) stopAuto();
+      if (s.end) { stopAuto(); thankVisitor(); return; }
+      auto.i++; if (auto.i >= auto.steps.length) { stopAuto(); thankVisitor(); }
     }
     player.moving = 0; return;
   }
   const speed = player.place === 'campus' ? 16 : player.place === 'mosque' ? 20 : player.place.startsWith('lobby') ? 7 : 5;
   if (d < 0.6) {
     if (s.t) { say(s.t, s.d); auto.pause = player.place === 'campus' ? 4.2 : 4.5; }
-    else { auto.i++; if (auto.i >= auto.steps.length) stopAuto(); }
+    else { auto.i++; if (auto.i >= auto.steps.length) { stopAuto(); thankVisitor(); } }
     return;
   }
   const yaw = Math.atan2(-dx, dy); player.yaw = angLerp(player.yaw, yaw, dt * 3);
@@ -2529,7 +2534,15 @@ function pickHot(cx, cy) {
   openInfo(hotspots.find((h) => h.sp === hit.object)); return true;
 }
 const infoEl = $('#info');
+// Phase 18: every place in the tour links to the donate page with its own name ("help build the Library")
+const roomName = () => { const k = player.place; return k === 'campus' ? 'ILMA Global Academy' : NAMES[k] || PLACE_NAME[k] || 'ILMA Global Academy'; };
+const donateURL = () => 'donate.html?for=brick&room=' + encodeURIComponent(roomName()) + '&src=tour';
+function setDonate() {
+  const n = roomName(), short = n.replace(/^Academic /, '').replace(/ \(.*\)$/, '');
+  for (const a of document.querySelectorAll('[data-donate]')) { a.href = donateURL(); if (a.dataset.donate === 'room') a.textContent = '🧱 Help build ' + (player.place === 'campus' ? 'ILMA' : short.length > 26 ? 'this' : 'the ' + short); }
+}
 function openInfo(h) {
+  setDonate();
   if (!h || !infoEl) return; if (document.pointerLockElement) document.exitPointerLock();
   infoEl.querySelector('h3').textContent = h.t; infoEl.querySelector('p').textContent = h.d; infoEl.hidden = false;
   requestAnimationFrame(() => infoEl.classList.add('show')); sfx.event('click');

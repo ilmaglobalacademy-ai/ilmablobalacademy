@@ -3328,3 +3328,9 @@ body.ap-on .ap-tabs button,body.ap-on .ap-tabs a{flex:none}
 @media (max-width:560px){.xr-pv,.xr-tm,.xr-ct{grid-template-columns:minmax(0,1fr) repeat(4,minmax(38px,auto))}}
 .xr .dm-k>div{min-width:0}
 .xr .dm-k.tx b{white-space:normal;font-size:max(15px,calc(30*var(--k)));line-height:1.15}
+
+/* Phase 18: donation started from the 3D tour */
+.dv-room{display:flex;gap:10px;align-items:flex-start;margin:4px 0 14px;padding:10px 14px;border-radius:14px;background:rgba(224,173,70,.12);border:1px solid rgba(224,173,70,.4);font-size:14px;line-height:1.45}
+.dv-room>span{font-size:20px;line-height:1.2}
+.dv-room b{color:#f3d27a}
+.dv-room small{display:block;opacity:.7;font-size:12px}

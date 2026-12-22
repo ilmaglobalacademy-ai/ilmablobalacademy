@@ -99,6 +99,18 @@
   amtIn.addEventListener("input", () => setAmount(+amtIn.value, true));
   const purpose = () => ($("input[name=pfor]:checked") || {}).value || "General donation";
 
+  // Phase 18: arriving from the 3D tour ("Help build the Library") preselects Brick and remembers the place
+  const QS = new URLSearchParams(location.search);
+  const ROOM = (QS.get("room") || "").replace(/[^A-Za-z0-9 '&·–\-]/g, "").replace(/\s+/g, " ").trim().slice(0, 50);
+  const FOR = { brick: "Sponsor a brick", student: "Sponsor a student", patron: "Founding patron" }[QS.get("for")];
+  if (FOR) { const r = $(`input[name=pfor][value="${FOR}"]`); if (r) r.checked = true; }
+  if (ROOM) {
+    const b = document.createElement("div"); b.className = "dv-room";
+    b.innerHTML = `<span aria-hidden="true">🧱</span><p>From the 3D tour: you are helping build the <b></b>. <small>Concept visualisation of the planned campus.</small></p>`;
+    b.querySelector("b").textContent = ROOM === "ILMA Global Academy" ? "ILMA Global Academy campus" : ROOM;
+    const h = $("#give .dv-h"); if (h) h.after(b);
+  }
+
   // tier buttons on the page preselect a purpose
   $$("[data-pick]").forEach((a) => a.addEventListener("click", () => {
     const r = $(`input[name=pfor][value="${a.dataset.pick}"]`);
@@ -182,12 +194,12 @@
 
   /* ---------- pay ---------- */
   let receipt = null;
-  const rows = (r) => [["Purpose", r.purpose], ["Name", r.name], ["From", (r.country || "Detected on submit") + (r.city ? " · " + r.city : "")], ["Amount", X.inr(r.amount), "tot"]]
+  const rows = (r) => [["Purpose", r.purpose], ...(r.room ? [["For", r.room]] : []), ["Name", r.name], ["From", (r.country || "Detected on submit") + (r.city ? " · " + r.city : "")], ["Amount", X.inr(r.amount), "tot"]]
     .map(([k, v, c]) => `<div${c ? ` class="${c}"` : ""}><span>${k}</span><b>${X.esc(v)}</b></div>`).join("");
   function buildPay() {
     const name = $("#nm").value.trim(), c = country(), city = $("#city").value.trim();
     const note = ("ILMA " + name + " " + (ct.value && ct.value !== "__other" ? ct.value : c)).slice(0, 50);
-    receipt = { purpose: purpose(), name, country: c, city, contact: $("#ph").value.trim(), public: $("#pub").checked, amount, note };
+    receipt = { purpose: purpose(), room: ROOM, name, country: c, city, contact: $("#ph").value.trim(), public: $("#pub").checked, amount, note };
     const url = upiUrl(amount, note);
     $("#qrBig").innerHTML = qrSvg(url);
     $(".dv-s3 h3").textContent = "Pay " + X.inr(amount) + " with UPI";
@@ -206,7 +218,7 @@
     let saved = false;
     try {
       const r = await fetch("api/donations", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: receipt.name, country: receipt.country, city: receipt.city, contact: receipt.contact, amount: receipt.amount, purpose: receipt.purpose, utr: receipt.utr, public: receipt.public }) });
+        body: JSON.stringify({ name: receipt.name, country: receipt.country, city: receipt.city, contact: receipt.contact, amount: receipt.amount, purpose: receipt.purpose, room: receipt.room, utr: receipt.utr, public: receipt.public }) });
       saved = r.ok;
     } catch (e) {}
     btn.disabled = false;
