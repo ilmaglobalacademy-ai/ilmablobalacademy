@@ -88,6 +88,35 @@ body.capon #act{bottom:var(--capTop)!important}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(248,221,152,.8);z-index:4;pointer-events:none}
 @media (max-width:720px){#help{display:none}#bQ{max-width:44px;padding-left:12px;padding-right:12px;color:transparent;text-shadow:0 0 0 var(--ink)}#fps{top:auto;bottom:206px}.brand b{font-size:14px}.btn{padding:8px 11px;font-size:12px}#map{width:120px;height:120px;bottom:70px}#caption{bottom:200px}.cv{bottom:8px;left:8px;right:8px;text-align:center}}
 body.touch #joy{display:block}
+/* Phase 29: drone view HUD */
+#droneHud{position:fixed;inset:0;z-index:4;pointer-events:none;font:600 12px Inter,sans-serif;color:#e9f6ff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#droneHud[hidden]{display:none}
+.dh-fr i{position:absolute;width:46px;height:46px;border:2px solid rgba(233,246,255,.85)}
+.dh-fr i:nth-child(1){left:7%;top:16%;border-right:0;border-bottom:0}.dh-fr i:nth-child(2){right:7%;top:16%;border-left:0;border-bottom:0}
+.dh-fr i:nth-child(3){left:7%;bottom:12%;border-right:0;border-top:0}.dh-fr i:nth-child(4){right:7%;bottom:12%;border-left:0;border-top:0}
+.dh-top{position:absolute;top:76px;left:50%;transform:translateX(-50%);display:flex;gap:18px;align-items:center;letter-spacing:.08em;background:rgba(4,14,30,.35);padding:5px 14px;border-radius:999px;backdrop-filter:blur(4px)}
+.dh-top em{font-style:normal;font-variant-numeric:tabular-nums}
+.dh-rec b{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b3b;margin-right:6px;vertical-align:-1px;animation:dhBlink 1s steps(2) infinite}
+@keyframes dhBlink{50%{opacity:.15}}
+.dh-mode{color:#ffd27a}
+.dh-cmp{position:absolute;top:108px;left:50%;transform:translateX(-50%);width:360px;height:34px}
+.dh-cmp canvas{width:100%;height:100%}.dh-cmp s{position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-bottom-color:#ffd27a}
+.dh-ret{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border:1.5px solid rgba(233,246,255,.7);border-radius:50%}
+.dh-ret i{position:absolute;background:rgba(233,246,255,.85)}.dh-ret i:first-child{left:50%;top:-12px;bottom:-12px;width:1.5px;margin-left:-.75px;clip-path:polygon(0 0,100% 0,100% 30%,0 30%,0 70%,100% 70%,100% 100%,0 100%)}
+.dh-ret i:last-child{top:50%;left:-12px;right:-12px;height:1.5px;margin-top:-.75px;clip-path:polygon(0 0,30% 0,30% 100%,0 100%,0 0,70% 0,100% 0,100% 100%,70% 100%)}
+.dh-g{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(4,14,30,.35);border:1px solid rgba(233,246,255,.35);border-radius:10px;padding:8px 12px;min-width:74px;backdrop-filter:blur(4px)}
+.dh-g b{font-size:26px;font-variant-numeric:tabular-nums;line-height:1}.dh-g small{opacity:.75;letter-spacing:.1em;font-size:10px}
+.dh-l{left:9%}.dh-r{right:9%}.dh-ds{margin-top:6px}.dh-ds em{font-style:normal}
+.dh-help{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);opacity:.8;background:rgba(4,14,30,.4);padding:5px 12px;border-radius:999px;white-space:nowrap}
+.dh-tb{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:120px;display:none;flex-direction:column;gap:10px;pointer-events:auto}
+.dh-tb button{width:54px;height:54px;border-radius:50%;border:1px solid rgba(229,182,90,.5);background:rgba(8,23,56,.6);color:#f3ecdc;font-size:20px;touch-action:none}
+.dh-tb button.on{background:rgba(229,182,90,.85);color:#08173a}
+#droneHud .dh-tb #dOrb{font-size:24px}
+body.touch .dh-tb{display:flex}body.touch .dh-help{display:none}
+body.drone #act,body.drone #cross,body.drone #caption,body.drone #help,body.drone #aim,body.drone #fund{display:none!important}
+body.drone #bDrone{background:rgba(229,182,90,.9);color:#08173a}
+@media (max-width:900px),(max-height:500px){.dh-top{top:50px;gap:10px;font-size:10.5px}.dh-cmp{top:80px;width:240px;height:26px}.dh-g{min-width:58px;padding:6px 8px}.dh-g b{font-size:19px}.dh-l{left:4%}.dh-r{right:4%}.dh-fr i{width:30px;height:30px}.dh-tb{bottom:24px;right:max(120px,env(safe-area-inset-right))}}
+
 #live{position:fixed;left:14px;top:72px;z-index:6;display:flex;align-items:center;gap:8px;padding:7px 13px;font:600 12px Inter,sans-serif;color:var(--ink)}
 #live[hidden]{display:none}#live b{color:var(--gold-l);font-weight:700}
 #live i{width:8px;height:8px;border-radius:50%;background:#ff4d4d;animation:lp 1.6s infinite}
@@ -344,6 +373,7 @@ body.photo #aim,body.photo #cross i{display:none}
   <a class="brand glass" href="index.html" title="Back to the website"><img src="assets/emblem.png" alt=""><span><b>ILMA Global Academy</b><small>Virtual Tour</small></span></a>
   <div class="btns">
     <button class="btn gold" id="bAuto">▶ Guided Tour</button>
+    <button class="btn" id="bDrone" type="button" title="Fly a camera drone over the campus (V)">🚁 Drone</button>
     <button class="btn" id="bGive" type="button" title="Donate for the place you are in">🧱 Donate</button>
     <select class="btn" id="bPlace" title="Go to a place">
       <option value="campus">🌳 Campus</option>
@@ -460,6 +490,16 @@ body.photo #aim,body.photo #cross i{display:none}
 <div id="shotView" hidden><div class="glass sv-card"><img alt="Your photo of the planned ILMA Global Academy campus (concept visualisation)"><div class="sv-btns"><button class="btn gold" id="svShare" type="button">Share</button><a class="btn" id="svSave" download="ilma-campus.jpg">Download</a><button class="btn" id="svClose" type="button">Close</button></div></div></div>
 <div class="cv glass"><b>Concept visualisation</b> · planned future campus, not yet built</div>
 <div id="joy"><i></i></div>
+<div id="droneHud" hidden aria-hidden="true">
+  <div class="dh-fr"><i></i><i></i><i></i><i></i></div>
+  <div class="dh-top"><span class="dh-rec"><b></b>REC <em id="dhT">00:00</em></span><span class="dh-mode">DRONE VIEW · 3D CONCEPT</span><span class="dh-hd">HDG <em id="dhHdg">000°</em></span></div>
+  <div class="dh-cmp"><canvas id="dhCmp" width="360" height="34"></canvas><s></s></div>
+  <div class="dh-ret"><i></i><i></i></div>
+  <div class="dh-g dh-l"><small>ALT</small><b id="dhAlt">0</b><small>m</small></div>
+  <div class="dh-g dh-r"><small>SPD</small><b id="dhSpd">0</b><small>km/h</small><small class="dh-ds">HOME <em id="dhDist">0 m</em></small></div>
+  <div class="dh-help">W A S D fly · Space up · Q down · Shift fast · Mouse look · O orbit · V land</div>
+  <div class="dh-tb"><button id="dUp" type="button" aria-label="Up">▲</button><button id="dDn" type="button" aria-label="Down">▼</button><button id="dOrb" type="button" aria-label="Orbit">⟳</button></div>
+</div>
 <div id="fade"><div id="fadeMsg"><span></span><b></b></div></div>
 <div id="rotate" role="dialog" aria-label="Turn your phone sideways"><div class="ph"></div><h2>Turn your phone sideways</h2><p>The 3D campus tour plays in landscape, like a game. Rotate your phone, or tap here for full screen.</p></div>
 <div id="fps" class="glass" hidden></div>
@@ -470,12 +510,13 @@ body.photo #aim,body.photo #cross i{display:none}
   <div class="bar"><i id="pbar"></i></div>
   <p id="ppct">0%</p>
   <p id="ptext">Loading the 3D campus…</p>
+  <button class="btn" id="hdSkip" type="button" hidden>Skip HD · start now</button>
   <p id="ptip"></p>
   <p id="lhint">📱↻ Best played sideways (landscape)</p>
   <button class="btn gold" id="start">Start the tour</button>
 </div>
 <noscript><p style="padding:30px">The virtual tour needs JavaScript and WebGL.</p></noscript>
-<script type="module" src="assets/tour/tour.js?v=20261222P28"></script>
+<script type="module" src="assets/tour/tour.js?v=20261222P29"></script>
 <script src="assets/track.js?v=20261215b" defer></script>
 </body>
 </html>

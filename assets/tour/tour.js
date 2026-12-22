@@ -16,7 +16,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { createLife } from './life.js?v=20261220p9f';
-import { createSound } from './sound.js?v=20261220p11';
+import { createSound } from './sound.js?v=20261222p29';
 import { createChat } from './chat.js?v=20261220c1';
 
 const $ = (s) => document.querySelector(s);
@@ -2048,7 +2048,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; } }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
@@ -2500,6 +2500,7 @@ let wingFrom = 'lobby';
 let roomBack = null;      // { to, at, label }: set when a room is entered from an upper-floor corridor
 const portalText = (pt) => (pt.back && roomBack ? 'Back to the ' + NAMES[roomBack.to] + ' corridor' :pt.to === 'lobby' && !pt.stairs && wingFrom !== 'lobby' ? 'Back to the ' + NAMES[wingFrom] + ' corridor' : pt.text);
 async function go(place, opts = {}) {
+  if (drone.on) setDrone(false);
   const CL = OUTD(place);
   fade.style.opacity = 1; await wait(player.place ? 650 : 0);
   if (player.place && models[player.place]) scene.remove(models[player.place]);
@@ -2554,7 +2555,7 @@ addEventListener('keydown', (e) => {
   if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
   keys[e.code] = true;
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { stopAuto(); e.preventDefault(); }
-  if (e.code === 'KeyT') startAuto();
+  if (e.code === 'KeyT' && !drone.on) startAuto();
   if (e.code === 'KeyF') { showFps = !showFps; fpsEl.hidden = !showFps; }
   if (e.code === 'KeyE' && nearPortal) usePortal(nearPortal);
   if (e.code === 'KeyC' || e.code === 'Enter') { e.preventDefault(); chat.toggle(); }
@@ -2584,6 +2585,7 @@ canvas.addEventListener('pointerup', (e) => {
   drag = null;
 });
 function look(dx, dy) {
+  if (drone.on) { if (drone.orbit) droneOrbit(false); drone.yaw -= dx * 0.0032; drone.pitch = Math.max(-1.45, Math.min(0.6, drone.pitch - dy * 0.0028)); return; }
   if (auto) stopAuto();
   player.yaw -= dx * 0.0032; player.pitch = Math.max(-1.2, Math.min(1.0, player.pitch - dy * 0.0028));
 }
@@ -2852,6 +2854,114 @@ function droneCam(dt, eye) {
   if (scene.fog && D.fog) { scene.fog.near = 260 + (D.fog[0] - 260) * e; scene.fog.far = 980 + (D.fog[1] - 980) * e; }
   if (u >= 1) endDrone();
 }
+// Phase 29: free-flying drone camera (campus). The visitor flies a camera drone: smooth inertia, banking on turns,
+// lift-off on start, altitude and speed read-outs, a compass, REC timer, and a cinematic orbit around what it looks at.
+// The walking position is kept and restored when the drone lands.
+const drone = { on: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: -0.25, roll: 0, up: 0, lift: 0, orbit: null, t0: 0, fog: null, home: null, hudT: 0 };
+const dHud = $('#droneHud'), dAlt = $('#dhAlt'), dSpd = $('#dhSpd'), dHdg = $('#dhHdg'), dDist = $('#dhDist'), dRec = $('#dhT'), dOrbB = $('#dOrb');
+const dCmp = $('#dhCmp'), dCtx = dCmp.getContext('2d');
+function droneBounds() { const [x0, x1, y0, y1] = PLACES.campus.bounds; return [x0 - 160, x1 + 160, y0 - 160, y1 + 160]; }
+async function setDrone(on) {
+  if (on === drone.on) return;
+  if (on) {
+    if (player.place !== 'campus') { await go('campus'); if (player.place !== 'campus') return; }
+    stopAuto(); if (photo.on) setPhoto(false);
+    drone.home = { x: player.pos.x, z: player.pos.z, yaw: player.yaw, pitch: player.pitch };
+    drone.pos.copy(camera.position); drone.vel.set(0, 0, 0); drone.yaw = player.yaw; drone.pitch = -0.18; drone.roll = 0;
+    drone.lift = 1; drone.orbit = null; drone.t0 = performance.now(); drone.up = 0;
+    drone.fog = scene.fog ? [scene.fog.near, scene.fog.far] : null;
+    drone.on = true; document.body.classList.add('drone'); dHud.hidden = false; dOrbB.classList.remove('on');
+    $('#bDrone').textContent = '✕ Land'; sfx.event && sfx.event('click');
+  } else {
+    drone.on = false; document.body.classList.remove('drone'); dHud.hidden = true; $('#bDrone').textContent = '🚁 Drone';
+    if (drone.fog && scene.fog) { scene.fog.near = drone.fog[0]; scene.fog.far = drone.fog[1]; }
+    if (drone.home) { player.pos.x = drone.home.x; player.pos.z = drone.home.z; player.yaw = drone.home.yaw; player.pitch = drone.home.pitch; }
+    camera.rotation.z = 0; camSnap = true; sfx.drone(false);
+  }
+}
+function droneOrbit(on) {
+  if (!on) { drone.orbit = null; dOrbB.classList.remove('on'); return; }
+  // orbit the ground point the drone looks at (or the campus centre when it looks at the sky)
+  const f = new THREE.Vector3(-Math.sin(drone.yaw) * Math.cos(drone.pitch), Math.sin(drone.pitch), -Math.cos(drone.yaw) * Math.cos(drone.pitch));
+  let C;
+  if (f.y < -0.05) { const k = Math.min(600, drone.pos.y / -f.y); C = drone.pos.clone().addScaledVector(f, k); C.y = 0; }
+  else { const [x0, x1, y0, y1] = PLACES.campus.bounds; C = B((x0 + x1) / 2, (y0 + y1) / 2, 0); }
+  const R = Math.max(45, Math.hypot(drone.pos.x - C.x, drone.pos.z - C.z));
+  drone.orbit = { C, R, a: Math.atan2(drone.pos.z - C.z, drone.pos.x - C.x), h: Math.max(drone.pos.y, 25) };
+  dOrbB.classList.add('on');
+}
+function droneFly(dt) {
+  const D = drone;
+  let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
+  let mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
+  let my = (keys.Space || keys.KeyR || keys.PageUp ? 1 : 0) - (keys.KeyQ || keys.KeyZ || keys.ControlLeft || keys.PageDown ? 1 : 0) + D.up;
+  const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
+  if (D.orbit && (len > 0.05 || Math.abs(my) > 0.05)) droneOrbit(false);
+  if (Math.abs(my) > 0.05) D.lift = 0;
+  if (D.lift) { my = 1; if (D.pos.y > 42) D.lift = 0; }
+  const fast = keys.ShiftLeft || keys.ShiftRight || Math.hypot(stick.x, stick.y) > 0.92;
+  const sp = (20 + D.pos.y * 0.12) * (fast ? 2.4 : 1);
+  const tv = new THREE.Vector3();
+  if (D.orbit) {
+    const O = D.orbit; O.a += dt * Math.min(0.35, 9 / O.R);
+    const tx = O.C.x + Math.cos(O.a) * O.R, tz = O.C.z + Math.sin(O.a) * O.R;
+    tv.set((tx - D.pos.x) * 2.5, (O.h - D.pos.y) * 1.5, (tz - D.pos.z) * 2.5);
+    const lx = O.C.x - D.pos.x, lz = O.C.z - D.pos.z;
+    D.yaw = angLerp(D.yaw, Math.atan2(-lx, -lz), dt * 2.5);
+    D.pitch += (Math.atan2(O.C.y + 4 - D.pos.y, Math.hypot(lx, lz)) - D.pitch) * Math.min(1, dt * 2);
+  } else {
+    const fw = new THREE.Vector3(-Math.sin(D.yaw), 0, -Math.cos(D.yaw)), rt = new THREE.Vector3(Math.cos(D.yaw), 0, -Math.sin(D.yaw));
+    tv.addScaledVector(fw, mz * sp).addScaledVector(rt, mx * sp); tv.y = my * (D.lift ? 9 : 12) * (fast ? 1.8 : 1);
+  }
+  // inertia: velocity eases to the stick, so starts and stops glide like a real drone
+  D.vel.lerp(tv, 1 - Math.exp(-dt * (D.orbit ? 3 : 2.2)));
+  D.pos.addScaledVector(D.vel, dt);
+  const [x0, x1, y0, y1] = droneBounds();
+  D.pos.x = Math.max(x0, Math.min(x1, D.pos.x)); D.pos.z = Math.max(-y1, Math.min(-y0, D.pos.z)); D.pos.y = Math.max(2.2, Math.min(320, D.pos.y));
+  // bank into turns and tilt with speed, plus a faint hover drift
+  const lat = D.vel.x * Math.cos(D.yaw) - D.vel.z * Math.sin(D.yaw);
+  D.roll += (Math.max(-0.22, Math.min(0.22, -lat * 0.006)) - D.roll) * Math.min(1, dt * 3);
+  const tt = clock.elapsedTime;
+  camera.position.set(D.pos.x + Math.sin(tt * 0.7) * 0.06, D.pos.y + Math.sin(tt * 1.1) * 0.08, D.pos.z + Math.cos(tt * 0.6) * 0.06);
+  camera.rotation.set(D.pitch + Math.sin(tt * 0.9) * 0.003, D.yaw, D.roll, 'YXZ');
+  // fog opens up with height, so the whole campus is clear from the air
+  if (scene.fog && D.fog) { const k = Math.max(0, Math.min(1, (D.pos.y - 8) / 160)); scene.fog.near = D.fog[0] + (260 - D.fog[0]) * k; scene.fog.far = D.fog[1] + (Math.max(D.fog[1], 1100) - D.fog[1]) * k; }
+  const v = D.vel.length(); sfx.drone(true, v);
+  if ((D.hudT += dt) > 0.1) {
+    D.hudT = 0;
+    dAlt.textContent = Math.round(D.pos.y); dSpd.textContent = Math.round(v * 3.6);
+    const hd = ((-D.yaw * 180 / Math.PI) % 360 + 360) % 360; dHdg.textContent = String(Math.round(hd) % 360).padStart(3, '0') + '°';
+    dDist.textContent = Math.round(Math.hypot(D.pos.x - D.home.x, D.pos.z - D.home.z)) + ' m';
+    const s = Math.floor((performance.now() - D.t0) / 1000); dRec.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    drawCompass(hd);
+  }
+}
+function drawCompass(hd) {
+  const W = dCmp.width, H = dCmp.height, px = W / 120; dCtx.clearRect(0, 0, W, H);
+  dCtx.font = '600 ' + Math.round(H * 0.42) + 'px Inter,sans-serif'; dCtx.textAlign = 'center';
+  const L = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+  for (let d = Math.ceil((hd - 60) / 5) * 5; d <= hd + 60; d += 5) {
+    const x = W / 2 + (d - hd) * px, n = ((d % 360) + 360) % 360, big = n % 45 === 0;
+    dCtx.globalAlpha = 1 - Math.abs(d - hd) / 64;
+    dCtx.fillStyle = n === 0 ? '#ffd27a' : '#e9f6ff'; dCtx.fillRect(x - 0.75, H * (big ? 0.55 : 0.7), 1.5, H * (big ? 0.45 : 0.3));
+    if (big) dCtx.fillText(L[n], x, H * 0.45);
+  }
+  dCtx.globalAlpha = 1;
+}
+const holdBtn = (el, v) => {
+  const on = (e) => { e.preventDefault(); drone.up = v; }, off = () => { if (drone.up === v) drone.up = 0; };
+  el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off);
+};
+holdBtn($('#dUp'), 1); holdBtn($('#dDn'), -1);
+dOrbB.onclick = () => droneOrbit(!drone.orbit);
+$('#bDrone').onclick = (e) => { e.currentTarget.blur(); setDrone(!drone.on); };   // blur: Space must lift the drone, not press the button again
+addEventListener('keydown', (e) => {
+  if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) || e.repeat) return;
+  if (e.code === 'KeyV') setDrone(!drone.on);
+  else if (drone.on && e.code === 'KeyO') droneOrbit(!drone.orbit);
+  else if (drone.on && e.code === 'Escape') setDrone(false);
+  if (drone.on && (e.code === 'Space' || e.code === 'ControlLeft')) e.preventDefault();
+});
 const angLerp = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * Math.min(1, t); };
 function runAuto(dt) {
   if (auto.drone) { player.moving = 0; return; }
@@ -3398,7 +3508,7 @@ function buildHotspots(place) {
 }
 function updateHotspots(t) {
   const camp = player.place === 'campus', R = camp ? 260 : player.place === 'mosque' ? 140 : 45;
-  const show = !photo.on && !(auto && auto.drone);
+  const show = !photo.on && !(auto && auto.drone) && !drone.on;
   for (let i = 0; i < hotspots.length; i++) {
     const h = hotspots[i]; const d = Math.hypot(h.sp.position.x - player.pos.x, h.sp.position.z - player.pos.z);
     h.sp.visible = show && d < R && d > (camp ? 6 : 1.2);
@@ -3725,7 +3835,7 @@ function aimCard(h) {
 function updateAim() {
   if ((++aimTick & 3) !== 0) return;
   let best = null;
-  const busy = photo.on || auto || entering || climb || !giveEl.hidden || !wallEl.hidden || (infoEl && !infoEl.hidden) || !giveReady;
+  const busy = photo.on || drone.on || auto || entering || climb || !giveEl.hidden || !wallEl.hidden || (infoEl && !infoEl.hidden) || !giveReady;
   if (!busy) {
     const R2 = Math.pow(Math.max(46, Math.min(innerWidth, innerHeight) * 0.09), 2);
     let bd = 1e9;
@@ -3765,7 +3875,8 @@ function frame() {
   { const tt = performance.now() / 1000; for (const w of TWINKLE) w.m.opacity = 0.15 + 0.75 * Math.pow(Math.max(0, Math.sin(tt * w.sp + w.ph)), 3); }
   for (const f of SPIN) if (f.parent && f.parent.parent && f.parent.parent.visible !== false) f.rotation.y += dt * f.userData.spd;
   if (player.place) {
-    if (auto) runAuto(dt);
+    if (drone.on) { droneFly(dt); player.moving = 0; }
+    else if (auto) runAuto(dt);
     else if (entering) { /* scripted walk through the door */ }
     else if (climb) {                                 // line up with the middle of the stairs, face up them and walk to the landing
       const y = -player.pos.z, ty = y < 2.6 ? 2.6 : 17;
@@ -3801,14 +3912,15 @@ function frame() {
     nearPortal = null;
     for (const pt of PLACES[player.place].portals) if (Math.hypot(player.pos.x - pt.at[0], -player.pos.z - pt.at[1]) < pt.r) nearPortal = pt;
     updateDoors(dt);
-    if (entering) { nearPortal = null; }
+    if (entering || drone.on) { nearPortal = null; }
     if (nearPortal && !auto && !lift.ride) { act.style.display = 'inline-flex'; act.textContent = (isTouch ? '' : 'E · ') + portalText(nearPortal); } else act.style.display = 'none';
     // avatar + camera
     const eye = PLACES[player.place].eye; walkT += dt * (player.moving ? Math.min(player.moving, 14) * 0.9 : 0);
     bobAmp += ((OPT.bob && player.moving && !auto ? 1 : 0) - bobAmp) * Math.min(1, dt * 6);
     animateAvatar(dt, clock.elapsedTime, !player.moving && auto && auto.pause > 0);
-    avatar.visible = false; crossEl.style.display = auto && auto.drone ? 'none' : '';
-    if (auto && auto.drone) droneCam(dt, eye);
+    avatar.visible = false; crossEl.style.display = (auto && auto.drone) || drone.on ? 'none' : '';
+    if (drone.on) { /* droneFly placed the camera */ }
+    else if (auto && auto.drone) droneCam(dt, eye);
     else if (player.third) {
       const dist = player.place === 'campus' ? 13 : 8, h = player.place === 'campus' ? 7 : 5.5;
       const back = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
@@ -4046,17 +4158,26 @@ $('#rotate').addEventListener('click', gameMode);
     const want = PLACES[new URLSearchParams(location.search).get('place')] ? new URLSearchParams(location.search).get('place') : 'campus';
     const at = new URLSearchParams(location.search).get('at');
     const atOpt = at ? { at: { p: at.split(',').slice(0, 2).map(Number), yaw: (+at.split(',')[2] || 0) * Math.PI / 180 } } : {};
-    // Phase 24: the HD pack downloads first (counted as the first 40% of the bar), so nothing pops in sharp later
-    let base = 0, span = 1;
+    // Phase 29: the HD pack and the 3D campus download together. Each HD file has a time limit, and the HD wait is
+    // capped (and can be skipped), so a slow or stalled connection can never hold the tour on the loading screen; any
+    // HD map not in yet still loads on its own once the tour is open.
+    let hdF = HDTEX ? 0 : 1, gF = 0, hdDone = !HDTEX, mb = 0; const TOTAL = 8.2;
+    const show = () => { const v = HDTEX ? hdF * 0.35 + gF * 0.65 : gF; pbar.style.width = (v * 100).toFixed(0) + '%'; ppct.textContent = Math.round(v * 100) + '%';
+      ptext.textContent = !hdDone ? 'HD graphics pack · ' + mb.toFixed(1) + ' / ' + TOTAL + ' MB · building the 3D campus…' : 'Building the 3D campus…'; };
+    let hdWait = Promise.resolve();
     if (HDTEX) {
-      base = 0; span = 0.4; const files = [...HDSET], TOTAL = 8.2; let got = 0, mb = 0;
-      ptext.textContent = 'Downloading the HD graphics pack (' + TOTAL + ' MB, one time only)…';
-      const one = async (n) => { try { const r = await fetch('assets/tour/tex/hd/' + n + '.webp'); const b = await r.blob(); mb += b.size / 1048576; } catch (e) {} got++;
-        const f = got / files.length * span; pbar.style.width = (f * 100).toFixed(0) + '%'; ppct.textContent = Math.round(f * 100) + '%'; ptext.textContent = 'HD graphics pack · ' + mb.toFixed(1) + ' / ' + TOTAL + ' MB'; };
-      const q = files.slice(); await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) await one(q.shift()); }));
-      base = span; span = 1 - span; ptext.textContent = 'Building the 3D campus…';
+      const files = [...HDSET]; let got = 0;
+      const one = async (n) => {
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
+        try { const r = await fetch('assets/tour/tex/hd/' + n + '.webp', { signal: ac.signal }); const b = await r.blob(); mb += b.size / 1048576; } catch (e) {}
+        clearTimeout(tm); got++; hdF = got / files.length; show();
+      };
+      const q = files.slice(); const all = Promise.all([0, 1, 2, 3].map(async () => { while (q.length && !hdDone) await one(q.shift()); }));
+      const skip = $('#hdSkip'); let skipT = setTimeout(() => { if (!hdDone) skip.hidden = false; }, 4000);
+      hdWait = Promise.race([all, new Promise((r) => { setTimeout(r, 15000); skip.onclick = r; })]).then(() => { hdDone = true; hdF = 1; clearTimeout(skipT); skip.hidden = true; show(); });
     }
-    await go(want, { ...atOpt, progress: (f) => { const v = base + f * span; pbar.style.width = (v * 100).toFixed(0) + '%'; ppct.textContent = Math.round(v * 100) + '%'; }, silent: true });
+    show();
+    await Promise.all([go(want, { ...atOpt, progress: (f) => { gF = f; show(); }, silent: true }), hdWait]);
     clearInterval(tipT); pbar.style.width = '100%'; ppct.textContent = '100%'; ptext.textContent = 'Concept visualisation of the planned campus · not yet built';
     const st = $('#start'); st.style.display = 'inline-flex';
     st.onclick = () => {

@@ -151,6 +151,19 @@ export function createSound() {
     }
   }
 
+  // Phase 29: drone propeller hum (two slightly detuned saws and an octave, low-passed); pitch follows the speed
+  let dr = null;
+  function droneHum(on, sp) {
+    if (!dr) {
+      const o = [ctx.createOscillator(), ctx.createOscillator(), ctx.createOscillator()]; o[0].type = o[1].type = 'sawtooth'; o[2].type = 'triangle';
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 800; f.Q.value = 0.8; const g = ctx.createGain(); g.gain.value = 0;
+      const am = ctx.createOscillator(), amg = ctx.createGain(); am.frequency.value = 31; amg.gain.value = 0.012; am.connect(amg); amg.connect(g.gain);   // blade flutter
+      o.forEach((x) => { x.connect(f); x.start(); }); am.start(); f.connect(g); g.connect(master); dr = { o, f, g };
+    }
+    const t = ctx.currentTime, b = 112 + sp * 2.4;
+    dr.o[0].frequency.setTargetAtTime(b, t, 0.2); dr.o[1].frequency.setTargetAtTime(b * 1.013 + 2.5, t, 0.2); dr.o[2].frequency.setTargetAtTime(b * 2.01, t, 0.2);
+    dr.f.frequency.setTargetAtTime(650 + sp * 28, t, 0.25); dr.g.gain.setTargetAtTime(on ? 0.045 : 0, t, on ? 0.35 : 0.25);
+  }
   const api = {
     get volume() { return vol; }, get muted() { return muted; },
     start() {
@@ -163,6 +176,7 @@ export function createSound() {
     step(surface, run) { if (ctx && started && !muted) step(surface, run); },
     door(kind) { if (ctx && started && !muted) door(kind); },
     event(name) { if (ctx && started && !muted && FX[name]) FX[name](); },
+    drone(on, sp = 0) { if (ctx && started && (on || dr)) droneHum(on && !muted, sp); },
     tick(dt) {
       if (!ctx || !started || ctx.state !== 'running') return;
       const t = ctx.currentTime, p = PROFILE[place] || PROFILE.lobby;
