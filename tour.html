@@ -7,7 +7,10 @@
 <meta name="description" content="Walk through the planned ILMA Global Academy campus in 3D: the main gate, sports ground, academic buildings, the main building and a smart classroom. A concept visualisation of the future campus.">
 <meta property="og:title" content="Virtual Tour · ILMA Global Academy">
 <meta property="og:description" content="Walk through the planned ILMA Global Academy campus and smart classroom in 3D. Concept visualisation.">
-<meta property="og:image" content="assets/og.jpg">
+<meta property="og:image" content="https://academy.ilmah.in/assets/share/campus.jpg?v=p19">
+<meta property="og:url" content="https://academy.ilmah.in/tour.html">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#081738">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,6 +39,7 @@ select.btn{padding-right:14px}select.btn option{background:#0a1a3c;color:#f3ecdc
 #caption.show{opacity:1}
 #caption .cap-don{display:inline-block;margin-top:9px;padding:6px 14px;border-radius:99px;background:linear-gradient(180deg,#fdeaa9,#e0ad46);color:#1a1405;font:700 12.5px/1.2 system-ui,sans-serif;text-decoration:none;pointer-events:none}
 #caption.show .cap-don{pointer-events:auto}
+#caption .cap-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#caption .cap-sh{background:rgba(255,255,255,.12);color:#f3e6c4;border:1px solid rgba(232,198,106,.5)}
 #caption h3{font-family:"Playfair Display",serif;color:var(--gold-l);font-size:19px;margin-bottom:3px}
 #caption p{font-size:13.5px;color:var(--muted);line-height:1.45}
 #hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 22px;z-index:6;display:none;text-align:center}
@@ -280,7 +284,7 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
   <div class="sp-seg"><button type="button" data-eve="0">☀ Golden hour</button><button type="button" data-eve="1">🌙 Evening</button></div>
   <p>Birds, wind, a quiet classroom and a calm masjid · all sound is made live in your browser.</p>
 </div>
-<div id="caption" class="glass"><h3></h3><p></p><a class="cap-don" data-donate="room" href="donate.html?for=brick&amp;src=tour">🧱 Help build ILMA</a></div>
+<div id="caption" class="glass"><h3></h3><p></p><span class="cap-row"><a class="cap-don" data-donate="room" href="donate.html?for=brick&amp;src=tour">🧱 Help build ILMA</a><a class="cap-don cap-sh" data-share href="#">🔗 Share</a></span></div>
 <div id="hint" class="glass"></div>
 <button class="btn gold" id="act"></button>
 <div id="map" class="glass"><canvas width="340" height="340"></canvas><b id="mapName"></b></div>
@@ -298,7 +302,7 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
   </form>
   <p class="rules">Messages are public · be kind · no links or phone numbers</p>
 </div>
-<div id="info" class="glass" hidden role="dialog" aria-label="About this place"><button class="ic-x" id="infoX" type="button" aria-label="Close">✕</button><small>Concept visualisation · planned campus</small><h3></h3><p></p><div class="ic-btns"><a class="btn gold" data-donate="room" href="donate.html?for=brick&amp;src=tour">🧱 Help build it</a></div></div>
+<div id="info" class="glass" hidden role="dialog" aria-label="About this place"><button class="ic-x" id="infoX" type="button" aria-label="Close">✕</button><small>Concept visualisation · planned campus</small><h3></h3><p></p><div class="ic-btns"><a class="btn gold" data-donate="room" href="donate.html?for=brick&amp;src=tour">🧱 Help build it</a><a class="btn" data-share href="#">🔗 Share</a></div></div>
 <div id="photoBar" class="glass" hidden><label><input type="checkbox" id="pDof" checked> Background blur</label><input type="range" id="pBlur" min="0" max="100" value="55" aria-label="Blur strength"><span class="pb-cv">Concept visualisation · not yet built</span><button class="btn gold" id="pShot" type="button">📸 Take photo</button><button class="btn" id="pClose" type="button" aria-label="Close photo mode">✕</button></div>
 <div id="flash"></div>
 <div id="liftUI" class="glass" hidden role="dialog" aria-label="Lift"><button class="ic-x" id="liftX" type="button" aria-label="Close">✕</button><h3>Lift</h3><div class="lf-disp"><small>Floor</small><output>G</output></div><p>Choose a floor</p><div class="lf-btns"><button type="button" data-fl="4">4</button><button type="button" data-fl="3">3</button><button type="button" data-fl="2">2</button><button type="button" data-fl="1">1</button><button type="button" data-fl="0">G</button></div><small class="lf-n">G · 1 · 2 Classrooms &nbsp;·&nbsp; 3 · 4 Hostel</small></div>
@@ -321,7 +325,7 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
   <button class="btn gold" id="start">Start the tour</button>
 </div>
 <noscript><p style="padding:30px">The virtual tour needs JavaScript and WebGL.</p></noscript>
-<script type="module" src="assets/tour/tour.js?v=20261222P18"></script>
+<script type="module" src="assets/tour/tour.js?v=20261222P19"></script>
 <script src="assets/track.js?v=20261215b" defer></script>
 </body>
 </html>

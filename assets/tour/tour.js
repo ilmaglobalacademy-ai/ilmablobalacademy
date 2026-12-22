@@ -1829,11 +1829,11 @@ $('#pShot').onclick = takePhoto;
 $('#pDof').onchange = () => { bokeh.enabled = photo.on && $('#pDof').checked; };
 $('#svClose').onclick = () => { $('#shotView').hidden = true; };
 $('#svShare').onclick = async () => {
-  const text = 'My view of the planned ILMA Global Academy campus (a concept visualisation). Help build it: https://academy.ilmah.in/donate.html';
+  const text = 'My view of the ' + (player.place === 'campus' ? 'planned ILMA Global Academy campus' : roomName() + ' at the planned ILMA Global Academy') + ' (a concept visualisation). Walk inside in 3D: ' + shareURL() + ' · Help build it: https://academy.ilmah.in/donate.html';
   try {
     const f = new File([photo.blob], 'ilma-campus.jpg', { type: 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'ILMA Global Academy', text });
-    else await navigator.share({ title: 'ILMA Global Academy', text, url: 'https://academy.ilmah.in/tour.html' });
+    else await navigator.share({ title: 'ILMA Global Academy', text, url: shareURL() });
   } catch (err) {}
 };
 
@@ -2537,7 +2537,23 @@ const infoEl = $('#info');
 // Phase 18: every place in the tour links to the donate page with its own name ("help build the Library")
 const roomName = () => { const k = player.place; return k === 'campus' ? 'ILMA Global Academy' : NAMES[k] || PLACE_NAME[k] || 'ILMA Global Academy'; };
 const donateURL = () => 'donate.html?for=brick&room=' + encodeURIComponent(roomName()) + '&src=tour';
+// Phase 19: share the place you are in. Places with a share page (visit/<place>.html) get a WhatsApp/Facebook
+// preview with their own picture; the link opens the tour right there.
+const SHARE_PAGES = new Set(["admin", "campus", "classroom", "common", "computer", "dining", "dorm", "exam", "laundry", "library", "lobby", "lobby3", "lobbyA", "lobbyA3", "medical", "mosque", "owner", "prayer", "roofB", "science", "sickbay", "study", "teachers", "warden"]);
+const SITE = 'https://academy.ilmah.in/';
+const shareKey = () => (SHARE_PAGES.has(player.place) ? player.place : PLACES[player.place] && SHARE_PAGES.has(PLACES[player.place].floorOf) ? PLACES[player.place].floorOf : null);
+const shareURL = () => (shareKey() ? SITE + 'visit/' + shareKey() + '.html' : SITE + 'tour.html?place=' + encodeURIComponent(player.place));
+async function shareRoom() {
+  const n = roomName(), url = shareURL();
+  const text = (player.place === 'campus' ? 'Walk the planned ILMA Global Academy campus in 3D' : 'Walk inside the ' + n + ' of the planned ILMA Global Academy in 3D') + ' (a concept visualisation).';
+  try { if (navigator.share) { await navigator.share({ title: n + ' · ILMA Global Academy', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  let copied = false; try { await navigator.clipboard.writeText(text + ' ' + url); copied = true; } catch (e) {}
+  window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
+  say(copied ? 'Link copied' : 'Share this place', url, 6000);
+}
+for (const b of document.querySelectorAll('[data-share]')) b.addEventListener('click', (e) => { e.preventDefault(); shareRoom(); });
 function setDonate() {
+  try { const q = new URLSearchParams(location.search); q.set('place', player.place); q.delete('at'); q.delete('src'); history.replaceState(null, '', location.pathname + '?' + q.toString()); } catch (e) {}
   const n = roomName(), short = n.replace(/^Academic /, '').replace(/ \(.*\)$/, '');
   for (const a of document.querySelectorAll('[data-donate]')) { a.href = donateURL(); if (a.dataset.donate === 'room') a.textContent = '🧱 Help build ' + (player.place === 'campus' ? 'ILMA' : short.length > 26 ? 'this' : 'the ' + short); }
 }
