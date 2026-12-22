@@ -73,7 +73,10 @@ new RGBELoader().setDataType(THREE.FloatType).load('assets/tour/tex/sky_day_env.
   t.mapping = THREE.EquirectangularReflectionMapping; skyEnv = pmrem.fromEquirectangular(t).texture; t.dispose(); if (OUTD(player.place)) scene.environment = skyEnv; });
 
 // ------------------------------------------------------------------ post-processing
-const composer = new EffectComposer(renderer);
+// Phase 32: Medium/High/Ultra smooth edges with the GPU's own 4x multisampling on the post chain instead of SMAA's three
+// extra full-screen passes: sharper edges, and much cheaper on phone GPUs
+const MSAA = !LOW && renderer.capabilities.isWebGL2;
+const composer = new EffectComposer(renderer, MSAA ? new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 }) : undefined);
 composer.addPass(new RenderPass(scene, camera));
 let gtao = null;
 if (HIGH || (Q === 'medium' && !isTouch)) {
@@ -103,7 +106,7 @@ const grade = new ShaderPass({
 });
 composer.addPass(grade);
 const smaa = new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
-smaa.enabled = QSET.smaa; composer.addPass(smaa);
+smaa.enabled = QSET.smaa && !MSAA; composer.addPass(smaa);
 
 // ------------------------------------------------------------------ realistic PBR surfaces (Poly Haven CC0 textures)
 const texL = new THREE.TextureLoader(); const texCache = {}; let texPending = 0;
@@ -2696,6 +2699,8 @@ async function prepareView(place) {
   const seen = new Set();
   scene.traverse((o) => { if (!o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'bumpMap', 'aoMap', 'alphaMap']) {
     const t = m[k]; if (t && t.image && !seen.has(t)) { seen.add(t); try { renderer.initTexture(t); } catch (e) {} } } });
+  // leaf cards and fronds: with multisampling their cut-out edges are smoothed too (alpha to coverage)
+  scene.traverse((o) => { if (!o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m.alphaTest > 0 && !m.alphaToCoverage) { m.alphaToCoverage = true; m.needsUpdate = true; } });
   const shown = []; for (const L of LODS) for (const o of [L.near, L.far]) if (o && !o.visible) { o.visible = true; shown.push(o); }
   try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), wait(25000)]); else renderer.compile(scene, camera); } catch (e) {}
   for (const o of shown) o.visible = false; if (LODS.length && place === 'campus') updateLOD();
@@ -4076,7 +4081,10 @@ const camS = { x: 0, z: 0, yaw: 0, pitch: 0 }; let camSnap = true, bobAmp = 0; c
 const hint = $('#hint'); const perf = { n: 0, t: 0, step: 0, fn: 0, ft: 0, hold: 0, slow: 0 };
 const fpsEl = $('#fps'); let showFps = new URLSearchParams(location.search).has('fps');
 if (showFps) fpsEl.hidden = false;
+let lastFrameT = 0;
 function frame() {
+  // Phase 32: phones with 120 Hz screens draw at 60: steady, and the phone does not heat up and slow down later
+  if (isTouch) { const now = performance.now(); if (now - lastFrameT < 10) { requestAnimationFrame(frame); return; } lastFrameT = now; }
   if (gamePaused()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   const dt = Math.min(clock.getDelta(), 0.05);
   updateTufts(dt); updateNature(dt); life.update(dt, clock.elapsedTime); sfx.tick(dt);
