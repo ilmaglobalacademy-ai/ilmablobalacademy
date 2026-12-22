@@ -54,13 +54,13 @@
     const sel = $("#rmPlace"), cur = st.place;
     sel.innerHTML = `<option value="">All places</option>` + PLACES.map(([k, i, n]) => `<option value="${k}"${k === cur ? " selected" : ""}>${i} ${esc(n)}${byPlace[k] ? " · " + (byPlace[k].pend ? byPlace[k].pend + " pending" : inr(byPlace[k].ok)) : ""}</option>`).join("");
     const q = st.q.toLowerCase();
-    const list = rows.filter((r) => (st.tab === "all" || r.status === st.tab) && (!st.place || placeOf(r) === st.place) && (!q || [r.name, r.contact, r.utr, r.room, r.country].join(" ").toLowerCase().includes(q)))
+    const list = rows.filter((r) => (st.tab === "all" || r.status === st.tab) && (!st.place || placeOf(r) === st.place) && (!q || [r.name, r.contact, r.utr, r.room, r.itemName, r.country].join(" ").toLowerCase().includes(q)))
       .sort((a, b) => st.tab === "pending" ? a.createdAt.localeCompare(b.createdAt) : (b.verifiedAt || b.createdAt).localeCompare(a.verifiedAt || a.createdAt));
     $("#rmList").innerHTML = list.length ? list.map((r) => {
       const k = placeOf(r), p = P[k] || { i: "🧱", n: r.room || k };
       return `<article class="rm-req ${r.status}" data-id="${r.id}">
         <a class="rm-ph" href="tour.html?place=${encodeURIComponent(k)}" target="_blank" rel="noopener" title="Open this place in the 3D tour"><img src="assets/share/${encodeURIComponent(k)}.jpg" alt="" loading="lazy" onerror="this.remove()"><span>${p.i} ${esc(p.n)}</span></a>
-        <div class="rm-who"><b>${esc(r.name)}</b>${r.public ? "" : `<em class="rm-anon">Anonymous on wall</em>`}
+        <div class="rm-who"><b>${esc(r.name)}</b>${r.itemName ? `<em class="rm-obj">◈ ${esc(r.itemName)}</em>` : ""}${r.public ? "" : `<em class="rm-anon">Anonymous on wall</em>`}
           <small>${when(r.createdAt)}${r.country ? " · " + esc(r.country) : ""}${r.city ? ", " + esc(r.city) : ""}</small>
           <small>${r.utr ? "UPI ref <code>" + esc(r.utr) + "</code>" : "No UPI ref given"}${r.contact ? " · 📞 " + esc(r.contact) : ""}</small></div>
         <div class="rm-amt">${inr(r.amount)}<small>${esc(r.purpose || "Sponsor a brick")}</small></div>

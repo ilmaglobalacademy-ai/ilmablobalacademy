@@ -754,7 +754,7 @@ const PLACES = {
       [-6.62, -6.2, 3.3, 17.5], [-10, -6.2, 17.4, 17.6], [-6.3, -4.75, 15.2, 16.7],   // stair rail, landing wall, directory pillar
     ],
     circles: [[-5, 79.1, 1.15], [-5, 87.1, 1.15], [-8.1, 75.2, 0.5], [-8.1, 83.2, 0.5],
-      [-5.3, 2.0, 0.9], [-8.2, 91.8, 0.8], [8.2, 91.8, 0.8], [-8.6, 91.6, 0.8], [-8.6, 17.6, 0.5],
+      [-8.2, 91.8, 0.8], [8.2, 91.8, 0.8], [-8.6, 91.6, 0.8], [-8.6, 17.6, 0.5],
       [-9.0, 42.9, 0.6], [-9.0, 58.9, 0.6], [-9.0, 74.9, 0.6], [9.0, 16, 0.6], [9.0, 47, 0.6], [9.0, 62.5, 0.6], [16, 49.9, 0.7], [16, 59.1, 0.7], [96, 49.9, 0.7], [96, 59.1, 0.7],
       ...[35.3, 52.7, 55.3, 72.7, 75.3, 92.7].map((x) => [x, 49.5, 0.6]),
       [53.5, 59.7, 0.55], [77.5, 59.7, 0.55], [-6.4, 93, 0.55]],                   // dustbins
@@ -857,6 +857,8 @@ for (const W of ['B', 'A']) {
 for (const W of ['B', 'A']) FLOORS[W].forEach((k, F) => {
   const P = PLACES[k], sg = P.sg;
   if (F > 0) P.portals = [...P.portals, { at: [-sg * 8, 19.8], r: 2.0, to: FLOORS[W][F - 1], text: '▼ Stairs down to the ' + ORDN[F - 1] + ' floor', nodoor: true, stairs: true }];
+  // Phase 23: the foot of the staircase: walk up it, or press the button and climb it on your own feet
+  P.portals = [...P.portals, { at: [-sg * 7.4, 2.4], r: 2.4, climb: true, text: F < TOPF ? '▲ Walk up the stairs to the ' + ORDN[F + 1] + ' floor' : '▲ Walk up the stairs to the Roof Garden', nodoor: true }];
   P.portals = [...P.portals, { at: [sg * 7.3, 10.2], r: 2.3, lift: true, text: '🛗 Use the lift', nodoor: true }];
 });
 // where you arrive when you come back to a place through a door
@@ -1301,6 +1303,7 @@ function load(place, onProgress) {
           for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { m.aoMap = at; m.aoMapIntensity = PLACES[place].aoI ?? 1; m.needsUpdate = true; }
         });
       }
+      if (PLACES[place].wing) clearStairFoot(root);
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       models[place] = root; res(root);
@@ -1309,6 +1312,25 @@ function load(place, onProgress) {
   return loading[place];
 }
 
+// Phase 23: the potted plant at the foot of the staircase stood right on the way up. It is taken out of the model
+// here (its leaves and pot only), so the first step is free to walk onto. Runs before Wing A is mirrored.
+function clearStairFoot(root) {
+  root.updateMatrixWorld(true); const v = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry.index) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    const nm = m.name || '', leaf = /^Leaf/.test(nm), pot = /^Pot_White/.test(nm), gold = /^Gold$/.test(nm);
+    if (!leaf && !pot && !gold) return;
+    const R = leaf ? 2.6 : pot ? 1.7 : 1.1, H = gold ? 0.5 : 7;          // gold: only the pot's base ring on the floor
+    const g = o.geometry, pos = g.attributes.position, idx = g.index.array, keep = [];
+    const near = (i) => { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); return Math.hypot(v.x + 5.3, -v.z - 2.0) < R && v.y < H; };
+    for (let t = 0; t < idx.length; t += 3) {
+      const n = near(idx[t]) + near(idx[t + 1]) + near(idx[t + 2]);
+      if (leaf ? n === 0 : n < 3) keep.push(idx[t], idx[t + 1], idx[t + 2]);   // a leaf goes when any corner of it is in the pot's reach
+    }
+    if (keep.length < idx.length) g.setIndex(keep);
+  });
+}
 // Wing A: flip the Wing B model left-right, keep every picture and sign readable, and put up the Wing A signs
 const WA_SIGNS = { 'Arch_B-101w': 'archsign_A-101w', 'Arch_B-102w': 'archsign_A-102w', 'Arch_B-103': 'archsign_A-103', 'Arch_B-104': 'archsign_A-104',
   'Arch_B-105': 'archsign_A-105', 'Plaque_B-101': 'plaque_A-101', 'Plaque_B-102': 'plaque_A-102', Wing_Sign: 'wingsign_A',
@@ -1563,8 +1585,9 @@ function stairH(px = player.pos.x, py = -player.pos.z) {
 let stairBusy = false;
 // ------------------------------------------------------------------ collisions
 function collide(p) {
-  const P = PLACES[player.place]; const r = P.r || 1.3;
+  const P = PLACES[player.place]; let r = P.r || 1.3;
   let x = p.x, y = -p.z;
+  if (P.wing && x * P.sg < -4.4 && y < 18.2) r = Math.min(r, 0.4);   // Phase 23: the stair corner and the staircase itself
   const [bx0, bx1, by0, by1] = P.bounds;
   x = Math.min(Math.max(x, bx0 + r), bx1 - r); y = Math.min(Math.max(y, by0 + r), by1 - r);
   for (const [x0, x1, y0, y1] of P.boxes) {
@@ -1759,7 +1782,7 @@ async function go(place, opts = {}) {
   applyLight();
   if (CL) fitShadow(); else if (INSHADOW) fitRoomShadow(place, root);
   $('#bPlace').value = place;
-  buildDoors(place); buildHotspots(place); buildLift(place); buildRoof(place); buildPlay(place); stairBusy = false; drawMapBase(); camSnap = true; closeInfo(); fade.style.opacity = 0; trimMemory(place);
+  buildDoors(place); buildHotspots(place); buildLift(place); buildRoof(place); buildPlay(place); stairBusy = false; climb = null; drawMapBase(); camSnap = true; closeInfo(); fade.style.opacity = 0; trimMemory(place);
   if (CL) { sun.shadow.needsUpdate = true; setTimeout(() => { sun.shadow.needsUpdate = true; }, 1500); }
   life.enter(place); sfx.setPlace(CL ? 'campus' : place);
   if (roomBack && ROOM_INTRO[place] && !opts.silent) say(roomBack.label + ' · ' + ORDN[PLACES[roomBack.to].floor] + ' Floor', ROOM_INTRO[place] + ' The door behind you leads back to the corridor.', 8000);
@@ -1990,7 +2013,7 @@ function updateDoors(dt) {
     d.light.intensity = e * 6;
   }
 }
-let entering = null, reach = 0;
+let entering = null, reach = 0, climb = null;   // climb: walking up the staircase by itself (Phase 23)
 function passTo(pt) {
   if (pt.back && roomBack) { const r = roomBack; roomBack = null; return go(r.to, { at: r.at }); }
   if (pt.side) { const sg = PLACES[player.place].sg || 1; roomBack = { to: player.place, label: pt.side, at: { p: [-sg * 6.2, pt.at[1]], yaw: -sg * Math.PI / 2 } }; }
@@ -2002,6 +2025,7 @@ async function usePortal(pt) {
   if (entering) return;
   if (pt.lift) { openLift(); return; }
   if (pt.stairs) { stopAuto(); sfx.step('marble'); go(pt.to, arriveAt(pt.to, player.place)); return; }
+  if (pt.climb) { stopAuto(); climb = { x: -(PLACES[player.place].sg || 1) * 8.1 }; return; }
   stopAuto();
   const d = doors.find((q) => q.pt === pt);
   if (!d) { passTo(pt); return; }
@@ -2574,8 +2598,32 @@ const HOTTEX = (() => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
 const HOTMAT = new THREE.SpriteMaterial({ map: HOTTEX, sizeAttenuation: false, depthWrite: false, transparent: true });
+// Phase 23: every ⓘ object (the bunk beds, the mihrab, the football ground …) can be sponsored on its own. A slowly
+// turning hologram ring marks it; once it has verified gifts a floating label shows what it has raised.
+const RINGTEX = glowTex((g) => {
+  g.translate(64, 64); g.strokeStyle = 'rgba(120,230,255,0.95)'; g.lineWidth = 3.2; g.shadowColor = '#6fe3ff'; g.shadowBlur = 8;
+  for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(0, 0, 52, i * Math.PI / 3 + 0.12, (i + 1) * Math.PI / 3 - 0.12); g.stroke(); }
+  g.strokeStyle = 'rgba(253,226,150,0.9)'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, 60, 0, Math.PI * 2); g.stroke();
+});
+const RINGMAT = new THREE.SpriteMaterial({ map: RINGTEX, sizeAttenuation: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, opacity: 0.85 });
+const objKey = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+function objLabel(h, it) {
+  if (h.lab) { hotGroup.remove(h.lab); h.lab.material.map.dispose(); h.lab.material.dispose(); h.lab = null; }
+  if (!it) return;
+  const c = document.createElement('canvas'); c.width = 320; c.height = 84; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 320, 0); gr.addColorStop(0, 'rgba(10,40,70,0.88)'); gr.addColorStop(1, 'rgba(12,50,36,0.88)');
+  g.fillStyle = gr; g.beginPath(); g.roundRect(4, 4, 312, 76, 38); g.fill();
+  g.strokeStyle = 'rgba(120,230,255,0.9)'; g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = '#fde296'; g.font = '700 30px Inter, sans-serif'; g.textAlign = 'center';
+  g.fillText('🧱 ₹' + Math.round(it.total).toLocaleString('en-IN'), 160, 40);
+  g.fillStyle = '#bff3ff'; g.font = '500 20px Inter, sans-serif'; g.fillText(it.gifts + (it.gifts === 1 ? ' donor' : ' donors'), 160, 66);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, depthWrite: false, transparent: true }));
+  sp.center.set(0.5, -0.75); sp.position.copy(h.sp.position); sp.renderOrder = 6; hotGroup.add(sp); h.lab = sp;
+}
+function objLabels(g) { for (const h of hotspots) objLabel(h, g && g.items ? g.items[h.key] : null); }
 function buildHotspots(place) {
-  for (const h of hotspots) hotGroup.remove(h.sp); hotspots = [];
+  for (const h of hotspots) { hotGroup.remove(h.sp); hotGroup.remove(h.ring); objLabel(h, null); } hotspots = [];
   const camp = place === 'campus', seen = new Set();
   for (const st of TOUR[place] || []) {
     if (!st.t || !st.look || st.go || st.end || seen.has(st.t)) continue; seen.add(st.t);
@@ -2585,7 +2633,8 @@ function buildHotspots(place) {
     if (!camp && !PLACES[place].base) L.y = Math.min(L.y, 7.5);
     L.y += PLACES[place].base || 0;
     const sp = new THREE.Sprite(HOTMAT); sp.position.copy(L); sp.scale.set(0.045, 0.045, 1); sp.renderOrder = 5;
-    hotGroup.add(sp); hotspots.push({ sp, t: st.t, d: st.d, mp: [L.x, -L.z] });
+    const ring = new THREE.Sprite(RINGMAT); ring.position.copy(L); ring.renderOrder = 4;
+    hotGroup.add(sp, ring); hotspots.push({ sp, ring, t: st.t, d: st.d, key: objKey(st.t), mp: [L.x, -L.z] });
   }
 }
 function updateHotspots(t) {
@@ -2595,7 +2644,10 @@ function updateHotspots(t) {
     const h = hotspots[i]; const d = Math.hypot(h.sp.position.x - player.pos.x, h.sp.position.z - player.pos.z);
     h.sp.visible = show && d < R && d > (camp ? 6 : 1.2);
     const k = (isTouch ? 0.06 : 0.042) * (1 + Math.sin(t * 2.4 + i) * 0.07); h.sp.scale.set(k, k, 1);
+    h.ring.visible = h.sp.visible; const rk = k * (1.75 + Math.sin(t * 1.3 + i) * 0.08); h.ring.scale.set(rk, rk, 1);
+    if (h.lab) { h.lab.visible = h.sp.visible && d < (camp ? 120 : 30); const lk = isTouch ? 0.13 : 0.1; h.lab.scale.set(lk, lk * 84 / 320, 1); }
   }
+  RINGMAT.rotation = t * 0.35;
 }
 const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
 function pickHot(cx, cy) {
@@ -2730,13 +2782,13 @@ async function loadRooms(force) {
 const fundEl = $('#fund');
 async function drawFund(pop) {
   const k = giveKey(), R = await loadRooms(); if (k !== giveKey()) return;
-  const g = R[k];
+  const g = R[k]; objLabels(g);
   fundEl.innerHTML = '🧱 <b>' + inr(g ? g.total : 0) + '</b><span>' + escH(giveShort(k)) + ' · ' + (g ? g.gifts + (g.gifts === 1 ? ' donor' : ' donors') : 'be the first donor') + '</span><i>Donate</i>';
   fundEl.title = 'Donors of the ' + giveFull(k);
   fundEl.hidden = false;
   if (pop) { fundEl.classList.remove('pop'); void fundEl.offsetWidth; fundEl.classList.add('pop'); }
 }
-fundEl.onclick = (e) => { if (e.target.closest('i')) openGive(); else openWall('here'); };
+fundEl.onclick = (e) => { if (e.target.closest('i')) openGive(); else openWall('here', null); };
 const loadJs = (src) => new Promise((ok, bad) => { if (document.querySelector('script[src="' + src + '"]')) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
 const giveLibs = () => Promise.all([window.ILMA ? 0 : loadJs('assets/config.js'), window.qrcode ? 0 : loadJs('assets/vendor/qrcode.js')]);
 const giveEl = $('#give'), wallEl = $('#wall');
@@ -2746,23 +2798,29 @@ function closeGv() { for (const o of [giveEl, wallEl]) { o.classList.remove('sho
 for (const b of document.querySelectorAll('.gv [data-x]')) b.onclick = closeGv;
 function gvStep(n) {
   for (const s of giveEl.querySelectorAll('.gv-s')) s.hidden = +s.dataset.s !== n;
+  giveEl.querySelector('.gv-bar').hidden = n > 3;
   giveEl.querySelectorAll('.gv-steps i').forEach((i, j) => i.classList.toggle('on', j < n));
+  giveEl.querySelectorAll('.gv-stl span').forEach((i, j) => i.classList.toggle('on', j === n - 1));
+  const sum = '<span>' + inr(gv.amount) + '</span> for the ' + (gv.obj ? escH(gv.obj.name) : escH(giveFull(gv.k)).replace(/^ILMA Global Academy$/, 'whole campus'));
+  giveEl.querySelectorAll('.gv-sum b').forEach((b) => (b.innerHTML = sum));
   giveEl.scrollTop = 0;
+  const f = n === 1 ? null : n === 2 ? $('#gvName') : null; if (f && !isTouch) setTimeout(() => f.focus(), 60);
 }
+giveEl.querySelectorAll('[data-back]').forEach((b) => (b.onclick = () => gvStep(+b.dataset.back)));
 function setAmt(v, fromInput) {
   gv.amount = Math.round(+v) || 0;
   giveEl.querySelectorAll('.gv-amts button').forEach((b) => b.classList.toggle('on', !fromInput && +b.dataset.v === gv.amount));
   if (!fromInput) $('#gvAmt').value = '';
+  $('#gvNext').textContent = gv.amount >= 10 ? 'Continue with ' + inr(gv.amount) : 'Continue';
 }
-giveEl.querySelectorAll('.gv-amts button').forEach((b) => (b.onclick = () => setAmt(b.dataset.v)));
+giveEl.querySelectorAll('.gv-amts button').forEach((b) => (b.onclick = () => { setAmt(b.dataset.v); $('#gvErr').textContent = ''; }));
 $('#gvAmt').oninput = (e) => setAmt(e.target.value, true);
-function openGive() {
-  gv.k = giveKey();
-  const k = gv.k, full = giveFull(k);
-  giveEl.querySelector('h3').textContent = k === 'campus' ? 'Help build ILMA Global Academy' : 'Help build the ' + giveShort(k);
-  giveEl.querySelector('.gv-why').textContent = (k === 'campus' ? 'Your gift goes to the whole campus.' : 'Your gift goes to building the ' + full + ' of ILMA Global Academy, a place that today is only a 3D design.') + ' Choose an amount:';
+function openGive(o) {
+  gv.k = giveKey(); gv.obj = o && o.key ? o : null;
+  giveEl.querySelector('h3').textContent = gv.obj ? 'Sponsor the ' + gv.obj.name : gv.k === 'campus' ? 'Help build ILMA Global Academy' : 'Help build the ' + giveShort(gv.k);
+  giveEl.querySelector('small.k').textContent = gv.obj ? '◈ Sponsor an object · ' + giveFull(gv.k) : 'Sponsor a brick · 3D tour';
   try { $('#gvName').value = $('#gvName').value || localStorage.getItem('ilmaGiveName') || ''; } catch (e) {}
-  if (!gv.amount) setAmt(501);
+  if (!gv.amount) setAmt(101);
   $('#gvErr').textContent = ''; gvStep(1); showGv(giveEl);
   giveLibs().catch(() => {}); sfx.event('click');
 }
@@ -2770,20 +2828,25 @@ const upiURL = (amt, note) => {
   const C = window.ILMA || {}, p = [['pa', C.upiId || ''], ['pn', C.payeeName || 'ILMA Global Academy'], ['am', Number(amt).toFixed(2)], ['cu', 'INR'], ['tn', note]];
   return 'upi://pay?' + p.map(([k, v]) => k + '=' + encodeURIComponent(v).replace(/%40/g, '@')).join('&');
 };
-$('#gvNext').onclick = async () => {
-  const err = $('#gvErr'); gv.name = $('#gvName').value.replace(/[<>]/g, '').trim().slice(0, 60); gv.pub = $('#gvPub').checked;
-  if (!(gv.amount >= 10 && gv.amount <= 1e7)) { err.textContent = 'Please choose an amount (₹10 or more).'; return; }
-  if (!gv.name) { err.textContent = 'Please write your name (untick the box below to stay anonymous on the wall).'; $('#gvName').focus(); return; }
+// step 1: amount
+$('#gvNext').onclick = () => {
+  if (!(gv.amount >= 10 && gv.amount <= 1e7)) { $('#gvErr').textContent = 'Please choose an amount (₹10 or more).'; return; }
+  $('#gvErr1').textContent = ''; gvStep(2);
+};
+// step 2: name (mobile and the donor-wall choice stay folded away under "More options")
+$('#gvMore').onclick = () => { const o = $('#gvOpt'), open = o.hidden; o.hidden = !open; $('#gvMore').setAttribute('aria-expanded', String(open)); };
+$('#gvName').onkeydown = (e) => { if (e.key === 'Enter') $('#gvNext2').click(); };
+$('#gvNext2').onclick = async () => {
+  const err = $('#gvErr1'); gv.name = $('#gvName').value.replace(/[<>]/g, '').trim().slice(0, 60); gv.pub = $('#gvPub').checked;
+  if (!gv.name) { err.textContent = 'Please write your name. (To stay anonymous on the wall, open More options.)'; $('#gvName').focus(); return; }
   try { localStorage.setItem('ilmaGiveName', gv.name); } catch (e) {}
   try { await giveLibs(); } catch (e) { err.textContent = 'Could not load the QR maker. Check your internet and try again.'; return; }
   const q = qrcode(0, 'M'); q.addData(upiURL(gv.amount, ('ILMA ' + giveShort(gv.k)).slice(0, 40))); q.make();
   $('#gvQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-  giveEl.querySelector('.gv-amt').textContent = inr(gv.amount) + ' · ' + giveShort(gv.k);
   $('#gvUpi').textContent = (window.ILMA || {}).upiId || '';
-  $('#gvErr2').textContent = ''; $('#gvUtr').value = ''; gvStep(2);
+  $('#gvErr2').textContent = ''; $('#gvUtr').value = ''; gvStep(3);
 };
-$('#gvBack').onclick = () => gvStep(1);
-$('#gvCopy').onclick = () => { const u = (window.ILMA || {}).upiId || ''; try { navigator.clipboard.writeText(u).then(() => say('UPI ID copied', u, 3000)); } catch (e) { say('UPI ID', u, 5000); } };
+$('#gvCopy').onclick = () => { const u = (window.ILMA || {}).upiId || ''; try { navigator.clipboard.writeText(u).then(() => { $('#gvCopy').textContent = 'Copied ✓'; setTimeout(() => ($('#gvCopy').textContent = 'Copy'), 1800); }); } catch (e) { say('UPI ID', u, 5000); } };
 $('#gvSave').onclick = () => {
   const svg = $('#gvQr svg'); if (!svg) return;
   const img = new Image(), W = 900, P = 60;
@@ -2796,27 +2859,42 @@ $('#gvSave').onclick = () => {
   };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
 };
+// step 3: pay, then the UTR / transaction id, then "I have paid" sends the request to the admin
+$('#gvUtr').onkeydown = (e) => { if (e.key === 'Enter') $('#gvPaid').click(); };
 $('#gvPaid').onclick = async () => {
-  const btn = $('#gvPaid'), err = $('#gvErr2'); btn.disabled = true; err.textContent = '';
-  const body = { name: gv.name, contact: $('#gvPh').value.trim().slice(0, 20), amount: gv.amount, purpose: 'Sponsor a brick', room: giveFull(gv.k).slice(0, 50), place: gv.k, utr: $('#gvUtr').value.trim(), public: gv.pub, src: 'tour' };
+  const btn = $('#gvPaid'), err = $('#gvErr2'), utr = $('#gvUtr').value.replace(/[^A-Za-z0-9]/g, '').slice(0, 22);
+  if (utr.length < 6) { err.textContent = 'Please enter the UTR / Transaction ID from your UPI app (it is on the payment receipt).'; $('#gvUtr').focus(); return; }
+  btn.disabled = true; err.textContent = '';
+  const body = { name: gv.name, contact: $('#gvPh').value.trim().slice(0, 20), amount: gv.amount, purpose: 'Sponsor a brick', room: giveFull(gv.k).slice(0, 50), place: gv.k, item: gv.obj ? gv.obj.key : '', itemName: gv.obj ? gv.obj.name.slice(0, 50) : '', utr, public: gv.pub, src: 'tour' };
   let ok = false; try { const r = await fetch('api/donations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); ok = r.ok; if (!ok) { const j = await r.json().catch(() => ({})); err.textContent = j.error || 'Could not send. Please try again.'; } } catch (e) { err.textContent = 'No internet. Keep your payment screenshot and try again.'; }
   btn.disabled = false; if (!ok) return;
   gaveNow = true;
-  giveEl.querySelector('.gv-ty').innerHTML = '<b style="color:#f6d98a">JazakAllah khair, ' + escH(gv.name) + '!</b><br>Your gift of <b>' + inr(gv.amount) + '</b> for the <b>' + escH(giveFull(gv.k)) + '</b> has reached the ILMA team. Once they confirm the payment, ' + (gv.pub ? 'your name' : '"Anonymous supporter"') + ' will appear on this place\'s donor wall, in sha Allah.';
-  gvStep(3); sfx.event('click');
+  giveEl.querySelector('.gv-ty').innerHTML = '<b style="color:#f6d98a">JazakAllah khair, ' + escH(gv.name) + '!</b><br>Your gift of <b>' + inr(gv.amount) + '</b> for the <b>' + escH(gv.obj ? gv.obj.name + ' · ' + giveShort(gv.k) : giveFull(gv.k)) + '</b> has reached the ILMA team (UTR ' + escH(utr) + '). Once they confirm the payment, ' + (gv.pub ? 'your name' : '"Anonymous supporter"') + ' will appear on ' + (gv.obj ? 'its' : 'this place\'s') + ' donor wall, in sha Allah.';
+  gvStep(4); sfx.event('click');
 };
-$('#gvWall').onclick = () => openWall('here');
-function openWall(tab) {
-  const k = giveKey(); wallEl.querySelector('h3').textContent = 'Donors · ' + giveFull(k);
+$('#gvWall').onclick = () => openWall(gv.obj ? 'obj' : 'here', gv.obj);
+let wallObj = null;
+function openWall(tab, obj) {
+  if (obj !== undefined) wallObj = obj && obj.key ? obj : null;
+  if (tab === 'obj' && !wallObj) tab = 'here';
+  const k = giveKey(); wallEl.querySelector('h3').textContent = 'Donors · ' + (tab === 'obj' ? wallObj.name : giveFull(k));
+  const ot = wallEl.querySelector('[data-w="obj"]'); ot.hidden = !wallObj; if (wallObj) ot.textContent = wallObj.name.length > 18 ? 'This object' : wallObj.name;
+  $('#wlGive').textContent = tab === 'obj' ? '🧱 Sponsor the ' + wallObj.name : '🧱 Donate for this place';
+  $('#wlGive').onclick = () => openGive(tab === 'obj' ? wallObj : null);
   wallEl.querySelectorAll('.wl-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.w === tab));
   wallEl.querySelector('.wl-body').innerHTML = '<p class="wl-empty">Loading…</p>'; showGv(wallEl);
   loadRooms(true).then((R) => {
     drawFund(false);
     const body = wallEl.querySelector('.wl-body');
-    if (tab === 'here') {
+    if (tab === 'obj') {
+      const it = R[k] && R[k].items ? R[k].items[wallObj.key] : null;
+      body.innerHTML = '<div class="wl-sum"><div><b>' + inr(it ? it.total : 0) + '</b><span>given for the ' + escH(wallObj.name) + '</span></div><div><b>' + (it ? it.gifts : 0) + '</b><span>verified gifts</span></div></div>' +
+        (it && it.donors.length ? '<ul class="wl-list">' + it.donors.map((d, i) => '<li><em>' + (i + 1) + '</em><span>' + escH(d.name) + '<small>' + escH([d.country, new Date(d.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · ')) + '</small></span><b>' + inr(d.amount) + '</b></li>').join('') + '</ul>'
+          : '<p class="wl-empty">No one has sponsored the ' + escH(wallObj.name) + ' yet.<br>Be the first name on it. 🤍</p>');
+    } else if (tab === 'here') {
       const g = R[k];
       body.innerHTML = '<div class="wl-sum"><div><b>' + inr(g ? g.total : 0) + '</b><span>given for this place</span></div><div><b>' + (g ? g.gifts : 0) + '</b><span>verified gifts</span></div></div>' +
-        (g && g.donors.length ? '<ul class="wl-list">' + g.donors.map((d, i) => '<li><em>' + (i + 1) + '</em><span>' + escH(d.name) + '<small>' + escH([d.country, new Date(d.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · ')) + '</small></span><b>' + inr(d.amount) + '</b></li>').join('') + '</ul>'
+        (g && g.donors.length ? '<ul class="wl-list">' + g.donors.map((d, i) => '<li><em>' + (i + 1) + '</em><span>' + escH(d.name) + '<small>' + escH([d.country, new Date(d.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · ')) + (d.item ? ' · ' + escH(d.item) : '') + '</small></span><b>' + inr(d.amount) + '</b></li>').join('') + '</ul>'
           : '<p class="wl-empty">No verified gifts for this place yet.<br>Be the first name on this wall. 🤍</p>');
     } else {
       const list = PASS_LIST.map((p) => ({ ...p, g: R[p.k] })).sort((a, b) => (b.g ? b.g.total : 0) - (a.g ? a.g.total : 0));
@@ -2828,9 +2906,22 @@ function openWall(tab) {
   });
 }
 wallEl.querySelectorAll('.wl-tabs button').forEach((b) => (b.onclick = () => openWall(b.dataset.w)));
-$('#wlGive').onclick = openGive;
-$('#bGive').onclick = openGive;
+$('#bGive').onclick = () => openGive();
 for (const a of document.querySelectorAll('[data-donate]')) a.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); closeInfo(); closePass(); openGive(); });
+// the info card of an object: what it has raised, who gave, and "Sponsor this"
+let curObj = null;
+async function drawObj(h) {
+  const el = $('#infoOb'); curObj = h && h.key ? { key: h.key, name: h.t } : null; if (!el) return;
+  if (!curObj) { el.hidden = true; return; }
+  el.hidden = false; el.innerHTML = '<div class="ob-hd"><span>◈ SPONSOR THIS OBJECT</span><i>' + escH(giveShort()) + '</i></div><p class="ob-first">Loading…</p>';
+  const R = await loadRooms(), it = R[giveKey()] && R[giveKey()].items ? R[giveKey()].items[curObj.key] : null;
+  if (!curObj || curObj.key !== h.key) return;
+  el.innerHTML = '<div class="ob-hd"><span>◈ SPONSOR THIS OBJECT</span><i>' + escH(giveShort()) + '</i></div>' + (it
+    ? '<div class="ob-row"><div><b>' + inr(it.total) + '</b><small>raised for it</small></div><div><b>' + it.gifts + '</b><small>' + (it.gifts === 1 ? 'donor' : 'donors') + '</small></div><div class="ob-av">' + it.donors.slice(0, 4).map((d) => '<span title="' + escH(d.name) + '">' + escH((d.name.match(/\b\w/g) || ['?']).slice(0, 2).join('').toUpperCase()) + '</span>').join('') + '</div></div><button class="ob-see" type="button">View all donors →</button>'
+    : '<p class="ob-first">No one has sponsored the ' + escH(curObj.name) + ' yet. Your name can be the first on it.</p>');
+  const see = el.querySelector('.ob-see'); if (see) see.onclick = () => { const o = curObj; closeInfo(); openWall('obj', o); };
+}
+$('#infoGive').onclick = () => { const o = curObj; closeInfo(); openGive(o); };
 // a gentle suggestion a little while after you walk into a place (once per place, at most 3 times a visit)
 const nudgeEl = $('#nudge'), nudged = new Set(); let nudgeT = 0, giveReady = false;   // giveReady: the visitor has pressed Start
 function hideNudge() { clearTimeout(nudgeT); nudgeEl.classList.remove('show'); setTimeout(() => { if (!nudgeEl.classList.contains('show')) nudgeEl.hidden = true; }, 400); }
@@ -2848,11 +2939,12 @@ function giveArrive() {
     setTimeout(hideNudge, 14000);
   }, 18000);
 }
-$('#ndX').onclick = hideNudge; $('#ndGive').onclick = openGive; $('#ndWall').onclick = () => openWall('here');
+$('#ndX').onclick = hideNudge; $('#ndGive').onclick = () => openGive(); $('#ndWall').onclick = () => openWall('here', null);
 function openInfo(h) {
   setDonate();
   if (!h || !infoEl) return; if (document.pointerLockElement) document.exitPointerLock();
   infoEl.querySelector('h3').textContent = h.t; infoEl.querySelector('p').textContent = h.d; infoEl.hidden = false;
+  $('#infoGive').textContent = '🧱 Sponsor the ' + (h.t.length > 22 ? 'object' : h.t); drawObj(h);
   requestAnimationFrame(() => infoEl.classList.add('show')); sfx.event('click');
 }
 function closeInfo() { if (!infoEl) return; infoEl.classList.remove('show'); infoEl.hidden = true; }
@@ -2880,6 +2972,15 @@ function frame() {
   if (player.place) {
     if (auto) runAuto(dt);
     else if (entering) { /* scripted walk through the door */ }
+    else if (climb) {                                 // line up with the middle of the stairs, face up them and walk to the landing
+      const y = -player.pos.z, ty = y < 2.6 ? 2.6 : 17;
+      player.pos.x += (climb.x - player.pos.x) * Math.min(1, dt * 5);
+      if (Math.abs(climb.x - player.pos.x) < 0.6 || y > 2.6) player.pos.z = -Math.min(ty, y + 4.6 * dt);
+      else player.pos.z = -Math.min(2.6, y + 1.5 * dt);
+      let dy = -player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); player.yaw += dy * Math.min(1, dt * 4);
+      player.moving = 4.6;
+      if (keys.KeyS || keys.ArrowDown || stick.y > 0.5) climb = null;   // pull back to stop
+    }
     else {
       let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
       let mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;

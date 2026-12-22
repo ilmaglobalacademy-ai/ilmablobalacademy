@@ -112,7 +112,7 @@
       <span class="dm-st ${r.status}">${ST[r.status] || esc(r.status)}</span>
       <span class="dm-m"><button type="button" class="dm-dots" data-a="menu" aria-label="Actions for ${esc(r.name)}" aria-expanded="false"><i></i><i></i><i></i></button>
         <div class="dm-menu" hidden>
-          <div class="dm-info"><b>${esc(r.name)} · ${inr(r.amount)}</b><small>${fmtD(r.createdAt).replace("<small>", " · ").replace("</small>", "")}${r.utr ? " · UTR " + esc(r.utr) : ""}</small>${r.purpose ? `<small>${esc(r.purpose)}${r.room ? " · 🧱 " + esc(r.room) + " (3D tour)" : ""}</small>` : ""}${r.contact ? `<small>${esc(r.contact)}</small>` : ""}${srcTag(r)}</div>
+          <div class="dm-info"><b>${esc(r.name)} · ${inr(r.amount)}</b><small>${fmtD(r.createdAt).replace("<small>", " · ").replace("</small>", "")}${r.utr ? " · UTR " + esc(r.utr) : ""}</small>${r.purpose ? `<small>${esc(r.purpose)}${r.room ? " · 🧱 " + esc(r.room) + (r.itemName ? " › " + esc(r.itemName) : "") + " (3D tour)" : ""}</small>` : ""}${r.contact ? `<small>${esc(r.contact)}</small>` : ""}${srcTag(r)}</div>
           ${r.status !== "verified" ? '<button class="ab yes" data-a="verified">✓ Verify · payment received</button>' : ""}${r.status !== "rejected" ? '<button class="ab no" data-a="rejected">✕ Reject · not received</button>' : ""}${r.status !== "pending" ? '<button class="ab" data-a="pending">↺ Move back to pending</button>' : ""}<button class="ab" data-a="pub">${r.public ? "Hide name on Donor Wall" : "Show name on Donor Wall"}</button><button class="ab" data-a="photo">${r.photo ? "Change photo" : "Add photo"}</button><button class="ab no" data-a="del">Delete</button>
         </div></span></div>`; }).join("")
       : `<p class="empty-row">${tab === "pending" ? "No gifts waiting for verification." : q ? "No gifts match your search." : "Nothing here yet."}</p>`;
@@ -199,7 +199,7 @@
 
   /* ---------- CSV ---------- */
   $("#csvBtn").addEventListener("click", () => {
-    const cols = ["createdAt", "status", "name", "country", "city", "contact", "amount", "purpose", "room", "utr", "public", "source", "platform", "reelDay", "video", "handle", "note"];
+    const cols = ["createdAt", "status", "name", "country", "city", "contact", "amount", "purpose", "room", "itemName", "utr", "public", "source", "platform", "reelDay", "video", "handle", "note"];
     const val = (r, c) => c === "platform" ? r.reel && r.reel.platform : c === "reelDay" ? r.reel && r.reel.day : c === "video" ? r.reel && r.reel.video : c === "handle" ? r.reel && r.reel.handle : r[c];
     const csv = [cols.join(",")].concat(data.rows.map((r) => cols.map((c) => `"${String(val(r, c) ?? "").replace(/"/g, '""')}"`).join(","))).join("\n");
     const a = document.createElement("a");

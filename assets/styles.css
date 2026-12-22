@@ -3374,3 +3374,4 @@ body.ap-s-room .ap-hello{display:none}
   .rm-find{grid-template-columns:1fr}.rm-grid{grid-template-columns:repeat(2,1fr);gap:8px}.rm-img{height:80px}
   .rm .dm-kpis{grid-template-columns:repeat(2,1fr)}
 }
+.rm-obj{display:inline-block;margin:4px 6px 0 0;padding:2px 9px;border-radius:99px;background:rgba(80,200,255,.14);border:1px solid rgba(110,225,255,.4);color:#9eeaff;font:600 .72rem var(--sans);font-style:normal}

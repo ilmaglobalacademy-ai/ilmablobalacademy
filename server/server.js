@@ -41,6 +41,8 @@ const reelOf = (b) => {
 };
 // 3D tour places a gift can be made "for" (the tour's share-page keys: campus, mosque, library, classroom …)
 const placeOf = (v) => { const k = String(v || ""); return /^[A-Za-z][A-Za-z0-9]{1,19}$/.test(k) ? k : ""; };
+// an object inside a place (the bunk beds, the mihrab, the football ground …): a short key and its name
+const itemOf = (b) => { const k = String(b.item || "").toLowerCase(); return /^[a-z0-9][a-z0-9-]{0,39}$/.test(k) ? { item: k, itemName: clean(b.itemName, 50).replace(/[^A-Za-z0-9 '&·–(),.-]/g, "") || k } : {}; };
 const PURPOSES = ["General donation", "Sponsor a brick", "Sponsor a student", "Founding patron"];
 if (!ADMIN_USER || !ADMIN_PASS_HASH) console.warn("[ilma] Admin login disabled: run `node server/setup-admin.js` first.");
 
@@ -140,9 +142,14 @@ const roomsView = () => {
   const rooms = {};
   for (const r of [...verified()].sort((a, b) => b.amount - a.amount || a.createdAt.localeCompare(b.createdAt))) {
     if (!r.place) continue;
-    const g = rooms[r.place] || (rooms[r.place] = { total: 0, gifts: 0, donors: [] });
+    const g = rooms[r.place] || (rooms[r.place] = { total: 0, gifts: 0, donors: [], items: {} });
+    const d = { name: publicName(r), country: r.public && r.country !== "Not shared" ? r.country : "", amount: r.amount, date: r.verifiedAt || r.createdAt, item: r.itemName || "" };
     g.total += r.amount; g.gifts += 1;
-    if (g.donors.length < 60) g.donors.push({ name: publicName(r), country: r.public && r.country !== "Not shared" ? r.country : "", amount: r.amount, date: r.verifiedAt || r.createdAt });
+    if (g.donors.length < 60) g.donors.push(d);
+    if (r.item) {
+      const it = g.items[r.item] || (g.items[r.item] = { name: r.itemName || r.item, total: 0, gifts: 0, donors: [] });
+      it.total += r.amount; it.gifts += 1; if (it.donors.length < 40) it.donors.push(d);
+    }
   }
   return { rooms, updatedAt: new Date().toISOString() };
 };
@@ -206,7 +213,7 @@ const server = http.createServer(async (req, res) => {
         id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: "pending",
         name: clean(b.name, 60), country: clean(b.country, 40), city: clean(b.city, 40), contact: clean(b.contact, 60),
         purpose: PURPOSES.includes(b.purpose) ? b.purpose : "General donation", amount,
-        room: clean(b.room, 50).replace(/[^A-Za-z0-9 '&·–-]/g, ""), place: placeOf(b.place),
+        room: clean(b.room, 50).replace(/[^A-Za-z0-9 '&·–-]/g, ""), place: placeOf(b.place), ...itemOf(b),
         utr: clean(b.utr, 22).replace(/[^A-Za-z0-9]/g, ""), public: b.public !== false, source: "website", ip: crypto.createHash("sha256").update(ip).digest("hex").slice(0, 12)
       };
       if (!r.country) r.country = ccName(ccOf(req, ip)) || "Not shared";
@@ -255,7 +262,7 @@ const server = http.createServer(async (req, res) => {
           id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: "verified", verifiedAt: new Date().toISOString(),
           name: clean(b.name, 60), country: clean(b.country, 40) || "India", city: clean(b.city, 40), contact: clean(b.contact, 60),
           purpose: PURPOSES.includes(b.purpose) ? b.purpose : "General donation", amount, utr: clean(b.utr, 22), public: b.public !== false, source: b.channel === "reel" ? "reel" : "admin", note: clean(b.note, 200),
-          room: clean(b.room, 50).replace(/[^A-Za-z0-9 '&·–-]/g, ""), place: placeOf(b.place)
+          room: clean(b.room, 50).replace(/[^A-Za-z0-9 '&·–-]/g, ""), place: placeOf(b.place), ...itemOf(b)
         };
         if (r.source === "reel") r.reel = reelOf(b);
         if (!r.name || !(amount >= 1)) return send(res, 400, { error: "Name and amount are required." });
