@@ -279,7 +279,7 @@ function foliage(m, o) {
 }
 // 46: water ripples (moving wave normals) with a sharp sky reflection
 function waterMat(m) {
-  m.roughness = 0.02; m.metalness = 0.1; m.envMapIntensity = 1.7; m.color.multiplyScalar(0.8);
+  m.roughness = 0.02; m.metalness = 0.1; m.envMapIntensity = 1.7; m.color.multiplyScalar(0.62).lerp(new THREE.Color(0x1f9fb0), 0.25);
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uT = NAT.t;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWW;')
@@ -300,10 +300,186 @@ function waterMat(m) {
   };
   m.customProgramCacheKey = () => 'water2'; m.needsUpdate = true;
 }
+// Phase 25: realistic palms. The model's palms (simple trunks and leaf shapes) are replaced, tree for tree, by
+// date palms built here: a gently curved trunk with leaf-scar bark and a rough "boot" under the crown, a crown of
+// arching fronds made of hundreds of fine leaflets (one drawn texture), a few dry fronds hanging below, and the
+// whole crown moving in the wind. All trees share three trunk shapes and two crowns, drawn as instances.
+function palmCv(name, draw, W, H, clamp) {
+  if (cvCache[name]) return cvCache[name];
+  const c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d'), W, H);
+  const t = new THREE.CanvasTexture(c); t.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.SRGBColorSpace; return (cvCache[name] = t);
+}
+function palmBarkTex() {
+  return palmCv('palmbark2', (g, W, H) => {
+    g.fillStyle = '#7a5d40'; g.fillRect(0, 0, W, H);
+    const rows = 14, cols = 5;
+    for (let r = 0; r < rows; r++) for (let c = 0; c <= cols; c++) {
+      const x = (c + (r % 2) * 0.5) / cols * W, y = (r + 0.5) / rows * H, w = W / cols * 0.62, h = H / rows * 0.78;
+      const gr = g.createLinearGradient(x, y - h / 2, x, y + h / 2);
+      gr.addColorStop(0, '#5a4230'); gr.addColorStop(0.35, '#a88664'); gr.addColorStop(0.7, '#8d6e4d'); gr.addColorStop(1, '#3c2c1f');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x - w / 2, y); g.quadraticCurveTo(x, y - h * 0.75, x + w / 2, y); g.quadraticCurveTo(x, y + h * 0.4, x - w / 2, y); g.fill();
+      g.strokeStyle = 'rgba(40,28,18,0.55)'; g.lineWidth = 2; g.stroke();
+    }
+    for (let i = 0; i < 1600; i++) { const v = 60 + Math.random() * 110 | 0; g.fillStyle = `rgba(${v},${v * 0.78 | 0},${v * 0.58 | 0},0.18)`; g.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 3 + Math.random() * 7); }
+  }, 256, 512, false);
+}
+function palmFrondTex() {
+  return palmCv('palmfrond2', (g, W, H) => {
+    g.clearRect(0, 0, W, H);
+    // v (canvas y) runs from the base of the frond (bottom) to its tip (top); leaflets slant towards the tip
+    const n = 70;
+    for (let i = 0; i < n; i++) {
+      const s = i / n, y = H * (1 - s) - 8, len = W * 0.5 * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, s * 1.05 + 0.08))) * (0.92 + Math.random() * 0.1);
+      for (const side of [-1, 1]) {
+        const ang = (0.95 + Math.random() * 0.12) * side, x0 = W / 2, tipX = x0 + Math.sin(ang) * len, tipY = y - Math.cos(ang) * len * 0.62;
+        const k = Math.random(), base = [62 + k * 30, 112 + k * 40, 38 + k * 20];
+        const gr = g.createLinearGradient(x0, y, tipX, tipY);
+        gr.addColorStop(0, `rgb(${base[0] * 0.7 | 0},${base[1] * 0.75 | 0},${base[2] * 0.7 | 0})`);
+        gr.addColorStop(0.55, `rgb(${base[0] | 0},${base[1] | 0},${base[2] | 0})`);
+        gr.addColorStop(1, `rgb(${base[0] * 1.35 + 20 | 0},${base[1] * 1.15 + 10 | 0},${base[2] * 1.1 | 0})`);
+        g.fillStyle = gr; g.beginPath(); g.moveTo(x0, y + 3);
+        g.quadraticCurveTo((x0 + tipX) / 2 + side * 4, (y + tipY) / 2 - 12, tipX, tipY);
+        g.quadraticCurveTo((x0 + tipX) / 2 - side * 3, (y + tipY) / 2 + 5, x0, y - 6); g.fill();
+      }
+    }
+    g.strokeStyle = '#6f7d3a'; g.lineWidth = 5; g.beginPath(); g.moveTo(W / 2, H); g.lineTo(W / 2, 4); g.stroke();   // the midrib
+    g.strokeStyle = 'rgba(210,220,150,0.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(W / 2 - 1, H); g.lineTo(W / 2 - 1, 4); g.stroke();
+  }, 256, 1024, true);
+}
+// one frond: a folded ribbon arching out and drooping; aB = 0 at the stem .. 1 at the tip (for the wind)
+function frondParts(L, W, seg, pitch, yaw, dry, out) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const base = out.P.length / 3;
+  for (let i = 0; i <= seg; i++) {
+    const s = i / seg, droop = dry ? 1.6 : 0.62;
+    const x = L * s, y = L * (0.28 * s - droop * s * s * 0.55), w = W * Math.pow(Math.sin(Math.PI * Math.min(1, s * 0.92 + 0.08)), 0.55), fold = w * 0.32;
+    for (const [side, u] of [[-1, 0], [0, 0.5], [1, 1]]) {
+      const lx = x, ly = y - (side ? fold : 0), lz = side * w;
+      // pitch the frond up/down (about z), then turn it around the trunk (about y)
+      const px = lx * cp - ly * sp, py = lx * sp + ly * cp;
+      out.P.push(px * cy - lz * sy, py, px * sy + lz * cy);
+      out.U.push(u, s); out.B.push(s);
+      const c = dry ? [0.62, 0.48, 0.3] : [1, 1, 1]; out.C.push(...c);
+    }
+  }
+  for (let i = 0; i < seg; i++) for (let j = 0; j < 2; j++) {
+    const a = base + i * 3 + j, b = a + 1, c = a + 3, d = a + 4;
+    out.I.push(a, c, b, b, c, d);
+  }
+}
+function crownGeo(fronds, seg, seed) {
+  const out = { P: [], U: [], B: [], C: [], I: [] }; let r = seed;
+  const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  for (let k = 0; k < fronds; k++) {
+    const yaw = k * 2.39996 + rnd() * 0.2, age = k / fronds;           // young fronds stand up, old ones bend down
+    frondParts(4.6 + rnd() * 1.4, 1.0 + rnd() * 0.15, seg, 0.85 - age * 1.2, yaw, false, out);
+  }
+  for (let k = 0; k < 4; k++) frondParts(2.8 + rnd(), 0.4, Math.max(4, seg / 2 | 0), -1.0 - rnd() * 0.3, k * 1.7 + rnd(), true, out);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(out.P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(out.U, 2));
+  g.setAttribute('aB', new THREE.Float32BufferAttribute(out.B, 1)); g.setAttribute('color', new THREE.Float32BufferAttribute(out.C, 3));
+  g.setIndex(out.I); g.computeVertexNormals(); return g;
+}
+function trunkGeo(bend, radial) {
+  const pts = []; for (let i = 0; i <= 10; i++) { const s = i / 10; pts.push(new THREE.Vector3(Math.sin(s * 1.4) * bend, s, Math.sin(s * 2.1) * bend * 0.35)); }
+  const curve = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(curve, 20, 1, radial, false);
+  // taper: wide at the foot, slimmer above, a little wider again at the boot under the crown
+  const p = g.attributes.position, uv = g.attributes.uv, c = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const s = uv.getX(i); curve.getPointAt(s, c);
+    const rad = 0.34 - 0.1 * s + 0.07 * Math.exp(-s * 18) + 0.09 * Math.exp(-(1 - s) * 14);
+    p.setXYZ(i, c.x + (p.getX(i) - c.x) * rad, c.y, c.z + (p.getZ(i) - c.z) * rad);
+    uv.setXY(i, uv.getY(i), s * 7);
+  }
+  g.computeVertexNormals(); return { g, top: curve.getPointAt(1) };
+}
+function palmWind(m, crown) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uT = NAT.t;
+    if (crown) sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', `{
+        vec2 tp = vMapUv * vec2(256.0, 1024.0); vec2 dx = dFdx(tp), dy = dFdy(tp);
+        float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
+        diffuseColor.a *= 1.0 + mip * 0.32;
+      }
+      #include <alphatest_fragment>`);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;' + (crown ? '\nattribute float aB;' : ''))
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      {
+        vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]); float ph = ip.x * 0.37 + ip.z * 0.21;
+        ${crown ? `float b = aB * aB;
+        transformed.y += sin(uT * 1.6 + ph + aB * 3.0) * 0.12 * b + sin(uT * 4.3 + ph * 2.0 + position.x) * 0.035 * aB;
+        transformed.xz += vec2(sin(uT * 0.9 + ph), cos(uT * 0.7 + ph)) * 0.16 * b;`
+        : `transformed.xz += vec2(sin(uT * 0.9 + ph), cos(uT * 0.7 + ph)) * 0.035 * position.y * position.y;`}
+      }`);
+  };
+  m.customProgramCacheKey = () => (crown ? 'palmC' : 'palmT');
+}
+function buildPalms(root) {
+  root.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), leafM = [], trunkM = [];
+  root.traverse((o) => {
+    if (!o.isMesh) return; const nm = (Array.isArray(o.material) ? o.material[0] : o.material).name || '';
+    if (nm !== 'Palm_Leaf' && nm !== 'Palm_Trunk') return;
+    if (!o.geometry.index) { const n = o.geometry.attributes.position.count, ix = new Uint32Array(n); for (let i = 0; i < n; i++) ix[i] = i; o.geometry.setIndex(new THREE.BufferAttribute(ix, 1)); }
+    (nm === 'Palm_Leaf' ? leafM : trunkM).push(o);
+  });
+  // crowns: palm leaves high up (the same material is used for low bushes, which stay as they are)
+  const heads = [], cg = new Map(), CS = 4;
+  for (const o of leafM) { const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y < 5) continue;
+      const gx = Math.floor(v.x / CS), gz = Math.floor(v.z / CS); let c = null;
+      for (let dx = -1; dx <= 1 && !c; dx++) for (let dz = -1; dz <= 1 && !c; dz++) for (const k of cg.get((gx + dx) + ',' + (gz + dz)) || []) if (Math.hypot(k.x / k.n - v.x, k.z / k.n - v.z) < 4) { c = k; break; }
+      if (!c) { c = { x: 0, z: 0, n: 0, lo: 1e9 }; heads.push(c); const key = gx + ',' + gz; (cg.get(key) || cg.set(key, []).get(key)).push(c); }
+      c.x += v.x; c.z += v.z; c.n++; c.lo = Math.min(c.lo, v.y); } }
+  for (const c of heads) { c.x /= c.n; c.z /= c.n; c.bl = 1e9; c.th = -1e9; }
+  const near = (x, z, R) => { const gx = Math.floor(x / CS), gz = Math.floor(z / CS); let best = null, bd = R; for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (const c of cg.get((gx + dx) + ',' + (gz + dz)) || []) { const d = Math.hypot(c.x - x, c.z - z); if (d < bd) { bd = d; best = c; } } return best; };
+  // each crown's trunk: its lowest point (the foot) and its highest (under the crown)
+  for (const o of trunkM) { const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i += 2) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const c = near(v.x, v.z, 4); if (!c) continue;
+      if (v.y < c.bl) { c.bl = v.y; c.bx = v.x; c.bz = v.z; } if (v.y > c.th) { c.th = v.y; c.tx = v.x; c.tz = v.z; } } }
+  const palms = heads.filter((c) => c.th - c.bl > 3);
+  if (!palms.length) return;
+  const pg = new Map(); for (const c of palms) { const key = Math.floor(c.x / CS) + ',' + Math.floor(c.z / CS); (pg.get(key) || pg.set(key, []).get(key)).push(c); }
+  const nearPalm = (x, z, R) => { const gx = Math.floor(x / CS), gz = Math.floor(z / CS); for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (const c of pg.get((gx + dx) + ',' + (gz + dz)) || []) if (Math.hypot(c.x - x, c.z - z) < R) return c; return null; };
+  // take the old palms out of the model, triangle by triangle (bushes and other trees keep theirs)
+  const strip = (o, test) => { const g = o.geometry, p = g.attributes.position, idx = g.index.array, keep = [];
+    const t = (i) => { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); return test(v); };
+    for (let k = 0; k < idx.length; k += 3) if (!(t(idx[k]) && t(idx[k + 1]) && t(idx[k + 2]))) keep.push(idx[k], idx[k + 1], idx[k + 2]);
+    if (keep.length < idx.length) g.setIndex(keep); };
+  // a big crown can be counted as several pieces: every high piece next to a found palm goes with it
+  const og = new Map(); for (const c of heads) if (c.th - c.bl > 3 || nearPalm(c.x, c.z, 8)) { const key = Math.floor(c.x / CS) + ',' + Math.floor(c.z / CS); (og.get(key) || og.set(key, []).get(key)).push(c); }
+  const ownLeaf = (x, z) => { const gx = Math.floor(x / CS), gz = Math.floor(z / CS); for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (const c of og.get((gx + dx) + ',' + (gz + dz)) || []) if (Math.hypot(c.x - x, c.z - z) < 5.5) return true; return false; };
+  for (const o of leafM) strip(o, (q) => q.y > 4.5 && ownLeaf(q.x, q.z));
+  for (const o of trunkM) strip(o, (q) => !!nearPalm(q.x, q.z, 4.3));
+  const trunks = palms.map((c) => ({ x: c.bx, z: c.bz, lo: c.bl, hi: c.th, tx: c.tx, tz: c.tz }));
+  if (!trunks.length) return;
+  const LITE = isTouch || LOW, bark = palmBarkTex(), frond = palmFrondTex();
+  const tMat = new THREE.MeshStandardMaterial({ map: bark, bumpMap: bark, bumpScale: 2.2, roughness: 0.92, color: 0xd8cfc4 }); palmWind(tMat, false);
+  const cMat = new THREE.MeshStandardMaterial({ map: frond, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.62, metalness: 0, vertexColors: true, color: 0xe8f0d8 }); palmWind(cMat, true);
+  const shapes = [trunkGeo(0.0, LITE ? 7 : 10), trunkGeo(0.04, LITE ? 7 : 10), trunkGeo(0.07, LITE ? 7 : 10)];
+  const crowns = [crownGeo(LITE ? 18 : 28, LITE ? 7 : 12, 7), crownGeo(LITE ? 18 : 28, LITE ? 7 : 12, 91)];
+  const inv = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const T = shapes.map((s) => new THREE.InstancedMesh(s.g, tMat, trunks.length)), Cr = crowns.map((g) => new THREE.InstancedMesh(g, cMat, trunks.length));
+  const tn = [0, 0, 0], cn = [0, 0];
+  trunks.forEach((t, i) => {
+    const dir = new THREE.Vector3(t.tx - t.x, t.hi - t.lo, t.tz - t.z), h = Math.max(3, dir.length() * 0.97), vi = i % 3, ci = (i * 7) % 2, yaw = (i * 2.39996) % (Math.PI * 2);
+    q.setFromUnitVectors(up, dir.normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(up, yaw));
+    sc.set(1 + (i % 5) * 0.04, h, 1 + (i % 5) * 0.04); pos.set(t.x, t.lo - 0.15, t.z);
+    m4.compose(pos, q, sc).premultiply(inv); T[vi].setMatrixAt(tn[vi]++, m4);
+    const top = shapes[vi].top.clone().multiply(sc).applyQuaternion(q).add(pos);
+    const cs = 0.92 + ((i * 13) % 7) * 0.04; sc.set(cs, cs, cs);
+    q.setFromAxisAngle(up, yaw * 1.7 + 0.5); m4.compose(top, q, sc).premultiply(inv); Cr[ci].setMatrixAt(cn[ci]++, m4);
+  });
+  const G = new THREE.Group(); G.name = 'Palms';
+  T.forEach((m, i) => { m.count = tn[i]; m.castShadow = !isTouch; m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); });
+  Cr.forEach((m, i) => { m.count = cn[i]; m.castShadow = !isTouch; m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); });
+  root.add(G);
+}
 // Phase 24d: the fountain garden. The old jets were still blue shapes; now the water moves: 16 arching jets and a tall
 // centre column made of flowing, glinting streams, a few thousand droplets that fly along the same arcs (all moved on
 // the graphics card, so it costs almost nothing), white foam where the jets land, and rings spreading over the pool.
-const FNT = { c: [100, -30], pool: 1.44, r0: 2.55, h0: 5.75, r1: 5.45, peak: 10.2, n: 16 };
+const FNT = { c: [100, -30], pool: 1.44, r0: 2.55, h0: 5.75, r1: 5.45, peak: 10.2, n: 28, rim: 5.95, rimN: 12, rimH: 4.3, wall: 6.74, top: 2.02 };
 function fountainArc(s) {   // s 0..1 along a jet: [radius, height]
   const { h0, pool, peak } = FNT, d = h0 - pool;
   // h(s) = h0 + A s - (A + d) s^2, with the top of the arc at `peak`
@@ -368,6 +544,13 @@ const DROP_VS = `
       float hh = s < up ? ${FNT.h0.toFixed(2)} + (s / up) * 7.8 : ${(FNT.h0 + 7.8).toFixed(2)} + 1.3 * sin((s - up) / (1.0 - up) * PI * 0.5) - pow((s - up) / (1.0 - up), 2.0) * ${(FNT.h0 + 9.1 - FNT.pool).toFixed(2)};
       p = vec3(cos(ang) * rr, max(hh, ${FNT.pool.toFixed(2)}), sin(ang) * rr);
       a = smoothstep(0.0, 0.05, s) * (1.0 - smoothstep(0.92, 1.0, s)); size *= 1.15;
+    } else if (k > 2.5) {              // the small rim jets: straight up, a crown of drops falling back
+      float s = life, up = 0.55;
+      float hh = s < up ? ${FNT.pool.toFixed(2)} + (s / up) * ${(FNT.rimH - FNT.pool + 0.3).toFixed(2)} : ${(FNT.rimH + 0.3).toFixed(2)} - pow((s - up) / (1.0 - up), 1.6) * ${(FNT.rimH + 0.3 - FNT.pool).toFixed(2)};
+      float rr = ${FNT.rim.toFixed(2)} + (s < up ? 0.0 : (s - up) / (1.0 - up) * (rnd - 0.5) * 0.9);
+      float aj = ang + (s < up ? 0.0 : (fract(rnd * 31.0) - 0.5) * 0.12);
+      p = vec3(cos(aj) * rr, hh, sin(aj) * rr);
+      a = smoothstep(0.0, 0.05, s) * (1.0 - smoothstep(0.9, 1.0, s)); size *= 0.85;
     } else {                           // splash: short hops where the jets hit the water
       float s = fract(life * 2.3);
       float r = ${FNT.r1.toFixed(2)} + (rnd - 0.5) * 0.5 + s * (rnd - 0.4) * 0.6;
@@ -413,16 +596,23 @@ function buildFountain(root) {
   for (let j = 0; j < FNT.n; j++) {
     const a = j / FNT.n * Math.PI * 2, pts = [];
     for (let i = 0; i <= 24; i++) { const [r, h] = fountainArc(i / 24); pts.push(new THREE.Vector3(Math.cos(a) * r, h, Math.sin(a) * r)); }
-    addTube(pts, 0.075, j * 0.37);
+    addTube(pts, 0.06, j * 0.37);
   }
   { const pts = []; for (let i = 0; i <= 12; i++) pts.push(new THREE.Vector3(0, FNT.h0 + i / 12 * 7.6, 0)); addTube(pts, 0.11, 9.1); }
   { const pts = []; for (let i = 0; i <= 12; i++) pts.push(new THREE.Vector3(0.02, FNT.h0 + i / 12 * 6.8, -0.02)); addTube(pts, 0.17, 4.4); }
+  // small straight jets standing round the edge of the pool
+  for (let j = 0; j < FNT.rimN; j++) {
+    const a = (j + 0.5) / FNT.rimN * Math.PI * 2, pts = [];
+    for (let i = 0; i <= 8; i++) pts.push(new THREE.Vector3(Math.cos(a) * FNT.rim, FNT.pool + i / 8 * (FNT.rimH - FNT.pool), Math.sin(a) * FNT.rim));
+    addTube(pts, 0.05, 20 + j);
+  }
   const streams = new THREE.Mesh(mergeGeos(geos), streamMat); streams.renderOrder = 3; G.add(streams);
   // droplets: everything moves in the vertex shader from the shared clock
-  const N = isTouch ? 1400 : LOW ? 1800 : 3200, D = new Float32Array(N * 4);
+  const N = isTouch ? 1800 : LOW ? 2400 : 4200, D = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) {
-    const kind = Math.random() < 0.62 ? 0 : Math.random() < 0.6 ? 1 : 2;
-    const jet = Math.floor(Math.random() * FNT.n), ang = kind === 1 ? Math.random() * Math.PI * 2 : jet / FNT.n * Math.PI * 2 + (kind === 2 ? (Math.random() - 0.5) * 0.25 : 0);
+    const q = Math.random(), kind = q < 0.55 ? 0 : q < 0.75 ? 1 : q < 0.88 ? 2 : 3;
+    const jet = Math.floor(Math.random() * (kind === 3 ? FNT.rimN : FNT.n));
+    const ang = kind === 1 ? Math.random() * Math.PI * 2 : kind === 3 ? (jet + 0.5) / FNT.rimN * Math.PI * 2 : jet / FNT.n * Math.PI * 2 + (kind === 2 ? (Math.random() - 0.5) * 0.25 : 0);
     D.set([ang, Math.random(), kind, Math.random()], i * 4);
   }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3)); pg.setAttribute('aD', new THREE.Float32BufferAttribute(D, 4));
@@ -435,6 +625,35 @@ function buildFountain(root) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(FNT.r1 - 0.75, FNT.r1 + 0.55, 128, 1),
     new THREE.ShaderMaterial({ uniforms: FNT_U, vertexShader: 'varying vec2 vUv; void main(){ vec2 q = position.xy; float r = length(q); vUv = vec2(atan(q.y, q.x) / 6.2832 + 0.5, (r - ' + (FNT.r1 - 0.75).toFixed(2) + ') / 1.3); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FOAM_FS, transparent: true, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = FNT.pool + 0.03; ring.renderOrder = 2; G.add(ring);
+  // the water spilling over the basin wall all the way round (a thin falling sheet with racing streaks)
+  const sheetH = FNT.top - 0.04;
+  const sheet = new THREE.Mesh(new THREE.CylinderGeometry(FNT.wall + 0.05, FNT.wall + 0.16, sheetH, 160, 1, true),
+    new THREE.ShaderMaterial({ uniforms: FNT_U, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uT; varying vec2 vUv;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+        void main() {
+          float x = vUv.x * 900.0, y = vUv.y;
+          float st = n2(vec2(x * 0.9, y * 3.0 + uT * 2.6)) * 0.6 + n2(vec2(x * 2.3, y * 7.0 + uT * 4.1)) * 0.4;
+          float lip = smoothstep(0.9, 1.0, y), foot = 1.0 - smoothstep(0.0, 0.18, y);
+          float a = 0.22 + smoothstep(0.45, 0.85, st) * 0.45 + lip * 0.35 + foot * 0.4;
+          gl_FragColor = vec4(mix(vec3(0.66, 0.84, 0.95), vec3(1.0), clamp(st * 0.7 + foot + lip * 0.6, 0.0, 1.0)), a * 0.8);
+        }` }));
+  sheet.position.y = 0.02 + sheetH / 2; sheet.renderOrder = 2; G.add(sheet);
+  const foot = new THREE.Mesh(new THREE.RingGeometry(FNT.wall + 0.1, FNT.wall + 0.75, 160, 1), ring.material);
+  foot.rotation.x = -Math.PI / 2; foot.position.y = 0.05; G.add(foot);
+  // the ILMA emblem on a green pointed-arch plaque at the front of the basin, facing the main path
+  {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 384; const g = c.getContext('2d');
+    const arch = () => { g.beginPath(); g.moveTo(14, 380); g.lineTo(14, 150); g.quadraticCurveTo(14, 60, 128, 8); g.quadraticCurveTo(242, 60, 242, 150); g.lineTo(242, 380); g.closePath(); };
+    arch(); const gr = g.createLinearGradient(0, 0, 0, 384); gr.addColorStop(0, '#0f6b3c'); gr.addColorStop(1, '#073d22'); g.fillStyle = gr; g.fill();
+    g.lineWidth = 10; g.strokeStyle = '#e7c46a'; g.stroke(); g.lineWidth = 2; g.strokeStyle = '#fbe7a8'; g.stroke();
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const im = new Image(); im.onload = () => { g.save(); arch(); g.clip(); g.drawImage(im, 38, 110, 180, 180); g.restore(); tex.needsUpdate = true; }; im.src = 'assets/emblem.png';
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.25), new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.5, roughness: 0.35, metalness: 0.15, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.18 }));
+    pm.position.set(0, 1.2, FNT.wall + 0.32); G.add(pm);
+  }
   // a soft white churn at the foot of the centre column
   const boil = new THREE.Mesh(new THREE.CircleGeometry(1.0, 40), ring.material); boil.rotation.x = -Math.PI / 2; boil.position.y = 1.99; boil.scale.setScalar(0.9); G.add(boil);
   G.position.set(C.x, 0, C.z);
@@ -1469,7 +1688,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') buildFountain(root);
+      if (place === 'campus') { buildFountain(root); buildPalms(root); }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       models[place] = root; res(root);
