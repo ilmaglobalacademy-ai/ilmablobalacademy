@@ -290,10 +290,170 @@ function waterMat(m) {
     vec2 p = vWW.xz; float t = uT;
     vec2 g = vec2(cos(p.x * 0.9 + t * 1.6) * 0.9 + cos((p.x + p.y) * 1.7 - t * 2.1) * 0.5 + cos(p.x * 3.7 - p.y * 1.3 + t * 3.3) * 0.22,
                   cos(p.y * 1.1 - t * 1.4) * 0.9 + cos((p.x - p.y) * 1.9 + t * 2.4) * 0.5 + cos(p.y * 4.1 + p.x * 0.7 - t * 3.0) * 0.22);
+    vec2 fc = p - vec2(${FNT.c[0].toFixed(1)}, ${(-FNT.c[1]).toFixed(1)}); float rr = length(fc);
+    if (rr < 7.0 && rr > 0.01) {   // Phase 24d: rings from the jets landing, and from the centre column
+      float w = sin(rr * 10.0 - t * 7.5) * exp(-abs(rr - ${FNT.r1.toFixed(2)}) * 1.4) * 1.3 + sin(rr * 7.0 - t * 5.0) * exp(-rr * 0.55) * 0.6;
+      g += fc / rr * w;
+    }
     normal = normalize(normal + (viewMatrix * vec4(g.x, 0.0, g.y, 0.0)).xyz * 0.09);
   }`);
   };
-  m.customProgramCacheKey = () => 'water1'; m.needsUpdate = true;
+  m.customProgramCacheKey = () => 'water2'; m.needsUpdate = true;
+}
+// Phase 24d: the fountain garden. The old jets were still blue shapes; now the water moves: 16 arching jets and a tall
+// centre column made of flowing, glinting streams, a few thousand droplets that fly along the same arcs (all moved on
+// the graphics card, so it costs almost nothing), white foam where the jets land, and rings spreading over the pool.
+const FNT = { c: [100, -30], pool: 1.44, r0: 2.55, h0: 5.75, r1: 5.45, peak: 10.2, n: 16 };
+function fountainArc(s) {   // s 0..1 along a jet: [radius, height]
+  const { h0, pool, peak } = FNT, d = h0 - pool;
+  // h(s) = h0 + A s - (A + d) s^2, with the top of the arc at `peak`
+  const A = 2 * (peak - h0) + 2 * Math.sqrt((peak - h0) * (peak - h0) + (peak - h0) * d);
+  return [FNT.r0 + (FNT.r1 - FNT.r0) * s, h0 + A * s - (A + d) * s * s, A];
+}
+function clearOldJets(root) {
+  root.updateMatrixWorld(true); const v = new THREE.Vector3(), [cx, cy] = FNT.c;
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry.index) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material; if ((m.name || '') !== 'Water') return;
+    const g = o.geometry, pos = g.attributes.position, idx = g.index.array, keep = [];
+    const jet = (i) => { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); return Math.hypot(v.x - cx, -v.z - cy) < 9 && v.y > 2.4; };
+    for (let t = 0; t < idx.length; t += 3) if (!(jet(idx[t]) || jet(idx[t + 1]) || jet(idx[t + 2]))) keep.push(idx[t], idx[t + 1], idx[t + 2]);
+    if (keep.length < idx.length) g.setIndex(keep);
+  });
+}
+const FNT_U = { uT: NAT.t, uPx: { value: 400 } };
+const STREAM_VS = `
+  attribute float aSeed; varying vec2 vUv; varying vec3 vN; varying float vSeed; varying vec3 vV;
+  void main() {
+    vUv = uv; vSeed = aSeed;
+    vec3 p = position + normal * (uv.x * 0.07);                    // the stream spreads a little as it falls
+    vec4 mv = modelViewMatrix * vec4(p, 1.0); vV = -mv.xyz; vN = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * mv;
+  }`;
+const STREAM_FS = `
+  uniform float uT; varying vec2 vUv; varying vec3 vN; varying float vSeed; varying vec3 vV;
+  float h1(float n) { return fract(sin(n) * 43758.5453); }
+  void main() {
+    float u = vUv.x, t = uT * 1.35 + vSeed * 7.0;
+    // bright streaks racing along the stream, broken up so it reads as moving water, not a pipe
+    float s1 = sin(u * 46.0 - t * 9.0 + sin(vUv.y * 6.283) * 1.3);
+    float s2 = sin(u * 83.0 - t * 15.0 + vUv.y * 12.566 + vSeed * 3.0);
+    float st = smoothstep(0.35, 1.0, s1 * 0.6 + s2 * 0.4);
+    float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);
+    float ends = smoothstep(0.0, 0.06, u) * (1.0 - smoothstep(0.86, 1.0, u));
+    float a = (0.3 + fres * 0.6 + st * 0.5) * ends * (0.85 + 0.15 * sin(t * 3.0 + u * 20.0));
+    vec3 col = mix(vec3(0.45, 0.68, 0.86), vec3(1.0), clamp(st * 0.85 + fres * 0.5, 0.0, 1.0));
+    gl_FragColor = vec4(col, a);
+  }`;
+const DROP_VS = `
+  uniform float uT, uPx; attribute vec4 aD;   // aD: jet angle, phase, kind, random
+  varying float vA;
+  const float PI = 3.14159265;
+  void main() {
+    float ang = aD.x, k = aD.z, rnd = aD.w;
+    float life = fract(uT * (0.42 + rnd * 0.1) + aD.y);
+    vec3 p; float a = 1.0, size = 0.05 + rnd * 0.05;
+    if (k < 0.5) {                     // droplets riding the arching jets, drifting off them as they fall
+      float s = life;
+      float r = ${FNT.r0.toFixed(2)} + ${(FNT.r1 - FNT.r0).toFixed(2)} * s;
+      float A = ${fountainArc(0)[2].toFixed(3)}, d = ${(FNT.h0 - FNT.pool).toFixed(3)};
+      float h = ${FNT.h0.toFixed(2)} + A * s - (A + d) * s * s;
+      float spread = s * s * (0.25 + rnd * 0.35);
+      float aj = ang + (rnd - 0.5) * 0.09 * s;
+      p = vec3(cos(aj) * (r + spread * (rnd - 0.3)), h + (fract(rnd * 17.0) - 0.5) * spread * 0.6, sin(aj) * (r + spread * (rnd - 0.3)));
+      a = smoothstep(0.0, 0.08, s) * (1.0 - smoothstep(0.9, 1.0, s));
+    } else if (k < 1.5) {              // the centre column: up fast, opening like an umbrella, falling back into the pool
+      float s = life, up = 0.32;
+      float rr = s < up ? 0.05 + rnd * 0.06 : (s - up) / (1.0 - up) * (1.2 + rnd * 2.6);
+      float hh = s < up ? ${FNT.h0.toFixed(2)} + (s / up) * 7.8 : ${(FNT.h0 + 7.8).toFixed(2)} + 1.3 * sin((s - up) / (1.0 - up) * PI * 0.5) - pow((s - up) / (1.0 - up), 2.0) * ${(FNT.h0 + 9.1 - FNT.pool).toFixed(2)};
+      p = vec3(cos(ang) * rr, max(hh, ${FNT.pool.toFixed(2)}), sin(ang) * rr);
+      a = smoothstep(0.0, 0.05, s) * (1.0 - smoothstep(0.92, 1.0, s)); size *= 1.15;
+    } else {                           // splash: short hops where the jets hit the water
+      float s = fract(life * 2.3);
+      float r = ${FNT.r1.toFixed(2)} + (rnd - 0.5) * 0.5 + s * (rnd - 0.4) * 0.6;
+      p = vec3(cos(ang) * r, ${FNT.pool.toFixed(2)} + 4.0 * s * (1.0 - s) * (0.35 + rnd * 0.5), sin(ang) * r);
+      a = (1.0 - s) * 0.9; size *= 0.8;
+    }
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_PointSize = clamp(size * uPx / -mv.z, 1.0, 22.0);
+    vA = a; gl_Position = projectionMatrix * mv;
+  }`;
+const DROP_FS = `
+  varying float vA;
+  void main() {
+    vec2 q = gl_PointCoord - 0.5; float d = dot(q, q) * 4.0;
+    float a = (1.0 - smoothstep(0.35, 1.0, d)) * vA * 0.85;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(mix(vec3(0.6, 0.8, 0.95), vec3(1.0), 1.0 - d), a);
+  }`;
+const FOAM_FS = `
+  uniform float uT; varying vec2 vUv;
+  float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+  void main() {
+    float ang = vUv.x * 6.2832 * 16.0, band = vUv.y;
+    float jets = pow(0.5 + 0.5 * cos(ang), 3.0);                       // brightest right under each jet
+    float f = n2(vec2(vUv.x * 160.0, band * 6.0 - uT * 1.7)) * 0.6 + n2(vec2(vUv.x * 340.0 + uT, band * 11.0 + uT * 2.3)) * 0.4;
+    float edge = smoothstep(0.0, 0.35, band) * (1.0 - smoothstep(0.55, 1.0, band));
+    float a = smoothstep(0.42, 0.9, f) * edge * (0.35 + jets * 0.65);
+    gl_FragColor = vec4(vec3(0.97, 0.99, 1.0), a * 0.8);
+  }`;
+function buildFountain(root) {
+  clearOldJets(root);
+  const G = new THREE.Group(); G.name = 'FountainFX';
+  const C = B(FNT.c[0], FNT.c[1], 0);
+  const streamMat = new THREE.ShaderMaterial({ uniforms: FNT_U, vertexShader: STREAM_VS, fragmentShader: STREAM_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  // the arching jets and the centre column, as one geometry
+  const geos = [];
+  const addTube = (pts, rad, seed) => {
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, rad, 7, false);
+    g.setAttribute('aSeed', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(seed), 1)); geos.push(g);
+  };
+  for (let j = 0; j < FNT.n; j++) {
+    const a = j / FNT.n * Math.PI * 2, pts = [];
+    for (let i = 0; i <= 24; i++) { const [r, h] = fountainArc(i / 24); pts.push(new THREE.Vector3(Math.cos(a) * r, h, Math.sin(a) * r)); }
+    addTube(pts, 0.075, j * 0.37);
+  }
+  { const pts = []; for (let i = 0; i <= 12; i++) pts.push(new THREE.Vector3(0, FNT.h0 + i / 12 * 7.6, 0)); addTube(pts, 0.11, 9.1); }
+  { const pts = []; for (let i = 0; i <= 12; i++) pts.push(new THREE.Vector3(0.02, FNT.h0 + i / 12 * 6.8, -0.02)); addTube(pts, 0.17, 4.4); }
+  const streams = new THREE.Mesh(mergeGeos(geos), streamMat); streams.renderOrder = 3; G.add(streams);
+  // droplets: everything moves in the vertex shader from the shared clock
+  const N = isTouch ? 1400 : LOW ? 1800 : 3200, D = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) {
+    const kind = Math.random() < 0.62 ? 0 : Math.random() < 0.6 ? 1 : 2;
+    const jet = Math.floor(Math.random() * FNT.n), ang = kind === 1 ? Math.random() * Math.PI * 2 : jet / FNT.n * Math.PI * 2 + (kind === 2 ? (Math.random() - 0.5) * 0.25 : 0);
+    D.set([ang, Math.random(), kind, Math.random()], i * 4);
+  }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3)); pg.setAttribute('aD', new THREE.Float32BufferAttribute(D, 4));
+  pg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 7, 0), 12);
+  const drops = new THREE.Points(pg, new THREE.ShaderMaterial({ uniforms: FNT_U, vertexShader: DROP_VS, fragmentShader: DROP_FS, transparent: true, depthWrite: false }));
+  drops.renderOrder = 4;
+  drops.onBeforeRender = (r, s, cam) => { FNT_U.uPx.value = r.getPixelRatio() * innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360)); };
+  G.add(drops);
+  // foam ring where the jets land
+  const ring = new THREE.Mesh(new THREE.RingGeometry(FNT.r1 - 0.75, FNT.r1 + 0.55, 128, 1),
+    new THREE.ShaderMaterial({ uniforms: FNT_U, vertexShader: 'varying vec2 vUv; void main(){ vec2 q = position.xy; float r = length(q); vUv = vec2(atan(q.y, q.x) / 6.2832 + 0.5, (r - ' + (FNT.r1 - 0.75).toFixed(2) + ') / 1.3); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FOAM_FS, transparent: true, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = FNT.pool + 0.03; ring.renderOrder = 2; G.add(ring);
+  // a soft white churn at the foot of the centre column
+  const boil = new THREE.Mesh(new THREE.CircleGeometry(1.0, 40), ring.material); boil.rotation.x = -Math.PI / 2; boil.position.y = 1.99; boil.scale.setScalar(0.9); G.add(boil);
+  G.position.set(C.x, 0, C.z);
+  root.updateMatrixWorld(true); G.applyMatrix4(root.matrixWorld.clone().invert());
+  G.traverse((o) => { o.frustumCulled = o.isPoints ? true : o.frustumCulled; o.castShadow = false; o.receiveShadow = false; });
+  root.add(G);
+}
+function mergeGeos(list) {
+  let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; }
+  const P = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), U = new Float32Array(nv * 2), S = new Float32Array(nv), I = new Uint32Array(ni);
+  let ov = 0, oi = 0;
+  for (const g of list) {
+    P.set(g.attributes.position.array, ov * 3); Nn.set(g.attributes.normal.array, ov * 3); U.set(g.attributes.uv.array, ov * 2); S.set(g.attributes.aSeed.array, ov);
+    const ix = g.index.array; for (let k = 0; k < ix.length; k++) I[oi + k] = ix[k] + ov;
+    ov += g.attributes.position.count; oi += ix.length; g.dispose();
+  }
+  const m = new THREE.BufferGeometry();
+  m.setAttribute('position', new THREE.BufferAttribute(P, 3)); m.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); m.setAttribute('uv', new THREE.BufferAttribute(U, 2)); m.setAttribute('aSeed', new THREE.BufferAttribute(S, 1));
+  m.setIndex(new THREE.BufferAttribute(I, 1)); m.computeBoundingSphere(); return m;
 }
 // 41: palm trunk rings
 function palmTrunk(m) {
@@ -1309,6 +1469,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
+      if (place === 'campus') buildFountain(root);
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       models[place] = root; res(root);
@@ -1824,7 +1985,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { closeInfo(); closeLift(); closeGv(); if (photo.on) setPhoto(false); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
-let drag = null;
+let drag = null, touchLookAt = 0;
 canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') return;
   if (document.pointerLockElement === canvas && aimH) { openInfo(aimH); return; }
@@ -1849,14 +2010,23 @@ function look(dx, dy) {
 // touch (Phase 10, 96): a floating joystick appears where the left thumb lands; the right side of the screen
 // looks around; a quick tap on a gold marker opens its info card.
 const joy = $('#joy'), knob = joy.querySelector('i'); const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 }; let lookTouch = null;
+// Phase 24b: a swipe to look may start anywhere that is not a control: on the 3D view, but also on a caption, the
+// live chat feed, the crosshair or the info text over it (those used to swallow the swipe, so turning "sometimes
+// did not work"). A finger whose end the browser never reported no longer blocks the next swipe.
+const NOLOOK = 'button,a,input,select,textarea,label,[role=dialog],#map,#sndPop,#photoBar,#shotView,#load,#rotate,#liftHud';
+const canLook = (el) => el === canvas || (el instanceof Element && !el.closest(NOLOOK));
+const alive = (list, id) => { for (const t of list) if (t.identifier === id) return true; return false; };
 addEventListener('touchstart', (e) => {
+  if (lookTouch && !alive(e.touches, lookTouch.id)) lookTouch = null;
+  if (stick.id !== null && !alive(e.touches, stick.id)) { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; joy.classList.remove('act', 'run'); }
   for (const t of e.changedTouches) {
-    if (e.target !== canvas && e.target !== joy && !joy.contains(e.target)) continue;
+    const onJoy = e.target === joy || joy.contains(e.target);
+    if (!onJoy && !canLook(e.target)) continue;
     if (stick.id === null && t.clientX < innerWidth * 0.42) {
       stick.id = t.identifier; stick.cx = t.clientX; stick.cy = t.clientY; stopAuto();
       joy.style.left = (t.clientX - joy.offsetWidth / 2) + 'px'; joy.style.top = (t.clientY - joy.offsetHeight / 2) + 'px'; joy.style.bottom = 'auto';
       joy.classList.add('act');
-    } else if (lookTouch === null && e.target === canvas) lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY, t0: performance.now() };
+    } else if (lookTouch === null && !onJoy) { lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY, t0: performance.now() }; touchLookAt = performance.now(); }
   }
 }, { passive: true });
 addEventListener('touchmove', (e) => {
@@ -1869,8 +2039,11 @@ addEventListener('touchmove', (e) => {
       stick.x = dx / R * k; stick.y = dy / R * k; knob.style.transform = `translate(${dx}px,${dy}px)`;
       joy.classList.toggle('run', m > 0.92);
     } else if (lookTouch && t.identifier === lookTouch.id) {
-      const sens = 1.5 * Math.max(0.8, Math.min(1.3, 900 / innerWidth));
-      look((t.clientX - lookTouch.x) * sens, (t.clientY - lookTouch.y) * sens); lookTouch.x = t.clientX; lookTouch.y = t.clientY;
+      // game-style response: steady at slow drags, a little extra for quick flicks, nothing lost between frames
+      const dx = t.clientX - lookTouch.x, dy = t.clientY - lookTouch.y, now = performance.now(), dtm = Math.max(8, now - (lookTouch.tm || now - 16));
+      const v = Math.hypot(dx, dy) / dtm, acc = 1 + Math.min(0.6, Math.max(0, v - 0.6) * 0.5);
+      const sens = 1.55 * acc * Math.max(0.8, Math.min(1.3, 900 / innerWidth));
+      look(dx * sens, dy * sens * 0.85); lookTouch.x = t.clientX; lookTouch.y = t.clientY; lookTouch.tm = now; touchLookAt = now;
     }
   }
 }, { passive: true });
@@ -1878,7 +2051,7 @@ addEventListener('touchend', (e) => {
   for (const t of e.changedTouches) {
     if (t.identifier === stick.id) { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; joy.classList.remove('act', 'run'); joy.style.left = joy.style.top = joy.style.bottom = ''; }
     if (lookTouch && t.identifier === lookTouch.id) {
-      if (Math.hypot(t.clientX - lookTouch.sx, t.clientY - lookTouch.sy) < 10 && performance.now() - lookTouch.t0 < 350) pickHot(t.clientX, t.clientY);
+      if (Math.hypot(t.clientX - lookTouch.sx, t.clientY - lookTouch.sy) < 10 && performance.now() - lookTouch.t0 < 350 && (e.target === canvas || canLook(e.target))) pickHot(t.clientX, t.clientY);
       lookTouch = null;
     }
   }
@@ -3073,7 +3246,7 @@ function frame() {
     } else {
       // Phase 10 (91): smooth camera. Look and position ease towards the target (no jitter from touch or
       // collisions); the optional head-bob is a soft step rhythm with a little sway.
-      const kl = camSnap ? 1 : 1 - Math.exp(-dt * 24), kp = camSnap ? 1 : 1 - Math.exp(-dt * 16);
+      const kl = camSnap ? 1 : 1 - Math.exp(-dt * (performance.now() - touchLookAt < 120 ? 42 : 24)), kp = camSnap ? 1 : 1 - Math.exp(-dt * 16);
       if (camSnap) camS.h = sh;
       camS.yaw = angLerp(camS.yaw, player.yaw, kl); camS.pitch += (player.pitch - camS.pitch) * kl;
       camS.x += (player.pos.x - camS.x) * kp; camS.z += (player.pos.z - camS.z) * kp; camSnap = false;
@@ -3087,6 +3260,11 @@ function frame() {
     if (photo.on) photoFocus(dt);
   }
   renderer.info.reset();
+  // Phase 24c: quality changes are applied here, just before drawing. Changing the resolution clears the canvas, and
+  // doing it after the draw (as before) showed one black frame. The ambient occlusion fades out over ~1.5 s instead
+  // of switching off at once (the whole picture used to jump brighter).
+  if (perf.pendPR) { renderer.setPixelRatio(perf.pendPR); composer.setPixelRatio(perf.pendPR); perf.pendPR = 0; }
+  if (gtao && gtao.enabled && perf.aoOff) { gtao.blendIntensity = Math.max(0, gtao.blendIntensity - dt * 0.6); if (gtao.blendIntensity <= 0.001) { gtao.enabled = false; perf.aoOff = false; } }
   if (LOW && !photo.on) renderer.render(scene, camera);   // low: straight to the screen, no post chain
   else composer.render(dt);
   // adaptive quality: if the device cannot keep ~35 fps, drop the ambient occlusion and render resolution
@@ -3104,12 +3282,12 @@ function frame() {
     perf.fast = fast ? (perf.fast || 0) + 1 : 0;
     if (perf.fast >= 4) {
       perf.fast = 0; const pr = renderer.getPixelRatio(), cap = Math.min(devicePixelRatio, QSET.pr);
-      if (pr < cap - 0.01) { const v = Math.min(cap, pr + 0.1); renderer.setPixelRatio(v); composer.setPixelRatio(v); }
+      if (pr < cap - 0.01 && pr + 0.1 < (perf.badPR || 9)) perf.pendPR = Math.min(cap, pr + 0.1);   // never back up to a level that was too slow
     }
     if (perf.slow >= 2) {
       perf.slow = 0;
-      const pr = renderer.getPixelRatio(); const setPR = (v) => { renderer.setPixelRatio(v); composer.setPixelRatio(v); };
-      if (gtao && gtao.enabled) gtao.enabled = false;
+      const pr = renderer.getPixelRatio(); const setPR = (v) => { perf.badPR = pr; perf.pendPR = v; };
+      if (gtao && gtao.enabled) { if (!perf.aoOff) perf.aoOff = true; }
       else if (pr > 1) setPR(Math.max(1, pr - 0.25));
       else if (pr > 0.8) setPR(Math.max(0.8, pr - 0.1));
     }
