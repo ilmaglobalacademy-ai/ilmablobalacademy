@@ -1620,10 +1620,11 @@ function setupTufts(root) {
   const mat = new THREE.MeshStandardMaterial({ map: bladeTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95, color: 0xffffff });
   const uT = { value: 0 };
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uT = uT;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;')
+    sh.uniforms.uT = uT; sh.uniforms.uR = { value: TUFT_R };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; uniform float uR;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
+  float edge = smoothstep(uR * 0.98, uR * 0.62, distance(ip.xz, cameraPosition.xz)); transformed *= edge;
   float sw = sin(uT * 1.6 + ip.x * 0.21 + ip.z * 0.17) * 0.5 + sin(uT * 2.9 + ip.x * 0.5) * 0.2;
   transformed.x += sw * 0.22 * uv.y * uv.y; transformed.z += sw * 0.1 * uv.y * uv.y;`);
   };
@@ -1632,7 +1633,7 @@ function setupTufts(root) {
   const col = new THREE.Color();
   for (let i = 0; i < TUFT_N; i++) mesh.setColorAt(i, col.setHSL(0.24 + Math.random() * 0.05, 0.45 + Math.random() * 0.2, 0.42 + Math.random() * 0.16));
   root.add(mesh);
-  tufts = { mesh, cells, uT, last: new THREE.Vector3(1e9, 0, 0), m4: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(), p: new THREE.Vector3(), e: new THREE.Euler() };
+  tufts = { mesh, cells, uT, col: new THREE.Color(), last: new THREE.Vector3(1e9, 0, 0), m4: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(), p: new THREE.Vector3(), e: new THREE.Euler() };
 }
 function updateTufts(dt) {
   if (!tufts) return;
@@ -1641,19 +1642,29 @@ function updateTufts(dt) {
   tufts.last.copy(player.pos);
   const { mesh, cells, m4, q, s: sc, p, e } = tufts, px = player.pos.x, pz = player.pos.z, R2 = TUFT_R * TUFT_R;
   const c0x = Math.floor((px - TUFT_R) / TUFT_CELL), c1x = Math.floor((px + TUFT_R) / TUFT_CELL), c0z = Math.floor((pz - TUFT_R) / TUFT_CELL), c1z = Math.floor((pz + TUFT_R) / TUFT_CELL);
+  // nearest cells first, and an even thinning (same for every tuft) when there are more tufts than the budget,
+  // so the budget never cuts off one side of the circle
+  const list = [];
+  for (let cx = c0x; cx <= c1x; cx++) for (let cz = c0z; cz <= c1z; cz++) { const c = cells.get(cx + ',' + cz); if (c) list.push([((cx + 0.5) * TUFT_CELL - px) ** 2 + ((cz + 0.5) * TUFT_CELL - pz) ** 2, c]); }
+  list.sort((u, v) => u[0] - v[0]);
+  let cand = 0; for (const [, c] of list) for (let i = 0; i < c.length; i += 3) { const dx = c[i] - px, dz = c[i + 2] - pz; if (dx * dx + dz * dz <= R2) cand++; }
+  const keep = Math.min(1, TUFT_N / Math.max(1, cand) * 0.97);
   let k = 0;
-  for (let cx = c0x; cx <= c1x && k < TUFT_N; cx++) for (let cz = c0z; cz <= c1z && k < TUFT_N; cz++) {
-    const c = cells.get(cx + ',' + cz); if (!c) continue;
+  for (const [, c] of list) {
+    if (k >= TUFT_N) break;
     for (let i = 0; i < c.length && k < TUFT_N; i += 3) {
       const dx = c[i] - px, dz = c[i + 2] - pz, d2 = dx * dx + dz * dz; if (d2 > R2) continue;
       const hsh = Math.sin(c[i] * 12.9898 + c[i + 2] * 78.233) * 43758.5453, f = hsh - Math.floor(hsh);
-      const fade = 1 - Math.sqrt(d2) / TUFT_R; if (f > fade * 1.6) continue;              // thinner towards the edge
-      const hgt = (0.75 + f * 0.7) * Math.min(1, fade * 3);
+      const g = ((f * 9.137) % 1); if (g > keep) continue;
+      // Phase 21: every tuft keeps its own height and colour (from its position), so nothing jumps or changes
+      // colour when the set is refreshed; the edge fades smoothly in the shader by distance to the camera
+      const hgt = (0.75 + f * 0.7) * Math.min(1, (keep - g) / 0.08 + 0.15);   // tufts close to the thinning line stay small
       q.setFromEuler(e.set(0, f * 6.283, 0)); sc.set(1 + f * 0.4, hgt, 1 + f * 0.4); p.set(c[i], c[i + 1] - 0.02, c[i + 2]);
+      mesh.setColorAt(k, tufts.col.setHSL(0.24 + f * 0.05, 0.45 + ((f * 7.31) % 1) * 0.2, 0.42 + ((f * 3.77) % 1) * 0.16));
       mesh.setMatrixAt(k++, m4.compose(p, q, sc));
     }
   }
-  mesh.count = k; mesh.instanceMatrix.needsUpdate = true;
+  mesh.count = k; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
 
 // ------------------------------------------------------------------ switching places
@@ -1695,7 +1706,7 @@ async function go(place, opts = {}) {
   life.enter(place); sfx.setPlace(CL ? 'campus' : place);
   if (roomBack && ROOM_INTRO[place] && !opts.silent) say(roomBack.label + ' · ' + ORDN[PLACES[roomBack.to].floor] + ' Floor', ROOM_INTRO[place] + ' The door behind you leads back to the corridor.', 8000);
   else if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
-  setDonate(); passVisit();
+  setDonate(); passVisit(); perf.hold = performance.now() + 4000;
   if (place === 'campus') load('mosque').catch(() => {});
   if (!LOW) for (const pt of P.portals) if (pt.to && pt.to !== 'campus') load(pt.to).catch(() => {});
 }
@@ -2661,7 +2672,7 @@ const FRONTCAM = new URLSearchParams(location.search).has('front');
 if (new URLSearchParams(location.search).has('debug')) window.__dbg = { scene, camera, THREE };
 const clock = new THREE.Clock(); const fwd = new THREE.Vector3(), right = new THREE.Vector3(); let walkT = 0;
 const camS = { x: 0, z: 0, yaw: 0, pitch: 0 }; let camSnap = true, bobAmp = 0; const crossEl = $('#cross');
-const hint = $('#hint'); const perf = { n: 0, t: 0, step: 0, fn: 0, ft: 0 };
+const hint = $('#hint'); const perf = { n: 0, t: 0, step: 0, fn: 0, ft: 0, hold: 0, slow: 0 };
 const fpsEl = $('#fps'); let showFps = new URLSearchParams(location.search).has('fps');
 if (showFps) fpsEl.hidden = false;
 function frame() {
@@ -2743,13 +2754,19 @@ function frame() {
   perf.n++; perf.t += dt;
   // adaptive quality, one step at a time: AO off, then lower resolution, then bloom off
   // Phase 10: aim for a steady 55+ fps; keep stepping down (AO, resolution, bloom, then below 1x) until it holds
+  // Phase 21: never switch bloom or edge smoothing off in the middle of a walk (the whole picture changed colour);
+  // skip the first seconds after arriving somewhere (loading and shader warm-up are not the device's real speed);
+  // and only step down after two slow checks in a row.
+  if (performance.now() < perf.hold) { perf.n = 0; perf.t = 0; }
   if (perf.n === 120) {
-    if (perf.t / perf.n > 1 / 52 && !photo.on) {
+    const slow = perf.t / perf.n > 1 / 50 && !photo.on;
+    perf.slow = slow ? (perf.slow || 0) + 1 : 0;
+    if (perf.slow >= 2) {
+      perf.slow = 0;
       const pr = renderer.getPixelRatio(); const setPR = (v) => { renderer.setPixelRatio(v); composer.setPixelRatio(v); };
       if (gtao && gtao.enabled) gtao.enabled = false;
       else if (pr > 1) setPR(Math.max(1, pr - 0.25));
-      else if (bloom.enabled || smaa.enabled) { bloom.enabled = false; smaa.enabled = false; }
-      else if (pr > 0.7) setPR(Math.max(0.7, pr - 0.1));
+      else if (pr > 0.8) setPR(Math.max(0.8, pr - 0.1));
     }
     perf.n = 0; perf.t = 0;
   }
