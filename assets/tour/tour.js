@@ -27,21 +27,26 @@ if (isTouch) document.body.classList.add('touch');
 // quality: high (desktop: AO + bloom + soft shadows), low (phones: bloom only). Override with ?q=low|high
 // quality: high (AO + bloom + 2K soft shadows), medium (bloom + soft shadows), low (plain shadows, no post effects).
 // Auto picks by device; the choice in the Quality menu is remembered. Override with ?q=low|medium|high
-const QLEVELS = ['low', 'medium', 'high'];
+const QLEVELS = ['low', 'medium', 'high', 'ultra'];
 function autoQuality() {
   const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
   if (isTouch) return cores >= 8 && mem >= 6 ? 'medium' : 'low';
-  return cores <= 4 || mem <= 4 ? 'medium' : 'high';
+  return cores <= 4 || mem <= 4 ? 'medium' : cores >= 8 && mem >= 8 ? 'ultra' : 'high';
 }
 let savedQ = null; try { savedQ = localStorage.getItem('ilmaTourQ'); } catch (e) {}
 const urlQ = new URLSearchParams(location.search).get('q');
 const QPICK = QLEVELS.includes(urlQ) ? urlQ : QLEVELS.includes(savedQ) ? savedQ : 'auto';
 const Q = QPICK === 'auto' ? autoQuality() : QPICK;
-const HIGH = Q === 'high', LOW = Q === 'low';
+const ULTRA = Q === 'ultra', HIGH = Q === 'high' || ULTRA, LOW = Q === 'low';
+// Phase 24: HD graphics pack: 2K interior materials (marble, walls, oak, fabrics …), downloaded once before the tour
+// starts and then served from the browser cache. High and Ultra always use it; Medium on phones with 6 GB+ memory.
+const HDTEX = HIGH || (Q === 'medium' && (navigator.deviceMemory || 4) >= 6);
+const HDSET = new Set(['ceil', 'fabric', 'leather', 'marble', 'oak', 'velvet', 'wall'].flatMap((n) => ['diff', 'nor', 'rough'].map((k) => 'in_' + n + '_' + k)));
 const QSET = {
   low: { pr: 1, shadow: 2048, shadowType: THREE.PCFShadowMap, bloom: false, smaa: isTouch },   // phones: keep edges clean (cheap at this resolution)
   medium: { pr: isTouch ? 1.5 : 1.25, shadow: 2048, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
   high: { pr: 1.5, shadow: 4096, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
+  ultra: { pr: 2, shadow: 4096, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
 }[Q];
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, QSET.pr));
@@ -69,7 +74,7 @@ composer.addPass(new RenderPass(scene, camera));
 let gtao = null;
 if (HIGH || (Q === 'medium' && !isTouch)) {
   gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
-  gtao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: HIGH ? 12 : 8 });
+  gtao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: ULTRA ? 16 : HIGH ? 12 : 8 });
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
   gtao.blendIntensity = 0.85; composer.addPass(gtao);
 }
@@ -101,7 +106,7 @@ const texL = new THREE.TextureLoader(); const texCache = {};
 const TEX_JPG = new Set(['grass_diff', 'grass_nor']);   // these stay JPEG (smaller than WebP at the same quality)
 function ptex(name, srgb) {
   if (texCache[name]) return texCache[name];
-  const t = texL.load('assets/tour/tex/' + name + (TEX_JPG.has(name) ? '.jpg' : '.webp')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const t = texL.load('assets/tour/tex/' + (HDTEX && HDSET.has(name) ? 'hd/' : '') + name + (TEX_JPG.has(name) ? '.jpg' : '.webp')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (texCache[name] = t);
 }
 // world-space (top-down) UVs, so the ground textures tile at their real size whatever the model's own UVs are.
@@ -3282,7 +3287,17 @@ $('#rotate').addEventListener('click', gameMode);
     const want = PLACES[new URLSearchParams(location.search).get('place')] ? new URLSearchParams(location.search).get('place') : 'campus';
     const at = new URLSearchParams(location.search).get('at');
     const atOpt = at ? { at: { p: at.split(',').slice(0, 2).map(Number), yaw: (+at.split(',')[2] || 0) * Math.PI / 180 } } : {};
-    await go(want, { ...atOpt, progress: (f) => { pbar.style.width = (f * 100).toFixed(0) + '%'; ppct.textContent = Math.round(f * 100) + '%'; }, silent: true });
+    // Phase 24: the HD pack downloads first (counted as the first 40% of the bar), so nothing pops in sharp later
+    let base = 0, span = 1;
+    if (HDTEX) {
+      base = 0; span = 0.4; const files = [...HDSET], TOTAL = 5.2; let got = 0, mb = 0;
+      ptext.textContent = 'Downloading the HD graphics pack (' + TOTAL + ' MB, one time only)…';
+      const one = async (n) => { try { const r = await fetch('assets/tour/tex/hd/' + n + '.webp'); const b = await r.blob(); mb += b.size / 1048576; } catch (e) {} got++;
+        const f = got / files.length * span; pbar.style.width = (f * 100).toFixed(0) + '%'; ppct.textContent = Math.round(f * 100) + '%'; ptext.textContent = 'HD graphics pack · ' + mb.toFixed(1) + ' / ' + TOTAL + ' MB'; };
+      const q = files.slice(); await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) await one(q.shift()); }));
+      base = span; span = 1 - span; ptext.textContent = 'Building the 3D campus…';
+    }
+    await go(want, { ...atOpt, progress: (f) => { const v = base + f * span; pbar.style.width = (v * 100).toFixed(0) + '%'; ppct.textContent = Math.round(v * 100) + '%'; }, silent: true });
     clearInterval(tipT); pbar.style.width = '100%'; ppct.textContent = '100%'; ptext.textContent = 'Concept visualisation of the planned campus · not yet built';
     const st = $('#start'); st.style.display = 'inline-flex';
     st.onclick = () => {
