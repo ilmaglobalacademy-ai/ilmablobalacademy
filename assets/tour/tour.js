@@ -1187,10 +1187,40 @@ function applyLight() {
   } });
   const U = grade.uniforms; U.uWarm.value = eve ? -0.015 : 0.06; U.uSat.value = eve ? 1.04 : 1.12; U.uCon.value = eve ? 1.08 : 1.06; U.uVig.value = eve ? 0.42 : 0.28;
 }
+// Phase 21: real shadows indoors. A soft overhead light casts shadows from desks, chairs, shelves and people-sized
+// furniture onto the floor and walls. The shadow map is drawn once when you enter (and once more after the doors
+// settle), not every frame, so it costs almost nothing while you walk.
+const INSHADOW = true;
+const NOCAST = /Glass|Outside|_View|Panel_Light|Ceiling|Cove|Glow|Light_Strip|Lantern|Curtain|Water|Sky/i;
+function fitRoomShadow(place, root) {
+  const bb = new THREE.Box3().setFromObject(root), top = bb.max.y;
+  if (!root.userData.castSet) {
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const gb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      // nothing up at the ceiling casts (it would shade the whole room); nothing see-through casts
+      // things hanging high up (ceiling medallions, chandeliers, fans, lamps) don't cast either: one overhead light
+      // would turn them into big dark blobs on the floor
+      o.castShadow = gb.min.y < bb.min.y + (top - bb.min.y) * 0.6 && !ms.some((m) => m.transparent || m.opacity < 0.99 || NOCAST.test(m.name || ''));
+    });
+    root.userData.castSet = true;
+  }
+  const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+  const hw = Math.max(sz.x, sz.z) / 2 + 2;
+  const dir = new THREE.Vector3(0.22, 1, 0.3).normalize();
+  Object.assign(sun.shadow.camera, { left: -hw, right: hw, top: hw, bottom: -hw, near: 1, far: sz.y + 400 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.target.position.copy(c); sun.position.copy(c).addScaledVector(dir, 200); sun.target.updateMatrixWorld();
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.shadow.radius = 6;
+  sun.shadow.needsUpdate = true; setTimeout(() => { sun.shadow.needsUpdate = true; }, 1500);
+}
 function fitShadow() {                                 // one shadow box over the whole campus
   const [x0, x1, y0, y1] = PLACES.campus.bounds; const C = B((x0 + x1) / 2, (y0 + y1) / 2);
   const hw = Math.max(x1 - x0, y1 - y0) / 2 + 30;
   Object.assign(sun.shadow.camera, { left: -hw, right: hw, top: hw, bottom: -hw, near: 50, far: 1500 });
+  sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.8; sun.shadow.radius = 4;
   sun.shadow.camera.updateProjectionMatrix();
   sun.target.position.copy(C); sun.position.copy(C).addScaledVector(SUNDIR, 700); sun.target.updateMatrixWorld();
   sun.shadow.needsUpdate = true;
@@ -1243,6 +1273,14 @@ function load(place, onProgress) {
         o.frustumCulled = true;
         if (place === 'campus') { o.castShadow = !(isTouch && NOSHADOW.test(ms[0].name || '')); o.receiveShadow = true; } else o.receiveShadow = true;
       });
+      // Phase 21: baked ambient occlusion (soft contact shadows baked in Blender) on the second UV set
+      if (PLACES[place].ao) {
+        const at = texL.load(PLACES[place].ao); at.flipY = false; at.channel = 1; at.colorSpace = THREE.NoColorSpace;
+        root.traverse((o) => {
+          if (!o.isMesh || !o.geometry.attributes.uv1) return;
+          for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { m.aoMap = at; m.aoMapIntensity = PLACES[place].aoI ?? 1; m.needsUpdate = true; }
+        });
+      }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       models[place] = root; res(root);
@@ -1692,14 +1730,14 @@ async function go(place, opts = {}) {
   scene.background = CL ? SKYPHOTO : new THREE.Color(0xe9e4da);
   scene.backgroundIntensity = 1; scene.backgroundRotation.set(0, SKYROT, 0); scene.environmentRotation.set(0, SKYROT, 0);
   scene.environment = CL ? (skyEnv || envTex) : (ROOMENV[place] || envTex);
-  sun.castShadow = CL; natureGroup.visible = CL;
+  sun.castShadow = CL || INSHADOW; natureGroup.visible = CL;
   camera.near = place === 'campus' ? 1.5 : CL ? 0.5 : 0.3; camera.far = CL ? 3000 : 600; camera.updateProjectionMatrix();
   bloom.strength = CL ? 0.28 : 0.14; bloom.threshold = CL ? 0.92 : 1.15; bloom.radius = 0.5;
   scene.fog = P.fog ? new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]) : null;
-  LB.exp = P.exposure; LB.hemi = CL ? 1.0 : 0.45; LB.sun = CL ? 1.15 : 0.25;
+  LB.exp = P.exposure; LB.hemi = CL ? 1.0 : INSHADOW ? 0.36 : 0.45; LB.sun = CL ? 1.15 : INSHADOW ? 0.7 : 0.25;
   LB.bs = bloom.strength; LB.bt = bloom.threshold; LB.fog = P.fog ? P.fog[0] : null;
   applyLight();
-  if (CL) fitShadow();
+  if (CL) fitShadow(); else if (INSHADOW) fitRoomShadow(place, root);
   $('#bPlace').value = place;
   buildDoors(place); buildHotspots(place); buildLift(place); buildRoof(place); buildPlay(place); stairBusy = false; drawMapBase(); camSnap = true; closeInfo(); fade.style.opacity = 0; trimMemory(place);
   if (CL) { sun.shadow.needsUpdate = true; setTimeout(() => { sun.shadow.needsUpdate = true; }, 1500); }
