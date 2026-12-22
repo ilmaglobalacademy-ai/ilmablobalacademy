@@ -227,7 +227,7 @@ function interiorMap(m) {
 function exteriorMaterial(m, n) {                      // campus only
   if (n === 'Stone_White') { pbr(m, 'plaster', { tint: 0xf6eedf, scale: 0.3, ns: 0.35, rough: 0.85, macro: 0.05, grime: 1 }); return true; }
   if (n === 'Stone_Cream') { pbr(m, 'sstone', { tint: 0xf0e2c8, scale: 0.16, ns: 0.4, rough: 0.8, macro: 0.06, grime: 0.8 }); return true; }
-  if (n === 'Roof_Grey') { pbr(m, 'acrylic', { tint: 0x9d9c98, scale: 0.1, ns: 0.6, rough: 0.92, macro: 0.18, dry: 0 }); return true; }
+  if (n === 'Roof_Grey') { pbr(m, 'acrylic', { tint: 0xe4ded2, scale: 0.1, ns: 0.6, rough: 0.92, macro: 0.18, dry: 0 }); return true; }
   if (n === 'Interior_Warm' || n === 'Interior_Warm_Dim') { interiorMap(m); return true; }
   if (n === 'Solar_Panel') { m.map = solarCells(); m.color.set(0xb9cdff); m.roughness = 0.12; m.metalness = 0.35; m.envMapIntensity = 1.3; worldUV(m, 1 / 1.12); m.needsUpdate = true; return true; }
   if (n === 'Gold_Trim' || n === 'Letter_Gold') {
@@ -758,6 +758,27 @@ function buildMasts(root) {
     for (const m of [P, F]) { m.castShadow = true; }
     g.add(P, F, L); grp.add(g);
   }
+}
+// Phase 30b: big solar arrays covering the four flat wing roofs (62 m), as in the concept render. The few small old
+// panels there are taken out; the arrays use the same solar-cell material.
+const SOLAR_ROOFS = [[-77, 1], [7, 49], [151, 193], [199, 277]];   // x ranges; all run y 11..80 at 62 m
+function buildSolar(root) {
+  let sm = null; const v = new THREE.Vector3();
+  const onRoof = (q) => q.y < 66 && -q.z > 9 && -q.z < 82 && SOLAR_ROOFS.some(([a, b]) => q.x > a - 2 && q.x < b + 2);
+  root.traverse((o) => { if (!o.isMesh || !o.material || o.material.name !== 'Solar_Panel') return; sm = o.material; if (!o.geometry.index) return;
+    const g = o.geometry, p = g.attributes.position, idx = g.index.array, keep = [], t = (i) => onRoof(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+    for (let k = 0; k < idx.length; k += 3) if (!(t(idx[k]) && t(idx[k + 1]) && t(idx[k + 2]))) keep.push(idx[k], idx[k + 1], idx[k + 2]);
+    if (keep.length < idx.length) g.setIndex(keep); });
+  if (!sm) return 0;
+  const pts = [];
+  for (const [a, b] of SOLAR_ROOFS) for (let y = 14.5; y <= 77; y += 4.6) {
+    let i = 0; for (let x = a + 3; x <= b - 3; x += 2.1) { if (++i % 7 === 0) continue; pts.push([x, y]); }   // a service gap every six panels
+  }
+  const geo = new THREE.BoxGeometry(2.0, 0.1, 3.4), base = new THREE.BoxGeometry(1.6, 0.6, 0.12);
+  const S = new THREE.InstancedMesh(geo, sm, pts.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.2), one = new THREE.Vector3(1, 1, 1), inv = root.matrixWorld.clone().invert();
+  pts.forEach(([x, y], i) => { m4.compose(new THREE.Vector3(x, 62.75, -y), q, one).premultiply(inv); S.setMatrixAt(i, m4); });
+  S.computeBoundingBox(); S.computeBoundingSphere(); S.receiveShadow = true; root.add(S);
+  return pts.length;
 }
 function buildGreenery(root) {
   root.updateMatrixWorld(true);
@@ -1294,7 +1315,7 @@ function upgradeMaterial(m, place) {
   if (place === 'campus' && exteriorMaterial(m, n)) return;
   if (place === 'campus' && n === 'Entrance_Glass') { entranceGlass(m); return; }
   if (place === 'campus' && n === 'Garden_Light') { gardenLamp(m); return; }
-  if (place === 'campus' && n === 'Lattice') { m.emissiveIntensity = 1.7; m.roughness = 0.3; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; if (m.map) { m.map.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); m.map.needsUpdate = true; } }   // Phase 26: the gold jali reads evenly in sun and shade
+  if (place === 'campus' && n === 'Lattice') { m.emissiveIntensity = 1.25; m.roughness = 0.3; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; if (m.map) { m.map.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); m.map.needsUpdate = true; } }   // Phase 26: the gold jali reads evenly in sun and shade
   if (natureMaterial(m, n)) return;
   if (n === 'Lawn' || n === 'Shrub_Ground') pbr(m, 'grass', { tint: 0x8fd16a, scale: 0.09, ns: 0.8, blend: true, macro: 0.16, dry: 0.45 });
   else if (n === 'Field_A') pbr(m, 'grass', { tint: 0x95e35f, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
@@ -2210,7 +2231,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); buildSolar(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
