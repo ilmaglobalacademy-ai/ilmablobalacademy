@@ -744,6 +744,21 @@ function buildCanopies(root) {
     M.castShadow = true; M.computeBoundingSphere(); grp.add(M);
   }
 }
+// Phase 30 (step 18): tall floodlight masts behind the main building, as in the concept render
+function buildMasts(root) {
+  const inv = root.matrixWorld.clone().invert(), grp = new THREE.Group(); grp.matrixAutoUpdate = false; grp.matrix.copy(inv); root.add(grp);
+  const steel = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 0.8, roughness: 0.35 });
+  const lamp = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4de, emissiveIntensity: 3.2 });
+  const H = 96, pole = new THREE.CylinderGeometry(0.45, 0.9, H, 8); pole.translate(0, H / 2, 0);
+  const frame = new THREE.BoxGeometry(7.5, 4.2, 0.6); frame.translate(0, H + 1.2, 0);
+  const face = new THREE.PlaneGeometry(6.6, 3.4); face.translate(0, H + 1.2, 0.32);   // the lamp face looks towards the campus
+  for (const [x, y] of [[-176, 132], [-40, 132], [240, 132], [376, 132]]) {
+    const g = new THREE.Group(); g.position.set(x, 0, -y);
+    const P = new THREE.Mesh(pole, steel), F = new THREE.Mesh(frame, steel), L = new THREE.Mesh(face, lamp);
+    for (const m of [P, F]) { m.castShadow = true; }
+    g.add(P, F, L); grp.add(g);
+  }
+}
 function buildGreenery(root) {
   root.updateMatrixWorld(true);
   const LITE = isTouch || LOW, inv = root.matrixWorld.clone().invert();
@@ -1131,7 +1146,7 @@ function natureMaterial(m, n) {
   if (n === 'Palm_Leaf') { foliage(m, { h0: 8, h1: 30, sway: 0.35, flutter: 0.06, vary: 0.16, alt: 0xa7b84c, altA: 0.35, rough: 0.7 }); return true; }
   if (n === 'Palm_Trunk') { palmTrunk(m); return true; }
   if (n === 'Shrub') { foliage(m, { h0: 0, h1: 5, sway: 0.06, flutter: 0.02, vary: 0.14, clump: 0.3, rough: 0.85, leaf: 3.2 }); return true; }
-  if (n === 'Tree_Dark') { foliage(m, { h0: 4, h1: 30, sway: 0.3, flutter: 0.04, vary: 0.15, clump: 0.25, rough: 0.85 }); return true; }
+  if (n === 'Tree_Dark') { foliage(m, { h0: 4, h1: 30, sway: 0.3, flutter: 0.04, vary: 0.18, clump: 0.42, rough: 0.85, leaf: 0.9 }); return true; }
   if (n === 'Flower_Pink') { foliage(m, { h0: 0, h1: 3, sway: 0.05, flutter: 0.03, vary: 0.12, alt: 0xd2386c, altA: 0.6, rough: 0.6, leaf: 3.4, petal: true }); return true; }
   if (n === 'Flower_White') { foliage(m, { h0: 0, h1: 3, sway: 0.05, flutter: 0.03, vary: 0.08, alt: 0xffe58a, altA: 0.5, rough: 0.6, leaf: 3.4, petal: true }); return true; }
   if (n === 'Water') { waterMat(m); return true; }
@@ -1155,11 +1170,11 @@ function buildNature() {
     while (spots.length > NT) spots.splice((rnd() * spots.length) | 0, 1);
     const tg = new THREE.CylinderGeometry(0.55, 1.0, 1, 7); tg.translate(0, 0.5, 0);
     const cg = new THREE.SphereGeometry(1, isTouch ? 10 : 13, isTouch ? 7 : 9); const pa = cg.attributes.position, v = new THREE.Vector3();   // Phase 28: far woods, lighter
-    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = 1 + 0.16 * Math.sin(v.x * 5.1 + v.y * 3.3) * Math.cos(v.z * 4.7 - v.y * 2.1) + 0.08 * Math.sin(v.x * 11 + v.z * 9); v.multiplyScalar(k); v.y *= 0.78; pa.setXYZ(i, v.x, v.y, v.z); }
+    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = 1 + 0.2 * Math.sin(v.x * 5.1 + v.y * 3.3) * Math.cos(v.z * 4.7 - v.y * 2.1) + 0.11 * Math.sin(v.x * 11 + v.z * 9) + 0.06 * Math.sin(v.y * 17 + v.x * 13); v.multiplyScalar(k); v.y *= 0.78; pa.setXYZ(i, v.x, v.y, v.z); }
     cg.computeVertexNormals();
     const tm = new THREE.MeshStandardMaterial({ color: 0x5b4432, roughness: 0.95 });
     const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-    foliage(cm, { h0: -8, h1: 10, sway: 0.5, flutter: 0.05, vary: 0.12, clump: 0.38 });
+    foliage(cm, { h0: -8, h1: 10, sway: 0.5, flutter: 0.05, vary: 0.16, clump: 0.5, leaf: 0.85 });   // Phase 30: leaf clusters, not a smooth ball
     const trunks = new THREE.InstancedMesh(tg, tm, spots.length), crowns = new THREE.InstancedMesh(cg, cm, spots.length * 3);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pp = new THREE.Vector3(), C = new THREE.Color();
     spots.forEach(([x, y], i) => {
@@ -2195,7 +2210,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
