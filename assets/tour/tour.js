@@ -11,6 +11,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
@@ -505,6 +506,61 @@ function buildPalms(root) {
   Cr.forEach((m, i) => { m.count = cn[i]; m.castShadow = !isTouch; m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); });
   root.add(G);
 }
+// Phase 27: the planters along the main facade become clipped box hedges with round topiary balls and slim cone
+// trees, as in the concept render. The rows follow the shrubs already planted in the model (found by position).
+function buildHedges(root) {
+  root.updateMatrixWorld(true);
+  const rows = [[4.4, 7.6], [10.4, 13.6]], bins = rows.map(() => new Map()), v = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh) return; const nm = ((Array.isArray(o.material) ? o.material[0] : o.material).name || '').replace(/\.\d+$/, '');
+    if (nm !== 'Shrub') return; const P = o.geometry.attributes.position;
+    for (let i = 0; i < P.count; i += 3) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+      if (v.y > 2.2 || v.x < 15 || v.x > 185) continue;
+      rows.forEach(([z0, z1], r) => { if (v.z > z0 && v.z < z1) { const k = Math.floor(v.x); const b = bins[r].get(k) || { y: 9, n: 0 }; b.y = Math.min(b.y, v.y); b.n++; bins[r].set(k, b); } });
+    }
+  });
+  const segs = []; rows.forEach(([z0, z1], r) => {
+    const ks = [...bins[r].keys()].sort((a, b) => a - b); let s0 = null, last = null, y = 9;
+    const close = () => { if (s0 != null && last - s0 > 2.5) segs.push({ x0: s0 - 0.3, x1: last + 1.3, z: (z0 + z1) / 2, y }); };
+    for (const k of ks) { if (last != null && k - last > 2.6) { close(); s0 = null; y = 9; } if (s0 == null) s0 = k; last = k; y = Math.min(y, bins[r].get(k).y); }
+    close();
+  });
+  if (!segs.length) return;
+  const LITE = isTouch || LOW;
+  const hedgeM = new THREE.MeshStandardMaterial({ color: 0x24601f, roughness: 0.9 }); foliage(hedgeM, { h0: 0, h1: 3, sway: 0.015, flutter: 0.008, vary: 0.08, clump: 0.3, rough: 0.9, leaf: 4.4 });
+  const topM = new THREE.MeshStandardMaterial({ color: 0x2c6a24, roughness: 0.9 }); foliage(topM, { h0: 0, h1: 4, sway: 0.03, flutter: 0.01, vary: 0.12, clump: 0.25, rough: 0.9, leaf: 5.0 });
+  const coneM = new THREE.MeshStandardMaterial({ color: 0x1d4f22, roughness: 0.9 }); foliage(coneM, { h0: 0, h1: 4, sway: 0.06, flutter: 0.015, vary: 0.1, clump: 0.3, rough: 0.9, leaf: 5.5 });
+  const potM = new THREE.MeshStandardMaterial({ color: 0xe9e1d2, roughness: 0.45 });
+  const lumpy = (g, k) => { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      const n = Math.sin(x * 7.1 + z * 3.3) * 0.5 + Math.sin(y * 9.7 + x * 4.1) * 0.3 + Math.sin(z * 11.3 - y * 5.1) * 0.2; const f = 1 + n * k; P.setXYZ(i, x * f, y * (y > 0.05 ? f : 1), z * f); }
+    g.computeVertexNormals(); return g; };
+  const G = new THREE.Group(); G.name = 'Hedges';
+  const hedges = [], balls = [], cones = [];
+  for (const sg of segs) {
+    // skip the stretch right in front of the main entrance so the doors stay open to view
+    const parts = sg.x0 < 80 && sg.x1 > 120 ? [[sg.x0, 80], [120, sg.x1]] : [[sg.x0, sg.x1]];
+    for (const [a, b] of parts) {
+      if (b - a < 2) continue; const L = b - a;
+      const g = new THREE.BoxGeometry(L, 1.0, 1.25, Math.max(4, Math.round(L * (LITE ? 1.2 : 2.5))), 4, 4); g.translate(0, 0.5, 0);
+      const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i);   // rounded top edges, clipped look
+        const e = Math.max(0, (Math.abs(z) - 0.42) / 0.2) * Math.max(0, (y - 0.7) / 0.3); P.setY(i, y - e * 0.16);
+        if (y > 0.05) P.setZ(i, z * (1 + 0.04 * Math.sin(x * 5.3 + y * 7.0))); }
+      g.computeVertexNormals(); g.translate(a + L / 2, sg.y, sg.z); hedges.push(g);
+      for (let x = a + 2.2; x < b - 1.5; x += 7.5) balls.push([x, sg.y, sg.z]);
+      if (sg.z > 9) for (let x = a + 5.9; x < b - 2; x += 15) cones.push([x, sg.y, sg.z]);
+    }
+  }
+  const hedge = new THREE.Mesh(mergeGeometries(hedges), hedgeM); hedges.forEach((g) => g.dispose()); hedge.castShadow = !isTouch; hedge.receiveShadow = true; G.add(hedge);
+  const ballG = lumpy(new THREE.SphereGeometry(0.85, LITE ? 14 : 24, LITE ? 10 : 16), 0.035); ballG.translate(0, 1.75, 0);
+  const potG = new THREE.CylinderGeometry(0.55, 0.42, 0.9, LITE ? 12 : 24); potG.translate(0, 0.45, 0);
+  const coneG = lumpy(new THREE.ConeGeometry(0.9, 3.6, LITE ? 12 : 20, 8), 0.04); coneG.translate(0, 2.7, 0);
+  const inv = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4();
+  const place = (geo, mat, list) => { const im = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach(([x, y, z], i) => { m4.makeTranslation(x, y, z).premultiply(inv); im.setMatrixAt(i, m4); });
+    im.castShadow = !isTouch; im.receiveShadow = true; im.computeBoundingSphere(); G.add(im); };
+  place(ballG, topM, balls); place(potG, potM, balls); place(coneG, coneM, cones);
+  hedge.geometry.applyMatrix4(inv); root.add(G);
+}
 // Phase 24d: the fountain garden. The old jets were still blue shapes; now the water moves: 16 arching jets and a tall
 // centre column made of flowing, glinting streams, a few thousand droplets that fly along the same arcs (all moved on
 // the graphics card, so it costs almost nothing), white foam where the jets land, and rings spreading over the pool.
@@ -682,6 +738,14 @@ function buildFountain(root) {
     const im = new Image(); im.onload = () => { g.save(); arch(); g.clip(); g.drawImage(im, 38, 110, 180, 180); g.restore(); tex.needsUpdate = true; }; im.src = 'assets/emblem.png';
     const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.25), new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.5, roughness: 0.35, metalness: 0.15, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.18 }));
     pm.position.set(0, 1.2, FNT.wall + 0.32); G.add(pm);
+  }
+  // Phase 27: inlaid bands in the plaza round the garden: dark green-grey marble with thin gold lines
+  {
+    const band = new THREE.MeshStandardMaterial({ color: 0x33403c, roughness: 0.14, metalness: 0, envMapIntensity: 1.4, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xe2bb6a, roughness: 0.25, metalness: 1, envMapIntensity: 1.2, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+    for (const [r0, r1, m] of [[17.2, 18.6, band], [17.0, 17.15, gold], [18.65, 18.8, gold], [23.6, 24.2, band], [24.25, 24.35, gold]]) {
+      const me = new THREE.Mesh(new THREE.RingGeometry(r0, r1, LOW || isTouch ? 96 : 192, 1), m); me.rotation.x = -Math.PI / 2; me.position.y = 0.09; me.receiveShadow = true; G.add(me);
+    }
   }
   // Phase 26b: a clipped hedge round the garden, and beds of pink and white flowers inside it, as in the concept
   {
@@ -1786,7 +1850,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       models[place] = root; res(root);
