@@ -1218,6 +1218,43 @@ function buildNature() {
     });
     for (const im of [trunks, crowns]) { im.castShadow = !isTouch; im.receiveShadow = true; im.computeBoundingSphere(); natureGroup.add(im); }
   }
+  // Phase 35: the land goes on to the horizon. Seen from the air the campus used to end in a hard square edge with
+  // nothing beyond it; now a wide patchwork of fields, hedgerows and scattered woods runs out into the haze.
+  {
+    const bb = PLACES.campus.bounds, cc = B((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2), SZ = 9000, SEG = isTouch ? 120 : 200;
+    const g = new THREE.PlaneGeometry(SZ, SZ, SEG, SEG); g.rotateX(-Math.PI / 2);
+    const P = g.attributes.position, col = new Float32Array(P.count * 3), C = new THREE.Color();
+    const h = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const FIELDS = [0x5e7f3a, 0x6f8a3e, 0x84944a, 0x55733a, 0x9a9a5a, 0x6b7f45, 0x7c8c4c, 0x4f6c35];
+    const an = 0.42, ca = Math.cos(an), sa = Math.sin(an);
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), z = P.getZ(i), u = x * ca - z * sa, w = x * sa + z * ca;
+      const fx = Math.floor(u / 140), fz = Math.floor(w / 95), k = h(fx, fz);
+      C.setHex(FIELDS[(k * FIELDS.length) | 0]);
+      const eu = Math.abs((u / 140) - fx - 0.5), ew = Math.abs((w / 95) - fz - 0.5);
+      if (eu > 0.47 || ew > 0.46) C.multiplyScalar(0.72);                        // hedgerows between fields
+      C.multiplyScalar(0.9 + 0.2 * h(Math.floor(u / 23), Math.floor(w / 19)));  // furrows / patches
+      col[i * 3] = C.r; col[i * 3 + 1] = C.g; col[i * 3 + 2] = C.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const land = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    land.position.set(cc.x, -2.5, cc.z); land.receiveShadow = false; natureGroup.add(land);
+    // scattered woods out to the haze (cheap: no shadows, few faces)
+    const NW = LOW ? 120 : isTouch ? 260 : 600, wg = new THREE.IcosahedronGeometry(1, 1), wm = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const woods = new THREE.InstancedMesh(wg, wm, NW), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pp = new THREE.Vector3(), Cl = new THREE.Color();
+    let n = 0, tries = 0;
+    while (n < NW && tries++ < NW * 20) {
+      const a = rnd() * 6.283, r = 330 + Math.pow(rnd(), 0.7) * 2600, x = cc.x + Math.cos(a) * r, z = cc.z + Math.sin(a) * r;
+      const lx = x - cc.x, lz = z - cc.z; if (Math.abs(lx) < 330 && Math.abs(lz) < 300) continue;
+      const cl = 1 + ((rnd() * 4) | 0);                                          // a small wood: a few crowns together
+      for (let j = 0; j < cl && n < NW; j++) {
+        const rr = 8 + rnd() * 9; Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
+        woods.setMatrixAt(n, M.compose(Pp.set(x + (rnd() - 0.5) * 40, rr * 0.75, z + (rnd() - 0.5) * 40), Q, S.set(rr * 1.15, rr, rr * 1.1)));
+        woods.setColorAt(n, Cl.setHSL(0.25 + rnd() * 0.06, 0.32 + rnd() * 0.12, 0.3 + rnd() * 0.08)); n++;
+      }
+    }
+    woods.count = n; woods.computeBoundingSphere(); natureGroup.add(woods);
+  }
   // birds: two small flocks gliding in wide circles, wings flapping now and then
   const bm = new THREE.MeshBasicMaterial({ color: 0x2b2420, side: THREE.DoubleSide });
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.5, 2.2, 0.25, -0.1, 0, 0, -0.6, 0, 0, -0.6, 2.2, 0.25, -0.1, 1.0, 0.1, -0.9], 3));
@@ -1243,13 +1280,22 @@ void main() {
   gl_FragColor = vec4(col, a);
 }` });
   clouds = new THREE.Mesh(new THREE.SphereGeometry(2400, 32, 16), cmat); clouds.renderOrder = -1; clouds.frustumCulled = false; natureGroup.add(clouds);
+  // Phase 35: horizon haze: a soft band in the fog's colour that fades upwards into the sky, so land and sky meet
+  // the way they do in real air instead of along a hard line
+  haze = new THREE.Mesh(new THREE.CylinderGeometry(2300, 2300, 9000, 64, 1, true), new THREE.ShaderMaterial({
+    uniforms: { uC: { value: new THREE.Color(0xc4d6ea) } }, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false,
+    vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 uC; varying vec3 vP; void main() { float e = vP.y / length(vP); float a = 1.0 - smoothstep(-0.015, 0.09, e); gl_FragColor = vec4(uC, a * 0.92); }' }));
+  haze.renderOrder = 1; haze.frustumCulled = false; natureGroup.add(haze);
   scene.add(natureGroup);
 }
+let haze = null;
 function updateNature(dt) {
   NAT.t.value += dt;
   if (!natureGroup.visible) return;
   const t = NAT.t.value;
   clouds.position.copy(camera.position);
+  if (haze) { haze.position.copy(camera.position); if (scene.fog) haze.material.uniforms.uC.value.copy(scene.fog.color); }
   for (const q of birds) {
     const a = q.ph * 40 + t * q.sp, r = q.rad;
     q.g.position.set(q.cx + Math.cos(a) * r, q.h + Math.sin(t * 0.4 + q.ph * 30) * 5, q.cz + Math.sin(a) * r);
@@ -4386,8 +4432,10 @@ $('#rotate').addEventListener('click', gameMode);
   // Phase 31: register the storage worker first, so this very first download is already kept on the device
   try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); } catch (e) {}
   const pbar = $('#pbar'), ptext = $('#ptext'), ppct = $('#ppct'), ptip = $('#ptip');
-  const TIPS = ['Tip: press T or tap Guided Tour for an automatic walk-through.', 'Tip: walk up to a door and it opens by itself.', 'Tip: hold Shift to run.',
+  const TIPS = [(isTouch ? 'Tip: tap Guided Tour for an automatic walk-through.' : 'Tip: press T or click Guided Tour for an automatic walk-through.'), 'Tip: walk up to a door and it opens by itself.', 'Tip: hold Shift to run.',
     'Tip: on a phone, drag the gold joystick to walk and swipe to look around.', 'Tip: the Quality menu makes the tour smoother on older phones.', 'Tip: press F to show the frame rate.'];
+  // Phase 35: only tips that fit the device (no keyboard tips on a phone)
+  for (let i = TIPS.length - 1; i >= 0; i--) if (isTouch ? /press|Shift/.test(TIPS[i]) : /on a phone/.test(TIPS[i])) TIPS.splice(i, 1);
   let ti = Math.floor(Math.random() * TIPS.length); ptip.textContent = TIPS[ti];
   const tipT = setInterval(() => { ti = (ti + 1) % TIPS.length; ptip.textContent = TIPS[ti]; }, 3500);
   try {
@@ -4414,7 +4462,9 @@ $('#rotate').addEventListener('click', gameMode);
     }
     show();
     await Promise.all([go(want, { ...atOpt, progress: (f) => { gF = f; show(); }, silent: true }), hdWait]);
-    clearInterval(tipT); pbar.style.width = '100%'; ppct.textContent = '100%'; ptext.textContent = 'Concept visualisation of the planned campus · not yet built';
+    clearInterval(tipT); { const sk = document.getElementById('hdSkip'); if (sk) sk.hidden = true; }
+    ptip.textContent = isTouch ? 'Best in landscape · headphones on for the sound' : 'Best full screen · headphones on for the sound';
+    pbar.style.width = '100%'; ppct.textContent = '100%'; ptext.textContent = 'Concept visualisation of the planned campus · not yet built';
     // Phase 31: after the first visit every file stays on the device (service worker), and the other places download
     // quietly in the background on Wi-Fi / 4G, so going inside any building later opens from storage
     setTimeout(async () => {
