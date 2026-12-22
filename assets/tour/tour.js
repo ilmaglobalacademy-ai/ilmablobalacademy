@@ -454,7 +454,7 @@ const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> thr
 // AABBs in Blender plan coordinates [x0, x1, y0, y1]; circles [x, y, r].
 const PLACES = {
   campus: {   // phones / low quality: lighter model (simplified trees, palms, lettering)
-    url: (isTouch || LOW) ? 'assets/tour/campus_lite.glb?v=20261216y' : 'assets/tour/campus.glb?v=20261216y', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
+    url: (isTouch || LOW) ? 'assets/tour/campus_lite.glb?v=20261222p17' : 'assets/tour/campus.glb?v=20261222p17', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
     start: { p: [100, -276], yaw: 0 },
     bounds: [-106, 334, -280, 90],
     boxes: [
@@ -723,7 +723,7 @@ const PLACES = {
     portals: [{ at: [0, 1.6], r: 3.2, to: 'lobby', text: 'Back to the corridor', back: true }],
   },
   lobby: {
-    url: 'assets/tour/lobby.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    url: 'assets/tour/lobby.glb?v=20261222p17', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
     start: { p: [0, 3], yaw: 0 }, r: 0.95, sg: 1, wing: 'B', floor: 0,
     bounds: [-9.4, 99.4, 0.6, 93.4],                                              // corridor + the indoor passage to the masjid (3 classrooms on it)
     boxes: [
@@ -1198,7 +1198,7 @@ function fitShadow() {                                 // one shadow box over th
 
 // ------------------------------------------------------------------ loading
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const models = {}; const loading = {};
+const models = {}; const loading = {}; const loadPct = {};
 const FL_SIGNS = { 'Arch_B-101w': 'a01w', 'Arch_B-102w': 'a02w', 'Arch_B-103': 'a03', 'Arch_B-104': 'a04', 'Arch_B-105': 'a05', 'Plaque_B-101': 'p01', 'Plaque_B-102': 'p02',
   Arch_owner: 'owner', Arch_guest: 'guest', Arch_teachers: 'teachers', Sign_owner: 'rs_owner', Sign_guest: 'rs_guest', Sign_teachers: 'rs_teachers',
   Arch_masjid: 'masjid', Arch_masjid_door: 'masjid_door', Plaque_MASJID: 'p_masjid', Wing_Sign: 'wing' };
@@ -1246,7 +1246,7 @@ function load(place, onProgress) {
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       models[place] = root; res(root);
-    }, (e) => onProgress && e.total && onProgress(e.loaded / e.total), rej);
+    }, (e) => { if (e.total) { loadPct[place] = e.loaded / e.total; onProgress && onProgress(loadPct[place]); } }, rej);
   });
   return loading[place];
 }
@@ -1657,7 +1657,7 @@ function updateTufts(dt) {
 }
 
 // ------------------------------------------------------------------ switching places
-const fade = $('#fade');
+const fade = $('#fade'); const fadeMsg = $('#fadeMsg');
 let wingFrom = 'lobby';
 let roomBack = null;      // { to, at, label }: set when a room is entered from an upper-floor corridor
 const portalText = (pt) => (pt.back && roomBack ? 'Back to the ' + NAMES[roomBack.to] + ' corridor' :pt.to === 'lobby' && !pt.stairs && wingFrom !== 'lobby' ? 'Back to the ' + NAMES[wingFrom] + ' corridor' : pt.text);
@@ -1665,7 +1665,14 @@ async function go(place, opts = {}) {
   const CL = OUTD(place);
   fade.style.opacity = 1; await wait(player.place ? 650 : 0);
   if (player.place && models[player.place]) scene.remove(models[player.place]);
+  // Phase 17: a model that is not ready yet shows "Loading … %" over the fade (phones on slow data)
+  let fadeTimer = 0;
+  const showPct = (f) => { if (fadeMsg.style.opacity === '1') fadeMsg.lastChild.textContent = Math.round(f * 100) + '%'; };
+  if (!models[place] && player.place) fadeTimer = setTimeout(() => { fadeMsg.firstChild.textContent = 'Loading ' + (NAMES[place] || 'the next place') + '…'; fadeMsg.lastChild.textContent = ''; fadeMsg.style.opacity = '1'; }, 400);
+  const srcKey = (k) => (PLACES[k].floorOf || PLACES[k].same ? srcKey(PLACES[k].floorOf || PLACES[k].same) : k);
+  const pctTimer = setInterval(() => { const f = loadPct[srcKey(place)]; if (f != null) showPct(f); }, 250);
   const root = await load(place, opts.progress);
+  clearTimeout(fadeTimer); clearInterval(pctTimer); fadeMsg.style.opacity = '0';
   if (!CL) { roomEnv(place, root); dressRoom(place, root); } else { setupTufts(root); buildNature(); }
   scene.add(root); scene.add(avatar);
   const P = PLACES[place]; player.place = place; if (place.startsWith('lobby')) wingFrom = place;
@@ -1834,6 +1841,17 @@ $('#bPlace').onchange = (e) => { stopAuto(); const to = e.target.value; if (to !
 
 // ------------------------------------------------------------------ portals + animated doors
 let nearPortal = null; const act = $('#act');
+// Phase 17: load the room behind a door while you walk up to it, so the door opens straight into it.
+// (Medium/High already fetch every room of a place on arrival; on Low only the rooms you go near are fetched.)
+let prefT = 0;
+function prefetchNear(dt) {
+  if ((prefT -= dt) > 0) return; prefT = 0.6;
+  for (const pt of PLACES[player.place].portals) {
+    const to = pt.to === 'lobby' && wingFrom !== 'lobby' ? wingFrom : pt.to;
+    if (!to || models[to] || loading[to] || !PLACES[to]) continue;
+    if (Math.hypot(player.pos.x - pt.at[0], -player.pos.z - pt.at[1]) < Math.max(30, pt.r * 6)) { load(to).catch(() => { delete loading[to]; }); break; }
+  }
+}
 act.onclick = () => nearPortal && usePortal(nearPortal);
 // Doors are built at runtime over each doorway: glass leaves in gold/bronze frames with long pull handles.
 // Walk up -> the character reaches for the handle -> the leaves swing (or slide) open -> warm light spills
@@ -2562,6 +2580,7 @@ function frame() {
     }
     updateLift(dt);
     // portals
+    prefetchNear(dt);
     nearPortal = null;
     for (const pt of PLACES[player.place].portals) if (Math.hypot(player.pos.x - pt.at[0], -player.pos.z - pt.at[1]) < pt.r) nearPortal = pt;
     updateDoors(dt);

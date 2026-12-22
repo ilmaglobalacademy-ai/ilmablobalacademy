@@ -114,7 +114,11 @@ fi
 OLD=""; [ -f "$CONF" ] && OLD=$(cat "$CONF")
 if printf '%s' "$OLD" | grep -q "managed by Certbot"; then
   # keep certbot's https settings: only update the API port
-  NEW=$(printf '%s\n' "$OLD" | sed -E "s#proxy_pass http://127\.0\.0\.1:[0-9]+;#proxy_pass http://127.0.0.1:$PORT;#")
+  NEW=$(printf '%s\n' "$OLD" | sed -E "s#proxy_pass http://127\.0\.0\.1:[0-9]+;#proxy_pass http://127.0.0.1:$PORT;#")  # and bring the static-files line (cache + gzip for models, scripts, textures) up to date
+  if [ -n "$DOMAIN" ]; then
+    STATIC=$(grep -F 'location ~* \.(css|js' "$SITE/deploy/nginx-ilma-subdomain.conf" | head -n1)
+    [ -n "$STATIC" ] && NEW=$(printf '%s\n' "$NEW" | L="$STATIC" awk 'BEGIN { L = ENVIRON["L"] } index($0, "location ~* \\.(css|js") { print L; next } { print }')
+  fi
 fi
 printf '%s\n' "$NEW" > "$CONF"
 [ -n "$LINK" ] && ln -sf "$CONF" "$LINK"

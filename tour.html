@@ -55,6 +55,7 @@ select.btn{padding-right:14px}select.btn option{background:#0a1a3c;color:#f3ecdc
 #fps{position:fixed;left:14px;top:72px;z-index:7;padding:6px 10px;font:600 11.5px ui-monospace,monospace;color:var(--gold-l)}
 #fps[hidden]{display:none}
 #fade{position:fixed;inset:0;background:#040c22;opacity:0;pointer-events:none;transition:opacity .7s;z-index:15}
+#fadeMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#f3e6c4;font:600 15px/1.5 system-ui,sans-serif;opacity:0;transition:opacity .3s}#fadeMsg b{display:block;font-size:22px;color:#e8c66a;margin-top:4px}
 #joy{position:fixed;left:22px;bottom:70px;width:120px;height:120px;border-radius:50%;z-index:6;display:none;border:1px solid rgba(229,182,90,.35);background:rgba(8,23,56,.35)}
 #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:var(--gg);opacity:.85}
 #sndPop{position:fixed;right:14px;top:66px;z-index:9;width:250px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12.5px}
@@ -303,7 +304,7 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
 <div id="shotView" hidden><div class="glass sv-card"><img alt="Your photo of the planned ILMA Global Academy campus (concept visualisation)"><div class="sv-btns"><button class="btn gold" id="svShare" type="button">Share</button><a class="btn" id="svSave" download="ilma-campus.jpg">Download</a><button class="btn" id="svClose" type="button">Close</button></div></div></div>
 <div class="cv glass"><b>Concept visualisation</b> · planned future campus, not yet built</div>
 <div id="joy"><i></i></div>
-<div id="fade"></div>
+<div id="fade"><div id="fadeMsg"><span></span><b></b></div></div>
 <div id="rotate" role="dialog" aria-label="Turn your phone sideways"><div class="ph"></div><h2>Turn your phone sideways</h2><p>The 3D campus tour plays in landscape, like a game. Rotate your phone, or tap here for full screen.</p></div>
 <div id="fps" class="glass" hidden></div>
 <div id="live" class="glass" hidden aria-live="polite"><i></i><span></span></div>
@@ -318,7 +319,7 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
   <button class="btn gold" id="start">Start the tour</button>
 </div>
 <noscript><p style="padding:30px">The virtual tour needs JavaScript and WebGL.</p></noscript>
-<script type="module" src="assets/tour/tour.js?v=20261221P16"></script>
+<script type="module" src="assets/tour/tour.js?v=20261222P17"></script>
 <script src="assets/track.js?v=20261215b" defer></script>
 </body>
 </html>
