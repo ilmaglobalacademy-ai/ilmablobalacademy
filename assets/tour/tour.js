@@ -625,7 +625,7 @@ function buildPathLights(root) {    // Phase 30: rows of warm bollard lights lik
   const pts = [];
   const line = (x0, y0, x1, y1, st) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / st)); for (let i = 0; i <= n; i++) pts.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]); };
   line(-60, -74, 264, -74, 5.5); line(-70, -80, -70, -290, 7); line(274, -80, 274, -290, 7);
-  for (const [a, b] of [[-40, 60], [140, 240]]) { line(a, -31, b, -31, 4.5); line(a, -55, b, -55, 4.5); }
+  for (const [a, b] of [[-34, 61], [148, 234]]) { line(a, -35.5, b, -35.5, 4.5); line(a, -58, b, -58, 4.5); }
   for (let i = 0; i < 28; i++) { const t = i / 28 * Math.PI * 2; pts.push([100 + Math.cos(t) * 19.5, -30 + Math.sin(t) * 19.5]); }
   const post = new THREE.CylinderGeometry(0.11, 0.15, 0.85, 7); post.translate(0, 0.425, 0);
   const cap = new THREE.CylinderGeometry(0.17, 0.13, 0.22, 7); cap.translate(0, 0.95, 0);
@@ -635,6 +635,57 @@ function buildPathLights(root) {    // Phase 30: rows of warm bollard lights lik
   pts.forEach(([x, y], i) => { m4.makeTranslation(x, 0, -y).premultiply(inv); P.setMatrixAt(i, m4); G.setMatrixAt(i, m4); });
   for (const im of [P, G]) { im.computeBoundingBox(); im.computeBoundingSphere(); im.castShadow = false; im.receiveShadow = false; root.add(im); }
   return pts.length;
+}
+// Phase 30 (steps 12-14): the plaza of the aerial concept: a mosaic ring and radial stone paths around the fountain,
+// pink bougainvillea along the planting beds, and warm string lights on the bed hedges.
+const PLAZA_BEDS = [[-28, 60, -6.5, -14], [140, 227, -6.5, -14], [-33, 60, -38.5, -55.5], [149, 233, -38.5, -55.5]];   // x0, x1, y top, y bottom
+function mosaicTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#efe3c9'; g.fillRect(0, 0, 1024, 64);
+  g.fillStyle = '#c9a25a'; g.fillRect(0, 0, 1024, 5); g.fillRect(0, 59, 1024, 5);
+  for (let i = 0; i < 32; i++) {                     // eight-point stars and diamonds, teal and gold, like inlaid stone
+    const x = i * 32 + 16; g.save(); g.translate(x, 32);
+    g.fillStyle = i % 2 ? '#1f6f5c' : '#b98d45';
+    for (let r = 0; r < 2; r++) { g.save(); g.rotate(r * Math.PI / 4); g.fillRect(-10, -10, 20, 20); g.restore(); }
+    g.fillStyle = '#f6edd9'; g.beginPath(); g.arc(0, 0, 5, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+function buildPlazaDecor(root) {
+  const inv = root.matrixWorld.clone().invert(), grp = new THREE.Group(); grp.matrixAutoUpdate = false; grp.matrix.copy(inv); root.add(grp);
+  const deco = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = -f; m.polygonOffsetUnits = -f * 2; return m; };
+  // mosaic band around the fountain ring
+  const ring = new THREE.RingGeometry(20.6, 22.8, 128, 1), uv = ring.attributes.uv, pp = ring.attributes.position;
+  for (let i = 0; i < pp.count; i++) { const a = Math.atan2(pp.getY(i), pp.getX(i)); uv.setXY(i, (a / (Math.PI * 2) + 0.5) * 6, Math.hypot(pp.getX(i), pp.getY(i)) > 21.7 ? 1 : 0); }
+  const mt = mosaicTex(); const rm = new THREE.Mesh(ring, deco(new THREE.MeshStandardMaterial({ map: mt, roughness: 0.35, metalness: 0.05, envMapIntensity: 1.2 }), 3));
+  rm.rotation.x = -Math.PI / 2; rm.position.set(100, 0.04, 30); rm.receiveShadow = true; grp.add(rm);
+  // radial paths: light stone strips with gold edges leaving the ring, as in the render
+  const sp = new THREE.PlaneGeometry(2.4, 17); sp.rotateX(-Math.PI / 2); sp.translate(0, 0, -31.5);
+  const sm = deco(new THREE.MeshStandardMaterial({ color: 0xf8eedc, roughness: 0.28, envMapIntensity: 1.3 }), 3);
+  const eg = new THREE.PlaneGeometry(0.18, 17); eg.rotateX(-Math.PI / 2);
+  const em = deco(new THREE.MeshStandardMaterial({ color: 0xd6b06a, metalness: 0.8, roughness: 0.35 }), 4);
+  const angs = [30, 60, 120, 150, 210, 240, 300, 330];
+  const S = new THREE.InstancedMesh(sp, sm, angs.length), E = new THREE.InstancedMesh(eg, em, angs.length * 2), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+  angs.forEach((d, i) => { q.setFromAxisAngle(up, d * Math.PI / 180); m4.compose(new THREE.Vector3(100, 0.05, 30), q, one); S.setMatrixAt(i, m4);
+    for (const k of [-1, 1]) { const o = new THREE.Vector3(k * 1.2, 0.06, -31.5).applyQuaternion(q).add(new THREE.Vector3(100, 0, 30)); m4.compose(o, q, one); E.setMatrixAt(i * 2 + (k > 0 ? 1 : 0), m4); } });
+  for (const im of [S, E]) { im.receiveShadow = true; im.computeBoundingSphere(); grp.add(im); }
+  // bougainvillea and string lights along the long edges of the four beds
+  const fl = [], lights = [], R = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+  let n = 0;
+  for (const [x0, x1, yt, yb] of PLAZA_BEDS) for (const [y, inw] of [[yt, -0.9], [yb, 0.9]]) {
+    for (let x = x0 + 1; x <= x1 - 1; x += 1.25) { lights.push([x, y + inw * 0.3, 0.62 + Math.sin(x * 0.9) * 0.05]); }
+    for (let x = x0 + 1.5; x <= x1 - 1.5; x += 1.9 + R(++n) * 1.6) { if (R(n * 3) < 0.15) continue; fl.push([x, y + inw * (1.0 + R(n * 5) * 0.7), 0.8 + R(n * 7) * 0.6, n]); }
+  }
+  const fg = new THREE.IcosahedronGeometry(1, 1); { const p = fg.attributes.position; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i); const k = 0.78 + 0.32 * Math.abs(Math.sin(v.x * 5.1) * Math.cos(v.z * 4.3 + v.y * 3)); p.setXYZ(i, v.x * k, Math.max(-0.2, v.y) * k * 0.8, v.z * k); } fg.computeVertexNormals(); }
+  const fm = new THREE.MeshStandardMaterial({ roughness: 0.78, color: 0xffffff });
+  const F = new THREE.InstancedMesh(fg, fm, fl.length), col = new THREE.Color(), pinks = [0xd9407f, 0xe85a9c, 0xc23270, 0xf07fb4, 0xf4f0e8];
+  fl.forEach(([x, y, r, k], i) => { m4.compose(new THREE.Vector3(x, r * 0.55, -y), q.setFromAxisAngle(up, k), new THREE.Vector3(r * 1.25, r, r * 1.1)); F.setMatrixAt(i, m4); F.setColorAt(i, col.setHex(pinks[k % 5])); });
+  const lg = new THREE.SphereGeometry(0.11, 6, 4), lm = new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffc46e, emissiveIntensity: 4 });
+  const L = new THREE.InstancedMesh(lg, lm, lights.length);
+  lights.forEach(([x, y, h], i) => { m4.makeTranslation(x, h, -y); L.setMatrixAt(i, m4); });
+  for (const im of [F, L]) { im.computeBoundingBox(); im.computeBoundingSphere(); grp.add(im); }
+  F.castShadow = !isTouch;
+  return { flowers: fl.length, lights: lights.length };
 }
 function buildGreenery(root) {
   root.updateMatrixWorld(true);
@@ -1929,11 +1980,11 @@ function setupPanel() {          // settings panel: sound, head-bob, day / eveni
     const v = Math.round(sfx.volume * 100), off = sfx.muted || v === 0;
     vol.value = v; out.textContent = off ? 'Off' : v + '%'; mute.textContent = sfx.muted ? 'Unmute' : 'Mute';
     pop.querySelectorAll('[data-bob]').forEach((b) => b.classList.toggle('on', (b.dataset.bob === '1') === OPT.bob));
-    pop.querySelectorAll('[data-eve]').forEach((b) => b.classList.toggle('on', (b.dataset.eve === '1') === OPT.eve));
+    pop.querySelectorAll('[data-eve]').forEach((b) => b.classList.toggle('on', +b.dataset.eve === (OPT.eve ? 1 : OPT.dusk ? 2 : 0)));
   };
   panelShow = show;
   pop.querySelectorAll('[data-bob]').forEach((b) => { b.onclick = () => setOpt('bob', b.dataset.bob === '1'); });
-  pop.querySelectorAll('[data-eve]').forEach((b) => { b.onclick = () => setOpt('eve', b.dataset.eve === '1'); });
+  pop.querySelectorAll('[data-eve]').forEach((b) => { b.onclick = () => setSky(+b.dataset.eve); });
   btn.onclick = (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; sfx.start(); };
   vol.oninput = () => { sfx.setVolume(vol.value / 100); show(); };
   mute.onclick = () => { sfx.setMuted(!sfx.muted); show(); };
@@ -1943,13 +1994,21 @@ function setupPanel() {          // settings panel: sound, head-bob, day / eveni
 
 // Phase 10 (91, 98): options remembered on this device
 let panelShow = () => {};
-const OPT = { bob: true, eve: false };
-try { OPT.bob = localStorage.getItem('ilmaTourBob') !== '0'; OPT.eve = localStorage.getItem('ilmaTourEve') === '1'; } catch (e) {}
+const OPT = { bob: true, eve: false, dusk: false };
+try { OPT.bob = localStorage.getItem('ilmaTourBob') !== '0'; OPT.eve = localStorage.getItem('ilmaTourEve') === '1'; OPT.dusk = !OPT.eve && localStorage.getItem('ilmaTourDusk') === '1'; } catch (e) {}
 function setOpt(k, v) {
   OPT[k] = v; try { localStorage.setItem(k === 'bob' ? 'ilmaTourBob' : 'ilmaTourEve', v ? '1' : '0'); } catch (e) {}
-  if (k === 'eve' && player.place) { applyLight(); say(v ? 'Evening' : 'Golden hour', v ? 'The sun has set: the campus lights glow in the blue evening.' : 'Warm late-afternoon sunlight.', 3500); }
+  if (k === 'eve' && v) { OPT.dusk = false; try { localStorage.setItem('ilmaTourDusk', '0'); } catch (e) {} }
+  if (k === 'eve' && player.place) { applyLight(); say(v ? 'Evening' : 'Day', v ? 'The sun has set: the campus lights glow in the blue evening.' : 'Warm late-afternoon sunlight.', 3500); }
   panelShow();
 }
+// Phase 30: three skies: 0 day, 2 sunset (as in the aerial concept render: low warm sun, every lamp lit), 1 evening
+function setSky(k) {
+  OPT.dusk = k === 2; try { localStorage.setItem('ilmaTourDusk', OPT.dusk ? '1' : '0'); } catch (e) {}
+  if (k === 2) { OPT.eve = false; try { localStorage.setItem('ilmaTourEve', '0'); } catch (e) {} if (player.place) { applyLight(); say('Sunset', 'Low golden sun, and every lamp on the campus is lit.', 3500); } panelShow(); }
+  else setOpt('eve', k === 1);
+}
+const HEMI_DUSK = [new THREE.Color(0xffd6b0), new THREE.Color(0x2e241a)], SUN_DUSK = new THREE.Color(0xffa060);
 // lights for the current place: LB holds the base values set in go(); evening dims the sun and sky,
 // cools the colours and lets the lamps glow
 const LB = { exp: 1, hemi: 1, sun: 1, bs: 0.2, bt: 1, fog: null };
@@ -1958,6 +2017,17 @@ const SUN_DAY = new THREE.Color(0xfff1de), SUN_EVE = new THREE.Color(0xff8a5c);
 const OUTD = (p) => p === 'campus' || !!(PLACES[p] && PLACES[p].outdoor);
 function applyLight() {
   const eve = OPT.eve, camp = OUTD(player.place);
+  if (OPT.dusk && !eve && camp) {               // sunset: between day and evening, warm and glowing
+    renderer.toneMappingExposure = LB.exp * 1.02;
+    hemi.intensity = LB.hemi * 0.82; sun.intensity = LB.sun * 0.7;
+    hemi.color.copy(HEMI_DUSK[0]); hemi.groundColor.copy(HEMI_DUSK[1]); sun.color.copy(SUN_DUSK);
+    scene.backgroundIntensity = camp ? 0.62 : 1; scene.environmentIntensity = camp ? 0.72 : 0.85;
+    if (!camp) scene.background = new THREE.Color(0xe8cdb0);
+    if (scene.fog && LB.fog != null) scene.fog.color.set(0xd9b08e);
+    bloom.strength = Math.max(0.3, LB.bs * 1.35); bloom.threshold = Math.min(0.92, LB.bt * 0.92);
+    const U = grade.uniforms; U.uWarm.value = 0.05; U.uSat.value = 1.2; U.uCon.value = 1.1; U.uVig.value = 0.3;
+    return;
+  }
   renderer.toneMappingExposure = LB.exp * (eve ? (camp ? 0.82 : 0.84) : 1);
   hemi.intensity = LB.hemi * (eve ? (camp ? 0.5 : 0.6) : 1); sun.intensity = LB.sun * (eve ? (camp ? 0.22 : 0.35) : 1);
   hemi.color.copy(eve ? HEMI_EVE[0] : HEMI_DAY[0]); hemi.groundColor.copy(eve ? HEMI_EVE[1] : HEMI_DAY[1]); sun.color.copy(eve ? SUN_EVE : SUN_DAY);
@@ -2068,7 +2138,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
@@ -2580,7 +2650,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyE' && nearPortal) usePortal(nearPortal);
   if (e.code === 'KeyC' || e.code === 'Enter') { e.preventDefault(); chat.toggle(); }
   if (e.code === 'KeyP') setPhoto(!photo.on);
-  if (e.code === 'KeyN') setOpt('eve', !OPT.eve);
+  if (e.code === 'KeyN') setSky(OPT.eve ? 0 : OPT.dusk ? 1 : 2);   // day → sunset → evening
   if (e.code === 'KeyB') setOpt('bob', !OPT.bob);
   if (e.code === 'KeyI') { if (!infoEl.hidden) closeInfo(); else openInfo(aimH || nearestHot()); }
   if (e.code === 'Escape') { closeInfo(); closeLift(); closeGv(); if (photo.on) setPhoto(false); }
