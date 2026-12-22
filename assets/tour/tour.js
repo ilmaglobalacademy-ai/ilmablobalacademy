@@ -43,6 +43,8 @@ const ULTRA = Q === 'ultra', HIGH = Q === 'high' || ULTRA, LOW = Q === 'low';
 // starts and then served from the browser cache. High and Ultra always use it; Medium on phones with 6 GB+ memory.
 const HDTEX = HIGH || (Q === 'medium' && (navigator.deviceMemory || 4) >= 6);
 const HDSET = new Set(['ceil', 'fabric', 'leather', 'marble', 'oak', 'velvet', 'wall'].flatMap((n) => ['diff', 'nor', 'rough'].map((k) => 'in_' + n + '_' + k)));
+// Phase 28: the campus lawns and roads get 2K maps too (same Poly Haven CC0 sets as the 1K ones: leafy_grass, asphalt_02)
+for (const n of ['grass_diff', 'grass_nor', 'grass_rough', 'asphalt_diff']) HDSET.add(n);
 const QSET = {
   low: { pr: 1, shadow: 2048, shadowType: THREE.PCFShadowMap, bloom: false, smaa: isTouch },   // phones: keep edges clean (cheap at this resolution)
   medium: { pr: isTouch ? 1.5 : 1.25, shadow: 2048, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
@@ -107,7 +109,7 @@ const texL = new THREE.TextureLoader(); const texCache = {};
 const TEX_JPG = new Set(['grass_diff', 'grass_nor']);   // these stay JPEG (smaller than WebP at the same quality)
 function ptex(name, srgb) {
   if (texCache[name]) return texCache[name];
-  const t = texL.load('assets/tour/tex/' + (HDTEX && HDSET.has(name) ? 'hd/' : '') + name + (TEX_JPG.has(name) ? '.jpg' : '.webp')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const hd = HDTEX && HDSET.has(name); const t = texL.load('assets/tour/tex/' + (hd ? 'hd/' : '') + name + (!hd && TEX_JPG.has(name) ? '.jpg' : '.webp')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (texCache[name] = t);
 }
 // world-space (top-down) UVs, so the ground textures tile at their real size whatever the model's own UVs are.
@@ -468,8 +470,8 @@ function buildPalms(root) {
     if (keep.length < idx.length) g.setIndex(keep); };
   // a big crown can be counted as several pieces: every high piece next to a found palm goes with it
   const og = new Map(); for (const c of heads) if (c.th - c.bl > 3 || nearPalm(c.x, c.z, 8)) { const key = Math.floor(c.x / CS) + ',' + Math.floor(c.z / CS); (og.get(key) || og.set(key, []).get(key)).push(c); }
-  const ownLeaf = (x, z) => { const gx = Math.floor(x / CS), gz = Math.floor(z / CS); for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (const c of og.get((gx + dx) + ',' + (gz + dz)) || []) if (Math.hypot(c.x - x, c.z - z) < 5.5) return true; return false; };
-  for (const o of leafM) strip(o, (q) => q.y > 4.5 && ownLeaf(q.x, q.z));
+  const ownLeaf = (x, z, R = 5.5) => { const gx = Math.floor(x / CS), gz = Math.floor(z / CS); for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (const c of og.get((gx + dx) + ',' + (gz + dz)) || []) if (Math.hypot(c.x - x, c.z - z) < R) return true; return false; };
+  for (const o of leafM) strip(o, (q) => q.y > 4.5 && ownLeaf(q.x, q.z, q.y > 8 ? 9.5 : 5.5));   // Phase 28: long drooping fronds of the old palms went past 5.5 m
   for (const o of trunkM) strip(o, (q) => !!nearPalm(q.x, q.z, 4.3));
   const trunks = palms.map((c) => ({ x: c.bx, z: c.bz, lo: c.bl, hi: c.th, tx: c.tx, tz: c.tz }));
   if (!trunks.length) return;
@@ -483,6 +485,9 @@ function buildPalms(root) {
   const crowns = [crownGeo(LITE ? 24 : 38, LITE ? 7 : 12, 7), crownGeo(LITE ? 24 : 38, LITE ? 7 : 12, 91)];
   const inv = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const T = shapes.map((s) => new THREE.InstancedMesh(s.g, tMat, trunks.length)), Cr = crowns.map((g) => new THREE.InstancedMesh(g, cMat, trunks.length));
+  // Phase 28: far palms use a light version (fewer fronds and sides); swapped by distance after the site is tiled
+  [0.0, 0.04, 0.07].forEach((b, i) => { T[i].userData.lod = { geo: trunkGeo(b, 5).g, d: 95 }; });
+  [7, 91].forEach((sd, i) => { Cr[i].userData.lod = { geo: crownGeo(14, 4, sd), d: 95 }; });
   const tn = [0, 0, 0], cn = [0, 0];
   trunks.forEach((t, i) => {
     const dir = new THREE.Vector3(t.tx - t.x, t.hi - t.lo, t.tz - t.z), h = Math.max(3, dir.length() * 0.97), vi = i % 3, ci = (i * 7) % 2, yaw = (i * 2.39996) % (Math.PI * 2);
@@ -560,6 +565,199 @@ function buildHedges(root) {
     im.castShadow = !isTouch; im.receiveShadow = true; im.computeBoundingSphere(); G.add(im); };
   place(ballG, topM, balls); place(potG, potM, balls); place(coneG, coneM, cones);
   hedge.geometry.applyMatrix4(inv); root.add(G);
+}
+// Phase 28: real leafy bushes and trees. The model's shrubs and round trees were smooth low-poly blobs (they read as green
+// rocks). Each blob is found as its own connected piece, taken out, and a plant made of many small leaf cards (with a
+// dense inner core so no gaps show) is grown in its place, the same size. Leaves sway with the shared foliage shader.
+function leafTex(kind) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const R = (a, b) => a + Math.random() * (b - a);
+  const tones = kind === 'tree' ? [[44, 96, 38], [58, 112, 42], [36, 82, 34], [74, 124, 48], [30, 70, 30]] : [[40, 98, 36], [56, 118, 44], [32, 84, 32], [70, 130, 50], [86, 140, 56]];
+  const n = kind === 'tree' ? 70 : 90;
+  for (let i = 0; i < n; i++) {
+    const r = Math.hypot(R(-1, 1), R(-1, 1)); const a = R(0, 6.283), d = Math.min(1, r) * 100;
+    const x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, L = kind === 'tree' ? R(16, 28) : R(12, 22), W = L * R(0.38, 0.5);
+    const t = tones[i % tones.length], k = R(0.82, 1.18);
+    g.save(); g.translate(x, y); g.rotate(a + R(-0.7, 0.7) + Math.PI / 2);
+    g.beginPath(); g.moveTo(0, -L); g.quadraticCurveTo(W, -L * 0.2, 0, L); g.quadraticCurveTo(-W, -L * 0.2, 0, -L);
+    const gr = g.createLinearGradient(-W, 0, W, 0); gr.addColorStop(0, `rgb(${t[0] * k * 0.8 | 0},${t[1] * k * 0.8 | 0},${t[2] * k * 0.8 | 0})`); gr.addColorStop(1, `rgb(${t[0] * k * 1.12 | 0},${t[1] * k * 1.12 | 0},${t[2] * k * 1.12 | 0})`);
+    g.fillStyle = gr; g.fill();
+    g.strokeStyle = `rgba(190,220,140,0.35)`; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -L * 0.9); g.lineTo(0, L * 0.95); g.stroke();
+    g.restore();
+  }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; tx.generateMipmaps = true; return tx;
+}
+// unit plant: base at y=0, radius 1 sideways, top at y=2. `cards` leaf quads around a lumpy core.
+function plantGeo(cards, coreDetail, seed) {
+  let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const core = new THREE.IcosahedronGeometry(0.86, coreDetail); { const P = core.attributes.position;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); const f = 1 + 0.09 * Math.sin(x * 6.1 + z * 3.7) + 0.07 * Math.sin(y * 7.3 - x * 4.4);
+      P.setXYZ(i, x * f, y * f + 1, z * f); } core.computeVertexNormals(); }
+  const pos = [], nor = [], uv = [], idx = []; let vb = 0;
+  const up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), q = new THREE.Quaternion();
+  for (let i = 0; i < cards; i++) {
+    // point on the outer shell (fewer underneath), card faces outward with a random spin and tilt
+    const yy = rnd() * 1.75 - 0.75, a = rnd() * 6.283, r = Math.sqrt(Math.max(0, 1 - yy * yy));
+    n.set(Math.cos(a) * r, yy, Math.sin(a) * r).normalize(); const rad = 0.72 + rnd() * 0.32;
+    const c = n.clone().multiplyScalar(rad); c.y += 1;
+    t1.crossVectors(Math.abs(n.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : up, n).normalize(); t2.crossVectors(n, t1).normalize();
+    q.setFromAxisAngle(n, rnd() * 6.283); t1.applyQuaternion(q); t2.applyQuaternion(q);
+    const tilt = (rnd() - 0.5) * 0.9; const tn = n.clone().addScaledVector(t2, tilt).normalize(); t2.addScaledVector(n, -tilt).normalize();
+    const S = 0.34 + rnd() * 0.22, u0 = Math.floor(rnd() * 2) * 0.5, v0 = Math.floor(rnd() * 2) * 0.5;
+    for (const [sx, sy, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) {
+      pos.push(c.x + (t1.x * sx + t2.x * sy) * S, c.y + (t1.y * sx + t2.y * sy) * S, c.z + (t1.z * sx + t2.z * sy) * S);
+      // normals bent outward from the plant centre: the whole bush shades like a soft rounded mass
+      const bn = new THREE.Vector3(c.x, c.y - 1, c.z).normalize().lerp(tn, 0.3).normalize(); nor.push(bn.x, bn.y, bn.z);
+      uv.push(u0 + uu * 0.5, v0 + vv * 0.5);
+    }
+    idx.push(vb, vb + 1, vb + 2, vb, vb + 2, vb + 3); vb += 4;
+  }
+  const leaves = new THREE.BufferGeometry(); leaves.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  leaves.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); leaves.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); leaves.setIndex(idx);
+  return { core, leaves };
+}
+function buildGreenery(root) {
+  root.updateMatrixWorld(true);
+  const LITE = isTouch || LOW, inv = root.matrixWorld.clone().invert();
+  const found = { Shrub: [], Tree_Dark: [] }, v = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh) return; const nm = ((Array.isArray(o.material) ? o.material[0] : o.material).name || '').replace(/\.\d+$/, '');
+    if (!found[nm]) return;
+    if (!o.geometry.index) o.geometry.setIndex([...Array(o.geometry.attributes.position.count).keys()]);
+    const g = o.geometry, P = g.attributes.position, I = g.index.array, N = P.count;
+    // vertices at the same spot are one point (glTF splits them along seams)
+    const key = new Map(), id = new Int32Array(N);
+    for (let i = 0; i < N; i++) { const k = Math.round(P.getX(i) * 200) + ',' + Math.round(P.getY(i) * 200) + ',' + Math.round(P.getZ(i) * 200); let j = key.get(k); if (j == null) { j = key.size; key.set(k, j); } id[i] = j; }
+    const par = new Int32Array(key.size).map((_, i) => i); const f = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+    for (let t = 0; t < I.length; t += 3) { const a = f(id[I[t]]), b = f(id[I[t + 1]]), c = f(id[I[t + 2]]); par[b] = a; par[f(c)] = a; }
+    const M = o.matrixWorld.clone().premultiply(inv), comp = new Map();
+    for (let i = 0; i < N; i++) { const r = f(id[i]); let b = comp.get(r); if (!b) { b = new THREE.Box3(); comp.set(r, b); } b.expandByPoint(v.fromBufferAttribute(P, i).applyMatrix4(M)); }
+    found[nm].push({ o, g, I, id, f, comp });
+  });
+  // a piece is a "blob" plant when it is compact; long hedges and flat beds stay as they are
+  const plants = { Shrub: [], Tree_Dark: [] };
+  for (const nm of ['Shrub', 'Tree_Dark']) for (const F of found[nm]) {
+    const drop = new Set(); let boxes = []; const split = {};
+    for (const [r, b] of F.comp) { const s = b.getSize(v); const w = Math.max(s.x, s.z), h = s.y;
+      { const c = b.getCenter(new THREE.Vector3()); if (c.x < -215 || c.x > 435 || c.z < -75 || c.z > 400) continue; }   // the far woods stay as they are
+      const ok = nm === 'Shrub' ? (w < 5 && h > 0.25 && w / Math.max(0.1, Math.min(s.x, s.z)) < 2.6) : (w < 16 && h > 1.2);
+      if (!ok) {
+        // joined rows and clumps: split them into single plants at the tops of the height map
+        const far = nm === 'Tree_Dark' ? w > 60 : w > 120;
+        if (far || h < 0.3 || b.min.y > 5) continue;
+        if (nm === 'Shrub') { const c = b.getCenter(new THREE.Vector3()); if (c.x > 15 && c.x < 185 && c.z > 4.4 && c.z < 13.6 && b.max.y < 2.4) { drop.add(r); continue; } }
+        (split[nm] ||= new Map()).set(r, { b: b.clone(), cells: new Map() }); drop.add(r); continue;
+      }
+      // Phase 27 hedges already cover the front plaza rows
+      if (nm === 'Shrub') { const c = b.getCenter(new THREE.Vector3()); if (c.x > 15 && c.x < 185 && c.z > 4.4 && c.z < 13.6 && b.max.y < 2.4) { drop.add(r); continue; } }
+      drop.add(r); boxes.push(b.clone()); }
+    if (split[nm]) {
+      const CS = nm === 'Tree_Dark' ? 1.0 : 0.3, K = nm === 'Tree_Dark' ? 3 : 2, M = F.o.matrixWorld.clone().premultiply(inv), P = F.g.attributes.position;
+      for (let i = 0; i < P.count; i++) { const sp = split[nm].get(F.f(F.id[i])); if (!sp) continue; v.fromBufferAttribute(P, i).applyMatrix4(M);
+        const k = Math.floor(v.x / CS) + ',' + Math.floor(v.z / CS); const c = sp.cells.get(k); if (c == null || v.y > c) sp.cells.set(k, v.y); }
+      for (const { b, cells } of split[nm].values()) {
+        const base = b.min.y, hh = b.max.y - base, tops = [];
+        for (const [k, y] of cells) { if (y < base + 0.45 * hh) continue; const [ix, iz] = k.split(',').map(Number); let top = true;
+          for (let dx = -K; dx <= K && top; dx++) for (let dz = -K; dz <= K; dz++) { if (!dx && !dz) continue; const o2 = cells.get((ix + dx) + ',' + (iz + dz)); if (o2 != null && (o2 > y || (o2 === y && (dx < 0 || (dx === 0 && dz < 0))))) { top = false; break; } }
+          if (top) tops.push([(ix + 0.5) * CS, (iz + 0.5) * CS, y]); }
+        const half = Math.min(b.max.x - b.min.x, b.max.z - b.min.z) / 2, rMax = nm === 'Tree_Dark' ? 6 : 1.1;
+        for (const [x, z, y] of tops) { let nd = 1e9; for (const [x2, z2] of tops) { const d = Math.hypot(x - x2, z - z2); if (d > 0 && d < nd) nd = d; }
+          const rr = Math.max(nm === 'Tree_Dark' ? 1.8 : 0.4, Math.min(rMax, half * 1.05, nd * 0.62));
+          const bx = new THREE.Box3(new THREE.Vector3(x - rr, base, z - rr), new THREE.Vector3(x + rr, y, z + rr)); bx.split = true; boxes.push(bx); }
+      }
+    }
+    // tree canopies made of several overlapping balls are one tree
+    if (nm === 'Tree_Dark') { let merged = true; while (merged) { merged = false;
+      for (let i = 0; i < boxes.length && !merged; i++) for (let j = i + 1; j < boxes.length; j++) { if (boxes[i].split || boxes[j].split) continue; const a = boxes[i].clone().expandByScalar(-0.4); if (a.intersectsBox(boxes[j]) && boxes[i].clone().union(boxes[j]).getSize(v).x < 16) { boxes[i].union(boxes[j]); boxes.splice(j, 1); merged = true; break; } } } }
+    plants[nm].push(...boxes);
+    if (drop.size) { const keep = []; for (let t = 0; t < F.I.length; t += 3) if (!drop.has(F.f(F.id[F.I[t]]))) keep.push(F.I[t], F.I[t + 1], F.I[t + 2]); F.g.setIndex(keep); }
+  }
+  const G = new THREE.Group(); G.name = 'Greenery';
+  const make = (boxes, kind) => {
+    if (!boxes.length) return;
+    const tx = leafTex(kind), { core, leaves } = plantGeo(kind === 'tree' ? (LITE ? 120 : 240) : (LITE ? 34 : 64), kind === 'tree' && !LITE ? 2 : 1, kind === 'tree' ? 7 : 3);
+    const coreM = new THREE.MeshStandardMaterial({ color: kind === 'tree' ? 0x1f4a1c : 0x23521f, roughness: 0.95 });
+    foliage(coreM, { h0: 0, h1: 2, sway: kind === 'tree' ? 0.04 : 0.02, flutter: 0.01, vary: 0.14, clump: 0.35, rough: 0.95, leaf: kind === 'tree' ? 1.4 : 3.6 });
+    const leafM = new THREE.MeshStandardMaterial({ map: tx, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75, color: 0xffffff });
+    foliage(leafM, { h0: 0, h1: 2, sway: kind === 'tree' ? 0.05 : 0.025, flutter: 0.03, vary: 0.16, rough: 0.75 });
+    const cI = new THREE.InstancedMesh(core, coreM, boxes.length), lI = new THREE.InstancedMesh(leaves, leafM, boxes.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+    boxes.forEach((b, i) => { const sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+      const k = kind === 'tree' ? 1.08 : 1.12;           // leaf tips stick out a little past the old blob
+      s.set(sz.x / 2 * k, sz.y / 2 * k, sz.z / 2 * k); p.set(c.x, b.min.y - (kind === 'tree' ? 0 : 0.05), c.z);
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (i * 2.399) % 6.283); m4.compose(p, q, s); cI.setMatrixAt(i, m4); lI.setMatrixAt(i, m4); });
+    if (kind === 'tree') { lI.userData.lod = { geo: plantGeo(LITE ? 50 : 80, 1, 7).leaves, d: 120 }; cI.userData.lod = { geo: plantGeo(0, 1, 7).core, d: 9999 }; }
+    else { lI.userData.lod = { geo: null, d: 110 }; cI.userData.lod = { geo: plantGeo(0, 0, 3).core, d: 70 }; }
+    cI.castShadow = !isTouch && kind === 'tree'; cI.receiveShadow = true; lI.receiveShadow = true; cI.computeBoundingSphere(); lI.computeBoundingSphere();
+    G.add(cI, lI);
+  };
+  make(plants.Shrub, 'bush'); make(plants.Tree_Dark, 'tree');
+  root.add(G);
+  return { bushes: plants.Shrub.length, trees: plants.Tree_Dark.length };
+}
+// Phase 28: speed. The campus model is a few huge meshes that each cover the whole site, and the palms, bushes and trees
+// are instanced over the whole site too, so everything was drawn every frame, even what is behind the camera. Here each
+// big mesh is cut into 60 m tiles (they share the original vertex data, only the triangle lists are new) and each big
+// instanced set into tiles too, so the renderer skips whatever is out of view. The originals stay, hidden, for picking.
+const LODS = []; let lodTick = 0;
+function updateLOD() {
+  const cx = camera.position.x, cz = camera.position.z;
+  for (const L of LODS) { const near = Math.hypot(L.x - cx, L.z - cz) < L.d; L.near.visible = near; if (L.far) L.far.visible = !near; }
+}
+function chunkify(root, CS = isTouch ? 160 : 100, MCS = isTouch ? 160 : 110) {
+  root.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), list = [];
+  root.traverse((o) => { if (o.isMesh && o.visible && !o.userData.chunked && !Array.isArray(o.material)) list.push(o); });
+  let made = 0;
+  for (const o of list) {
+    const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    if (o.isInstancedMesh) o.computeBoundingBox();
+    const wb = (o.isInstancedMesh ? o.boundingBox : g.boundingBox).clone().applyMatrix4(o.matrixWorld), ws = wb.getSize(new THREE.Vector3());
+    if (Math.max(ws.x, ws.z) < 2.2 * CS) continue;
+    if (o.isInstancedMesh) {
+      if (o.count < 24 || o.instanceMatrix.usage !== THREE.StaticDrawUsage && o.userData.dynamic) continue;
+      const cells = new Map(), m4 = new THREE.Matrix4();
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); v.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld);
+        const k = Math.floor(v.x / CS) + ',' + Math.floor(v.z / CS); (cells.get(k) || cells.set(k, []).get(k)).push(i); }
+      if (cells.size < 2) continue;
+      const inst = Object.entries(g.attributes).filter(([, a]) => a.isInstancedBufferAttribute);
+      for (const ids of cells.values()) {
+        let geo = g;
+        if (inst.length) { geo = new THREE.BufferGeometry(); geo.index = g.index; for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, a);
+          for (const [n, a] of inst) { const s = a.itemSize, arr = new a.array.constructor(ids.length * s); ids.forEach((id, j) => { for (let c = 0; c < s; c++) arr[j * s + c] = a.array[id * s + c]; });
+            geo.setAttribute(n, new THREE.InstancedBufferAttribute(arr, s, a.normalized)); }
+          geo.boundingBox = g.boundingBox; geo.boundingSphere = g.boundingSphere; }
+        const im = new THREE.InstancedMesh(geo, o.material, ids.length);
+        ids.forEach((id, j) => { o.getMatrixAt(id, m4); im.setMatrixAt(j, m4); if (o.instanceColor) { const c = new THREE.Color(); o.getColorAt(id, c); im.setColorAt(j, c); } });
+        im.castShadow = o.castShadow; im.receiveShadow = o.receiveShadow; im.renderOrder = o.renderOrder; im.name = o.name; im.userData = { ...o.userData, chunked: true };
+        im.position.copy(o.position); im.quaternion.copy(o.quaternion); im.scale.copy(o.scale); im.customDepthMaterial = o.customDepthMaterial; im.customDistanceMaterial = o.customDistanceMaterial;
+        im.computeBoundingSphere(); o.parent.add(im); made++;
+        const lod = o.userData.lod;
+        if (lod) { let far = null; const cen = new THREE.Vector3(); ids.forEach((id) => { o.getMatrixAt(id, m4); cen.add(v.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld)); }); cen.divideScalar(ids.length);
+          if (lod.geo) { far = new THREE.InstancedMesh(lod.geo, o.material, ids.length); ids.forEach((id, j) => { o.getMatrixAt(id, m4); far.setMatrixAt(j, m4); if (o.instanceColor) { const c = new THREE.Color(); o.getColorAt(id, c); far.setColorAt(j, c); } });
+            far.castShadow = o.castShadow; far.receiveShadow = o.receiveShadow; far.position.copy(o.position); far.quaternion.copy(o.quaternion); far.scale.copy(o.scale); far.userData = { chunked: true };
+            far.computeBoundingSphere(); far.visible = false; o.parent.add(far); }
+          LODS.push({ x: cen.x, z: cen.z, d: lod.d + CS * 0.5, near: im, far }); }
+      }
+    } else {
+      if (!g.index) continue; const I = g.index.array, P = g.attributes.position; if (I.length < 3 * 45000) continue;
+      const M = o.matrixWorld, cells = new Map();
+      for (let t = 0; t < I.length; t += 3) { let x = 0, z = 0; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(P, I[t + k]).applyMatrix4(M); x += v.x; z += v.z; }
+        const key = Math.floor(x / 3 / MCS) + ',' + Math.floor(z / 3 / MCS); let a = cells.get(key); if (!a) { a = []; cells.set(key, a); } a.push(I[t], I[t + 1], I[t + 2]); }
+      if (cells.size < 2) continue;
+      for (const tri of cells.values()) {
+        const geo = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, a);
+        for (const [n, a] of Object.entries(g.morphAttributes)) geo.morphAttributes[n] = a;
+        geo.setIndex(new THREE.BufferAttribute(I.length > 65535 && g.index.array instanceof Uint32Array ? new Uint32Array(tri) : new (g.index.array.constructor)(tri), 1));
+        const bb = new THREE.Box3(); for (const i of tri) bb.expandByPoint(v.fromBufferAttribute(P, i)); geo.boundingBox = bb; geo.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
+        const m = new THREE.Mesh(geo, o.material); m.name = o.name; m.userData = { ...o.userData, chunked: true };
+        m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder;
+        m.customDepthMaterial = o.customDepthMaterial; m.customDistanceMaterial = o.customDistanceMaterial; o.parent.add(m); made++;
+      }
+    }
+    o.visible = false; o.userData.chunkedSrc = true;
+  }
+  return made;
 }
 // Phase 24d: the fountain garden. The old jets were still blue shapes; now the water moves: 16 arching jets and a tall
 // centre column made of flowing, glinting streams, a few thousand droplets that fly along the same arcs (all moved on
@@ -828,7 +1026,7 @@ function buildNature() {
     side(b[0], b[2], b[1], b[2], 0, -1); side(b[0], b[3], b[1], b[3], 0, 1); side(b[0], b[2], b[0], b[3], -1, 0); side(b[1], b[2], b[1], b[3], 1, 0);
     while (spots.length > NT) spots.splice((rnd() * spots.length) | 0, 1);
     const tg = new THREE.CylinderGeometry(0.55, 1.0, 1, 7); tg.translate(0, 0.5, 0);
-    const cg = new THREE.SphereGeometry(1, isTouch ? 14 : 22, isTouch ? 10 : 16); const pa = cg.attributes.position, v = new THREE.Vector3();
+    const cg = new THREE.SphereGeometry(1, isTouch ? 10 : 13, isTouch ? 7 : 9); const pa = cg.attributes.position, v = new THREE.Vector3();   // Phase 28: far woods, lighter
     for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = 1 + 0.16 * Math.sin(v.x * 5.1 + v.y * 3.3) * Math.cos(v.z * 4.7 - v.y * 2.1) + 0.08 * Math.sin(v.x * 11 + v.z * 9); v.multiplyScalar(k); v.y *= 0.78; pa.setXYZ(i, v.x, v.y, v.z); }
     cg.computeVertexNormals();
     const tm = new THREE.MeshStandardMaterial({ color: 0x5b4432, roughness: 0.95 });
@@ -846,7 +1044,7 @@ function buildNature() {
         crowns.setColorAt(i * 3 + k, C.setHSL(0.24 + rnd() * 0.07, 0.42 + rnd() * 0.15, 0.2 + rnd() * 0.08));
       }
     });
-    for (const im of [trunks, crowns]) { im.castShadow = !isTouch; im.receiveShadow = true; im.frustumCulled = false; natureGroup.add(im); }
+    for (const im of [trunks, crowns]) { im.castShadow = !isTouch; im.receiveShadow = true; im.computeBoundingSphere(); natureGroup.add(im); }
   }
   // birds: two small flocks gliding in wide circles, wings flapping now and then
   const bm = new THREE.MeshBasicMaterial({ color: 0x2b2420, side: THREE.DoubleSide });
@@ -1850,9 +2048,10 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
+      if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
       models[place] = root; res(root);
     }, (e) => { if (e.total) { loadPct[place] = e.loaded / e.total; onProgress && onProgress(loadPct[place]); } }, rej);
   });
@@ -3640,6 +3839,7 @@ function frame() {
     updateHotspots(clock.elapsedTime); updateAim();
     if (photo.on) photoFocus(dt);
   }
+  if (LODS.length && player.place === 'campus' && (++lodTick & 7) === 1) updateLOD();
   renderer.info.reset();
   // Phase 24c: quality changes are applied here, just before drawing. Changing the resolution clears the canvas, and
   // doing it after the draw (as before) showed one black frame. The ambient occlusion fades out over ~1.5 s instead
@@ -3849,7 +4049,7 @@ $('#rotate').addEventListener('click', gameMode);
     // Phase 24: the HD pack downloads first (counted as the first 40% of the bar), so nothing pops in sharp later
     let base = 0, span = 1;
     if (HDTEX) {
-      base = 0; span = 0.4; const files = [...HDSET], TOTAL = 5.2; let got = 0, mb = 0;
+      base = 0; span = 0.4; const files = [...HDSET], TOTAL = 8.2; let got = 0, mb = 0;
       ptext.textContent = 'Downloading the HD graphics pack (' + TOTAL + ' MB, one time only)…';
       const one = async (n) => { try { const r = await fetch('assets/tour/tex/hd/' + n + '.webp'); const b = await r.blob(); mb += b.size / 1048576; } catch (e) {} got++;
         const f = got / files.length * span; pbar.style.width = (f * 100).toFixed(0) + '%'; ppct.textContent = Math.round(f * 100) + '%'; ptext.textContent = 'HD graphics pack · ' + mb.toFixed(1) + ' / ' + TOTAL + ' MB'; };
