@@ -687,6 +687,63 @@ function buildPlazaDecor(root) {
   F.castShadow = !isTouch;
   return { flowers: fl.length, lights: lights.length };
 }
+// Phase 30 (step 10): the corner tower signs as in the concept render: a deep green panel with a gold frame,
+// the ILMA emblem on top, the words in white and a gold divider. Drawn on a canvas, so the text stays sharp.
+function towerSignTex(lines) {
+  const W = 1024, H = 1388, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const bg = g.createRadialGradient(W / 2, H * 0.45, 60, W / 2, H * 0.5, H * 0.75); bg.addColorStop(0, '#16704b'); bg.addColorStop(0.6, '#0d5536'); bg.addColorStop(1, '#073a25');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#d8b264'; g.lineWidth = 10; g.strokeRect(34, 34, W - 68, H - 68);
+  g.lineWidth = 3; g.strokeRect(58, 58, W - 116, H - 116);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 12;
+  g.font = '700 128px Inter, "Segoe UI", Arial, sans-serif';
+  lines.forEach((t, i) => g.fillText(t, W / 2, 735 + i * 150));
+  g.shadowBlur = 0; const y = 1185; g.strokeStyle = '#d8b264'; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(W / 2 - 250, y); g.lineTo(W / 2 - 30, y); g.moveTo(W / 2 + 30, y); g.lineTo(W / 2 + 250, y); g.stroke();
+  g.fillStyle = '#e6c27a'; g.beginPath(); g.moveTo(W / 2, y - 20); g.lineTo(W / 2 + 18, y); g.lineTo(W / 2, y + 20); g.lineTo(W / 2 - 18, y); g.closePath(); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8;
+  const im = new Image(); im.onload = () => { const w = 560, h = w * im.height / im.width; g.drawImage(im, (W - w) / 2, 200, w, h); t.needsUpdate = true; }; im.src = 'assets/tour/tex/chest_emblem.png';
+  return t;
+}
+function buildTowerSigns(root) {
+  // the old raised letters in front of the two banners go; the new panel carries the words
+  const v = new THREE.Vector3(), inSign = (q) => ((q.x > -123 && q.x < -85) || (q.x > 285 && q.x < 323)) && q.y > 12 && q.y < 61 && -q.z > -14 && -q.z < -1;
+  root.traverse((o) => { if (!o.isMesh || !o.material || o.material.name !== 'Letter_Cream' || !o.geometry.index) return;
+    const g = o.geometry, p = g.attributes.position, idx = g.index.array, keep = [], t = (i) => inSign(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+    for (let k = 0; k < idx.length; k += 3) if (!(t(idx[k]) && t(idx[k + 1]) && t(idx[k + 2]))) keep.push(idx[k], idx[k + 1], idx[k + 2]);
+    if (keep.length < idx.length) g.setIndex(keep); });
+  root.traverse((o) => { if (!o.isMesh || !o.material || o.material.name !== 'Banner_W') return;
+    o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld);
+    const m = o.material.clone(); const t = towerSignTex(c.x < 100 ? ['Knowledge', 'Faith', 'Excellence'] : ['Building', 'a Better', 'Generation']);
+    m.map = t; m.emissiveMap = t; m.emissive.set(0xffffff); m.emissiveIntensity = 0.55; m.color.set(0xffffff); m.roughness = 0.45; m.needsUpdate = true; o.material = m; });
+}
+// Phase 30 (step 16): the bleacher canopies become rows of white peaked tensile sails, as in the render.
+function buildCanopies(root) {
+  root.traverse((o) => { if (o.isMesh && o.material && o.material.name === 'Canvas') o.visible = false; });
+  const inv = root.matrixWorld.clone().invert(), grp = new THREE.Group(); grp.matrixAutoUpdate = false; grp.matrix.copy(inv); root.add(grp);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: 0.5, side: THREE.DoubleSide, emissive: 0x8a847c, emissiveIntensity: 0.35, envMapIntensity: 0.8 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 0.8, roughness: 0.35 });
+  const NB = 6, Y0 = -273.9, Y1 = -93.7, BL = (Y1 - Y0) / NB, NU = 14, NV = 18;
+  for (const [xIn, xOut] of [[-68, -93], [268, 293]]) {
+    const pos = [], idx = [];
+    for (let b = 0; b < NB; b++) {
+      const base = pos.length / 3;
+      for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+        const u = i / NU, v = j / NV * 2 - 1, x = xIn + (xOut - xIn) * u, y = Y0 + BL * (b + (v + 1) / 2);
+        const sag = 1 - Math.pow(Math.abs(v), 1.15), h = 14.4 + 15.1 * u + 9 * Math.pow(sag, 1.6) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, u * 1.15)));
+        pos.push(x, h, -y);
+      }
+      for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = base + j * (NU + 1) + i, c = a + NU + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const sail = new THREE.Mesh(g, mat); sail.castShadow = true; sail.receiveShadow = true; grp.add(sail);
+    // masts at the outer edge between sails, and a tie cable to the ground
+    const mg = new THREE.CylinderGeometry(0.22, 0.3, 1, 8);
+    const M = new THREE.InstancedMesh(mg, steel, NB + 1), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    for (let b = 0; b <= NB; b++) { const y = Y0 + BL * b, hTop = 31; m4.compose(new THREE.Vector3(xOut, hTop / 2, -y), q.identity(), new THREE.Vector3(1, hTop, 1)); M.setMatrixAt(b, m4); }
+    M.castShadow = true; M.computeBoundingSphere(); grp.add(M);
+  }
+}
 function buildGreenery(root) {
   root.updateMatrixWorld(true);
   const LITE = isTouch || LOW, inv = root.matrixWorld.clone().invert();
@@ -2138,7 +2195,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
