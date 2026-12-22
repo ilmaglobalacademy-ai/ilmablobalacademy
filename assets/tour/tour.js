@@ -61,11 +61,11 @@ const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, 40
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environment = envTex;
-// golden-hour sky (Poly Haven, CC0) for the campus: background photo + HDR light
-const SKYPHOTO = new THREE.TextureLoader().load('assets/tour/tex/sky.webp', (t) => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; });
+// Phase 26: clear blue midday sky with soft clouds (Poly Haven 'Kloofendal 48d Partly Cloudy Pure Sky', CC0): background photo + HDR light
+const SKYPHOTO = new THREE.TextureLoader().load('assets/tour/tex/sky_day.webp?v=26', (t) => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; });
 let skyEnv = null;
-new RGBELoader().setDataType(THREE.FloatType).load('assets/tour/tex/sky_env.hdr', (t) => {
-  const d = t.image.data; alignSky(t); for (let i = 0; i < d.length; i++) if (d[i] > 4) d[i] = 4;   // tame the sun disc: no glare on grazing surfaces
+new RGBELoader().setDataType(THREE.FloatType).load('assets/tour/tex/sky_day_env.hdr?v=26', (t) => {
+  const d = t.image.data; alignSky(t); for (let i = 0; i < d.length; i++) if (d[i] > 6) d[i] = 6;   // tame the sun disc: no glare on grazing surfaces
   t.mapping = THREE.EquirectangularReflectionMapping; skyEnv = pmrem.fromEquirectangular(t).texture; t.dispose(); if (OUTD(player.place)) scene.environment = skyEnv; });
 
 // ------------------------------------------------------------------ post-processing
@@ -86,7 +86,7 @@ bloom.enabled = QSET.bloom; composer.addPass(bloom);
 composer.addPass(new OutputPass());
 // golden-hour colour grade: warm highlights, a little extra saturation and contrast, soft vignette
 const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uWarm: { value: 0.06 }, uSat: { value: 1.12 }, uCon: { value: 1.06 }, uVig: { value: 0.28 } },
+  uniforms: { tDiffuse: { value: null }, uWarm: { value: 0.015 }, uSat: { value: 1.2 }, uCon: { value: 1.1 }, uVig: { value: 0.22 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uWarm, uSat, uCon, uVig; varying vec2 vUv;
     void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb;
@@ -272,9 +272,26 @@ function foliage(m, o) {
     diffuseColor.rgb *= 1.0 + ${VA} * (pv - 0.5) * 2.0;
     diffuseColor.rgb = mix(diffuseColor.rgb, ${AC} * (0.85 + 0.3 * pv), ${AA} * smoothstep(0.55, 0.85, h21(floor(vFW.xz / 2.5) + 4.1)));
     diffuseColor.rgb *= 1.0 - ${CL} * (1.0 - vnoise(vFW.xz * 0.9 + vFW.y * 0.7) * 1.3);   // leaf clumps: darker gaps
+    ${o.leaf ? `{                                                      // Phase 26: small leaves and blossoms instead of a smooth blob
+      vec3 q = vFW * ${o.leaf.toFixed(2)};
+      float lf = vnoise(q.xz * 1.0 + q.y * 0.8) * 0.6 + vnoise(q.zy * 2.1 + q.x * 0.5) * 0.4;
+      float ld = smoothstep(0.25, 0.75, lf);
+      vec3 base = ${o.petal ? 'vec3(0.045, 0.2, 0.05) * (0.9 + 0.3 * pv)' : 'diffuseColor.rgb'};
+      vec3 col = base * (0.5 + 0.85 * ld);
+      ${o.petal ? `float dotp = 0.0;
+      for (int L = 0; L < 3; L++) {                // three layers of small five-petal blossoms
+        vec3 pc = q * (2.0 + float(L) * 0.9) + float(L) * 0.37; vec3 cc = floor(pc);
+        vec3 f = fract(pc) - 0.5 + (vec3(h21(cc.xy + 1.3), h21(cc.yz + 2.1), h21(cc.zx + 3.7)) - 0.5) * 0.35;
+        float r = length(f), an = atan(f.z, f.x + f.y * 0.5);
+        float petal = 0.27 + 0.1 * cos(an * 5.0 + h21(cc.xz) * 6.28);
+        dotp = max(dotp, (1.0 - smoothstep(petal - 0.06, petal, r)) * step(0.35, h21(cc.xz + cc.y * 7.13 + float(L))));
+      }
+      col = mix(col, diffuseColor.rgb * (0.8 + 0.4 * vnoise(q.xz * 3.1 + q.y)) * (0.75 + 0.5 * ld), dotp);` : ''}
+      diffuseColor.rgb = col;
+    }` : ''}
   }`);
   };
-  m.customProgramCacheKey = () => 'fol' + [H0, H1, SW, FL, VA, CL, AA, AC].join('_');
+  m.customProgramCacheKey = () => 'fol' + [H0, H1, SW, FL, VA, CL, AA, AC, o.leaf || 0, o.petal ? 1 : 0].join('_');
   m.needsUpdate = true;
 }
 // 46: water ripples (moving wave normals) with a sharp sky reflection
@@ -689,10 +706,10 @@ function palmTrunk(m) {
 function natureMaterial(m, n) {
   if (n === 'Palm_Leaf') { foliage(m, { h0: 8, h1: 30, sway: 0.35, flutter: 0.06, vary: 0.16, alt: 0xa7b84c, altA: 0.35, rough: 0.7 }); return true; }
   if (n === 'Palm_Trunk') { palmTrunk(m); return true; }
-  if (n === 'Shrub') { foliage(m, { h0: 0, h1: 5, sway: 0.06, flutter: 0.02, vary: 0.14, clump: 0.3, rough: 0.85 }); return true; }
+  if (n === 'Shrub') { foliage(m, { h0: 0, h1: 5, sway: 0.06, flutter: 0.02, vary: 0.14, clump: 0.3, rough: 0.85, leaf: 3.2 }); return true; }
   if (n === 'Tree_Dark') { foliage(m, { h0: 4, h1: 30, sway: 0.3, flutter: 0.04, vary: 0.15, clump: 0.25, rough: 0.85 }); return true; }
-  if (n === 'Flower_Pink') { foliage(m, { h0: 0, h1: 3, sway: 0.05, flutter: 0.03, vary: 0.12, alt: 0xd2386c, altA: 0.6, rough: 0.6 }); return true; }
-  if (n === 'Flower_White') { foliage(m, { h0: 0, h1: 3, sway: 0.05, flutter: 0.03, vary: 0.08, alt: 0xffe58a, altA: 0.5, rough: 0.6 }); return true; }
+  if (n === 'Flower_Pink') { foliage(m, { h0: 0, h1: 3, sway: 0.05, flutter: 0.03, vary: 0.12, alt: 0xd2386c, altA: 0.6, rough: 0.6, leaf: 3.4, petal: true }); return true; }
+  if (n === 'Flower_White') { foliage(m, { h0: 0, h1: 3, sway: 0.05, flutter: 0.03, vary: 0.08, alt: 0xffe58a, altA: 0.5, rough: 0.6, leaf: 3.4, petal: true }); return true; }
   if (n === 'Water') { waterMat(m); return true; }
   return false;
 }
@@ -795,11 +812,15 @@ function INTERIOR_PBR(m, n, place) {
 function upgradeMaterial(m, place) {
   const n = (m.name || '').replace(/\.\d+$/, '');
   if (place === 'campus' && exteriorMaterial(m, n)) return;
+  if (place === 'campus' && n === 'Lattice') { m.emissiveIntensity = 2.4; m.roughness = 0.3; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; if (m.map) { m.map.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); m.map.needsUpdate = true; } }   // Phase 26: the gold jali reads evenly in sun and shade
   if (natureMaterial(m, n)) return;
   if (n === 'Lawn' || n === 'Shrub_Ground') pbr(m, 'grass', { tint: 0x8fd16a, scale: 0.09, ns: 0.8, blend: true, macro: 0.16, dry: 0.45 });
   else if (n === 'Field_A') pbr(m, 'grass', { tint: 0x86d45e, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
   else if (n === 'Field_B') pbr(m, 'grass', { tint: 0x6cbc4a, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
-  else if (n === 'Paving' || n === 'Paving_Light') pbr(m, 'tiles', { tint: n === 'Paving' ? 0xeedcc2 : 0xfbf1e2, scale: 0.075, ns: 0.8, rough: 0.85, macro: 0.08 });
+  else if (n === 'Paving' || n === 'Paving_Light') {   // Phase 26: polished stone plaza that mirrors the sky and the lights, like the concept render
+    pbr(m, 'tiles', { tint: n === 'Paving' ? 0xeee4d6 : 0xfbf5ec, scale: 0.075, ns: 0.45, rough: n === 'Paving' ? 0.34 : 0.22, macro: 0.05 });
+    m.envMapIntensity = 1.35;
+  }
   else if (n === 'Asphalt' && place === 'campus') pbr(m, 'asphalt', { tint: 0x8c8c90, scale: 0.1, ns: 0.9, rough: 0.95, macro: 0.14 });
   else if (n === 'Road_Yellow') pbr(m, 'acrylic', { tint: 0xf2c234, scale: 0.12, ns: 0.3, rough: 0.7, wear: 0.55 });
   else if (/^Court_/.test(n)) pbr(m, 'acrylic', { tint: m.color.getHex(), scale: 0.15, ns: 0.25, rough: 0.62, macro: 0.05 });
@@ -839,7 +860,7 @@ sun.shadow.autoUpdate = false;
 const SUNDIR = sun.position.clone().normalize();
 // Phase 2 (11-12): the sun light keeps its direction (front-left of the building, low golden sun); the sky photo
 // is turned so its sun sits in that same direction, and the light colour follows the low evening sun.
-const SUN_AZ = Math.atan2(260, -300), SUN_EL = THREE.MathUtils.degToRad(17);
+const SUN_AZ = Math.atan2(260, -300), SUN_EL = THREE.MathUtils.degToRad(40);
 let SKYROT = 2.2;
 sun.position.set(Math.cos(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), Math.sin(SUN_AZ) * Math.cos(SUN_EL)).multiplyScalar(420);
 SUNDIR.copy(sun.position).normalize();
@@ -858,7 +879,7 @@ const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // Blender plan -> thr
 // AABBs in Blender plan coordinates [x0, x1, y0, y1]; circles [x, y, r].
 const PLACES = {
   campus: {   // phones / low quality: lighter model (simplified trees, palms, lettering)
-    url: (isTouch || LOW) ? 'assets/tour/campus_lite.glb?v=20261222p17' : 'assets/tour/campus.glb?v=20261222p17', eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35,
+    url: (isTouch || LOW) ? 'assets/tour/campus_lite.glb?v=20261222p17' : 'assets/tour/campus.glb?v=20261222p17', eye: 5.6, fog: [0xc4d6ea, 520, 1900], exposure: 0.92, envI: 0.35,
     start: { p: [100, -276], yaw: 0 },
     bounds: [-106, 334, -280, 90],
     boxes: [
@@ -1162,7 +1183,7 @@ const ROOF_Z = 62, RX = (W, x) => (W === 'B' ? x : 200 - x);
 for (const W of ['B', 'A']) {
   const bx = ([x0, x1, y0, y1]) => { const a = RX(W, x0), b = RX(W, x1); return [Math.min(a, b), Math.max(a, b), y0, y1]; };
   PLACES['roof' + W] = {
-    same: 'campus', outdoor: true, base: ROOF_Z, eye: 5.6, fog: [0xd9a376, 450, 1700], exposure: 1.0, envI: 0.35, roofOf: W, r: 1.1,
+    same: 'campus', outdoor: true, base: ROOF_Z, eye: 5.6, fog: [0xc4d6ea, 520, 1900], exposure: 0.92, envI: 0.35, roofOf: W, r: 1.1,
     start: { p: [RX(W, -25), 27.4], yaw: Math.PI },
     bounds: bx([-77.4, 45.4, 11.2, 79.8]),
     boxes: [[-79, -53, 14.5, 64], [11, 47, 14.5, 64], [7, 19, 71, 79], [43, 51, 71, 79],      // solar panel fields, roof tanks
@@ -1573,8 +1594,8 @@ function setOpt(k, v) {
 // lights for the current place: LB holds the base values set in go(); evening dims the sun and sky,
 // cools the colours and lets the lamps glow
 const LB = { exp: 1, hemi: 1, sun: 1, bs: 0.2, bt: 1, fog: null };
-const HEMI_DAY = [new THREE.Color(0xffe2b8), new THREE.Color(0x2a3a2a)], HEMI_EVE = [new THREE.Color(0x8296d2), new THREE.Color(0x161d2c)];
-const SUN_DAY = new THREE.Color(0xffc48a), SUN_EVE = new THREE.Color(0xff8a5c);
+const HEMI_DAY = [new THREE.Color(0xdfeaff), new THREE.Color(0x3a3a30)], HEMI_EVE = [new THREE.Color(0x8296d2), new THREE.Color(0x161d2c)];
+const SUN_DAY = new THREE.Color(0xfff1de), SUN_EVE = new THREE.Color(0xff8a5c);
 const OUTD = (p) => p === 'campus' || !!(PLACES[p] && PLACES[p].outdoor);
 function applyLight() {
   const eve = OPT.eve, camp = OUTD(player.place);
@@ -1591,7 +1612,7 @@ function applyLight() {
     if (!m.userData.day) m.userData.day = { c: m.color.clone(), e: m.emissiveIntensity };
     m.color.copy(m.userData.day.c); if (eve) m.color.multiply(new THREE.Color(0.32, 0.36, 0.55)); m.emissiveIntensity = m.userData.day.e * (eve ? 0.3 : 1);
   } });
-  const U = grade.uniforms; U.uWarm.value = eve ? -0.015 : 0.06; U.uSat.value = eve ? 1.04 : 1.12; U.uCon.value = eve ? 1.08 : 1.06; U.uVig.value = eve ? 0.42 : 0.28;
+  const U = grade.uniforms; U.uWarm.value = eve ? -0.015 : 0.015; U.uSat.value = eve ? 1.04 : 1.2; U.uCon.value = eve ? 1.08 : 1.1; U.uVig.value = eve ? 0.42 : 0.22;
 }
 // Phase 21: real shadows indoors. A soft overhead light casts shadows from desks, chairs, shelves and people-sized
 // furniture onto the floor and walls. The shadow map is drawn once when you enter (and once more after the doors
@@ -2467,7 +2488,7 @@ function startAuto() {
     const s0 = steps[0]; player.pos.copy(B(s0.p[0], s0.p[1])); auto.i = 0;
     if (s0.look) player.yaw = Math.atan2(-(s0.look[0] - s0.p[0]), s0.look[1] - s0.p[1]);
     player.pitch = -0.05; auto.drone = { t: 0, T: isTouch ? 9 : 11, fog: scene.fog && [scene.fog.near, scene.fog.far, scene.fog.color.getHex()] };
-    if (scene.fog) { scene.fog.near = 260; scene.fog.far = 980; scene.fog.color.set(OPT.eve ? 0x2a3050 : 0xd6cbbb); }   // soften the far edge of the world from up high
+    if (scene.fog) { scene.fog.near = 260; scene.fog.far = 980; scene.fog.color.set(OPT.eve ? 0x2a3050 : 0xc4d6ea); }   // soften the far edge of the world from up high
     say('ILMA Global Academy', 'A bird\'s-eye view of the planned campus: the main building with its green dome, the sports ground, the labs, the library and the gardens.', 9500);
   }
 }
