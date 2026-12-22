@@ -1764,7 +1764,7 @@ async function go(place, opts = {}) {
   life.enter(place); sfx.setPlace(CL ? 'campus' : place);
   if (roomBack && ROOM_INTRO[place] && !opts.silent) say(roomBack.label + ' · ' + ORDN[PLACES[roomBack.to].floor] + ' Floor', ROOM_INTRO[place] + ' The door behind you leads back to the corridor.', 8000);
   else if (INTRO[place] && !opts.silent) say(...INTRO[place], 8000);
-  setDonate(); passVisit(); perf.hold = performance.now() + 4000;
+  setDonate(); passVisit(); giveArrive(); perf.hold = performance.now() + 4000;
   if (place === 'campus') load('mosque').catch(() => {});
   if (!LOW) for (const pt of P.portals) if (pt.to && pt.to !== 'campus') load(pt.to).catch(() => {});
 }
@@ -1793,7 +1793,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyN') setOpt('eve', !OPT.eve);
   if (e.code === 'KeyB') setOpt('bob', !OPT.bob);
   if (e.code === 'KeyI') { if (!infoEl.hidden) closeInfo(); else openInfo(nearestHot()); }
-  if (e.code === 'Escape') { closeInfo(); closeLift(); if (photo.on) setPhoto(false); }
+  if (e.code === 'Escape') { closeInfo(); closeLift(); closeGv(); if (photo.on) setPhoto(false); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 let drag = null;
@@ -2711,6 +2711,144 @@ function setDonate() {
   const n = roomName(), short = n.replace(/^Academic /, '').replace(/ \(.*\)$/, '');
   for (const a of document.querySelectorAll('[data-donate]')) { a.href = donateURL(); if (a.dataset.donate === 'room') a.textContent = '🧱 Help build ' + (player.place === 'campus' ? 'ILMA' : short.length > 26 ? 'this' : 'the ' + short); }
 }
+
+// ------------------------------------------------------------------ Phase 22: give from inside the tour
+// Every place has its own fund: a donor can give for the Library, the Masjid, a classroom … right here, with a UPI
+// QR made in the browser. The gift goes to the admin as "pending" with the place; once the team confirms the payment
+// it shows on that place's donor wall, which everyone can see (anonymous gifts show as "Anonymous supporter").
+const escH = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = (n) => '₹' + Math.round(n || 0).toLocaleString('en-IN');
+const giveKey = () => shareKey() || 'campus';
+const giveFull = (k = giveKey()) => (k === 'campus' ? 'ILMA Global Academy' : NAMES[k] || PLACE_NAME[k] || 'ILMA Global Academy');
+const giveShort = (k = giveKey()) => (k === 'campus' ? 'ILMA' : (NAMES[k] || PLACE_NAME[k] || 'ILMA').replace(/^Academic /, '').replace(/^Hostel /, '').replace(/ ·.*$/, ''));
+let ROOMS = null, roomsAt = 0, gaveNow = false;
+async function loadRooms(force) {
+  if (!force && ROOMS && Date.now() - roomsAt < 60000) return ROOMS;
+  try { const r = await fetch('api/rooms', { cache: 'no-store' }); if (r.ok) { ROOMS = (await r.json()).rooms || {}; roomsAt = Date.now(); } } catch (e) {}
+  return ROOMS || {};
+}
+const fundEl = $('#fund');
+async function drawFund(pop) {
+  const k = giveKey(), R = await loadRooms(); if (k !== giveKey()) return;
+  const g = R[k];
+  fundEl.innerHTML = '🧱 <b>' + inr(g ? g.total : 0) + '</b><span>' + escH(giveShort(k)) + ' · ' + (g ? g.gifts + (g.gifts === 1 ? ' donor' : ' donors') : 'be the first donor') + '</span><i>Donate</i>';
+  fundEl.title = 'Donors of the ' + giveFull(k);
+  fundEl.hidden = false;
+  if (pop) { fundEl.classList.remove('pop'); void fundEl.offsetWidth; fundEl.classList.add('pop'); }
+}
+fundEl.onclick = (e) => { if (e.target.closest('i')) openGive(); else openWall('here'); };
+const loadJs = (src) => new Promise((ok, bad) => { if (document.querySelector('script[src="' + src + '"]')) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+const giveLibs = () => Promise.all([window.ILMA ? 0 : loadJs('assets/config.js'), window.qrcode ? 0 : loadJs('assets/vendor/qrcode.js')]);
+const giveEl = $('#give'), wallEl = $('#wall');
+const gv = { amount: 0, k: 'campus', name: '', pub: true };
+function showGv(el) { if (document.pointerLockElement) document.exitPointerLock(); stopAuto(); hideNudge(); for (const o of [giveEl, wallEl]) if (o !== el) { o.classList.remove('show'); o.hidden = true; } el.hidden = false; requestAnimationFrame(() => el.classList.add('show')); }
+function closeGv() { for (const o of [giveEl, wallEl]) { o.classList.remove('show'); o.hidden = true; } }
+for (const b of document.querySelectorAll('.gv [data-x]')) b.onclick = closeGv;
+function gvStep(n) {
+  for (const s of giveEl.querySelectorAll('.gv-s')) s.hidden = +s.dataset.s !== n;
+  giveEl.querySelectorAll('.gv-steps i').forEach((i, j) => i.classList.toggle('on', j < n));
+  giveEl.scrollTop = 0;
+}
+function setAmt(v, fromInput) {
+  gv.amount = Math.round(+v) || 0;
+  giveEl.querySelectorAll('.gv-amts button').forEach((b) => b.classList.toggle('on', !fromInput && +b.dataset.v === gv.amount));
+  if (!fromInput) $('#gvAmt').value = '';
+}
+giveEl.querySelectorAll('.gv-amts button').forEach((b) => (b.onclick = () => setAmt(b.dataset.v)));
+$('#gvAmt').oninput = (e) => setAmt(e.target.value, true);
+function openGive() {
+  gv.k = giveKey();
+  const k = gv.k, full = giveFull(k);
+  giveEl.querySelector('h3').textContent = k === 'campus' ? 'Help build ILMA Global Academy' : 'Help build the ' + giveShort(k);
+  giveEl.querySelector('.gv-why').textContent = (k === 'campus' ? 'Your gift goes to the whole campus.' : 'Your gift goes to building the ' + full + ' of ILMA Global Academy, a place that today is only a 3D design.') + ' Choose an amount:';
+  try { $('#gvName').value = $('#gvName').value || localStorage.getItem('ilmaGiveName') || ''; } catch (e) {}
+  if (!gv.amount) setAmt(501);
+  $('#gvErr').textContent = ''; gvStep(1); showGv(giveEl);
+  giveLibs().catch(() => {}); sfx.event('click');
+}
+const upiURL = (amt, note) => {
+  const C = window.ILMA || {}, p = [['pa', C.upiId || ''], ['pn', C.payeeName || 'ILMA Global Academy'], ['am', Number(amt).toFixed(2)], ['cu', 'INR'], ['tn', note]];
+  return 'upi://pay?' + p.map(([k, v]) => k + '=' + encodeURIComponent(v).replace(/%40/g, '@')).join('&');
+};
+$('#gvNext').onclick = async () => {
+  const err = $('#gvErr'); gv.name = $('#gvName').value.replace(/[<>]/g, '').trim().slice(0, 60); gv.pub = $('#gvPub').checked;
+  if (!(gv.amount >= 10 && gv.amount <= 1e7)) { err.textContent = 'Please choose an amount (₹10 or more).'; return; }
+  if (!gv.name) { err.textContent = 'Please write your name (untick the box below to stay anonymous on the wall).'; $('#gvName').focus(); return; }
+  try { localStorage.setItem('ilmaGiveName', gv.name); } catch (e) {}
+  try { await giveLibs(); } catch (e) { err.textContent = 'Could not load the QR maker. Check your internet and try again.'; return; }
+  const q = qrcode(0, 'M'); q.addData(upiURL(gv.amount, ('ILMA ' + giveShort(gv.k)).slice(0, 40))); q.make();
+  $('#gvQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  giveEl.querySelector('.gv-amt').textContent = inr(gv.amount) + ' · ' + giveShort(gv.k);
+  $('#gvUpi').textContent = (window.ILMA || {}).upiId || '';
+  $('#gvErr2').textContent = ''; $('#gvUtr').value = ''; gvStep(2);
+};
+$('#gvBack').onclick = () => gvStep(1);
+$('#gvCopy').onclick = () => { const u = (window.ILMA || {}).upiId || ''; try { navigator.clipboard.writeText(u).then(() => say('UPI ID copied', u, 3000)); } catch (e) { say('UPI ID', u, 5000); } };
+$('#gvSave').onclick = () => {
+  const svg = $('#gvQr svg'); if (!svg) return;
+  const img = new Image(), W = 900, P = 60;
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = W; c.height = W + 170; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, P, P, W - P * 2, W - P * 2);
+    g.fillStyle = '#0d4626'; g.textAlign = 'center'; g.font = 'bold 44px sans-serif'; g.fillText('ILMA Global Academy', W / 2, W + 30);
+    g.font = '36px sans-serif'; g.fillText(inr(gv.amount) + ' · ' + giveShort(gv.k) + ' · UPI', W / 2, W + 90);
+    c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ILMA-' + gv.k + '-QR.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('QR saved', 'Open your UPI app, tap Scan, then pick this QR from your gallery.', 6000); }, 'image/png');
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+};
+$('#gvPaid').onclick = async () => {
+  const btn = $('#gvPaid'), err = $('#gvErr2'); btn.disabled = true; err.textContent = '';
+  const body = { name: gv.name, contact: $('#gvPh').value.trim().slice(0, 20), amount: gv.amount, purpose: 'Sponsor a brick', room: giveFull(gv.k).slice(0, 50), place: gv.k, utr: $('#gvUtr').value.trim(), public: gv.pub, src: 'tour' };
+  let ok = false; try { const r = await fetch('api/donations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); ok = r.ok; if (!ok) { const j = await r.json().catch(() => ({})); err.textContent = j.error || 'Could not send. Please try again.'; } } catch (e) { err.textContent = 'No internet. Keep your payment screenshot and try again.'; }
+  btn.disabled = false; if (!ok) return;
+  gaveNow = true;
+  giveEl.querySelector('.gv-ty').innerHTML = '<b style="color:#f6d98a">JazakAllah khair, ' + escH(gv.name) + '!</b><br>Your gift of <b>' + inr(gv.amount) + '</b> for the <b>' + escH(giveFull(gv.k)) + '</b> has reached the ILMA team. Once they confirm the payment, ' + (gv.pub ? 'your name' : '"Anonymous supporter"') + ' will appear on this place\'s donor wall, in sha Allah.';
+  gvStep(3); sfx.event('click');
+};
+$('#gvWall').onclick = () => openWall('here');
+function openWall(tab) {
+  const k = giveKey(); wallEl.querySelector('h3').textContent = 'Donors · ' + giveFull(k);
+  wallEl.querySelectorAll('.wl-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.w === tab));
+  wallEl.querySelector('.wl-body').innerHTML = '<p class="wl-empty">Loading…</p>'; showGv(wallEl);
+  loadRooms(true).then((R) => {
+    drawFund(false);
+    const body = wallEl.querySelector('.wl-body');
+    if (tab === 'here') {
+      const g = R[k];
+      body.innerHTML = '<div class="wl-sum"><div><b>' + inr(g ? g.total : 0) + '</b><span>given for this place</span></div><div><b>' + (g ? g.gifts : 0) + '</b><span>verified gifts</span></div></div>' +
+        (g && g.donors.length ? '<ul class="wl-list">' + g.donors.map((d, i) => '<li><em>' + (i + 1) + '</em><span>' + escH(d.name) + '<small>' + escH([d.country, new Date(d.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · ')) + '</small></span><b>' + inr(d.amount) + '</b></li>').join('') + '</ul>'
+          : '<p class="wl-empty">No verified gifts for this place yet.<br>Be the first name on this wall. 🤍</p>');
+    } else {
+      const list = PASS_LIST.map((p) => ({ ...p, g: R[p.k] })).sort((a, b) => (b.g ? b.g.total : 0) - (a.g ? a.g.total : 0));
+      const tot = list.reduce((s, p) => s + (p.g ? p.g.total : 0), 0);
+      body.innerHTML = '<div class="wl-sum"><div><b>' + inr(tot) + '</b><span>given through the 3D tour</span></div><div><b>' + list.filter((p) => p.g).length + '/' + list.length + '</b><span>places with donors</span></div></div><ul class="wl-list">' +
+        list.map((p) => '<li class="rm" data-k="' + p.k + '"><span>' + escH(p.label) + '<small>' + (p.g ? p.g.gifts + ' gift' + (p.g.gifts === 1 ? '' : 's') : 'no gifts yet') + '</small></span><b>' + inr(p.g ? p.g.total : 0) + '</b></li>').join('') + '</ul>';
+      body.querySelectorAll('li.rm').forEach((li) => (li.onclick = () => { const t = li.dataset.k; closeGv(); roomBack = null; if (t !== player.place) go(t, t === 'campus' && player.place !== 'campus' ? arriveAt('campus') : {}); }));
+    }
+  });
+}
+wallEl.querySelectorAll('.wl-tabs button').forEach((b) => (b.onclick = () => openWall(b.dataset.w)));
+$('#wlGive').onclick = openGive;
+$('#bGive').onclick = openGive;
+for (const a of document.querySelectorAll('[data-donate]')) a.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); closeInfo(); closePass(); openGive(); });
+// a gentle suggestion a little while after you walk into a place (once per place, at most 3 times a visit)
+const nudgeEl = $('#nudge'), nudged = new Set(); let nudgeT = 0, giveReady = false;   // giveReady: the visitor has pressed Start
+function hideNudge() { clearTimeout(nudgeT); nudgeEl.classList.remove('show'); setTimeout(() => { if (!nudgeEl.classList.contains('show')) nudgeEl.hidden = true; }, 400); }
+function giveArrive() {
+  drawFund(true); hideNudge();
+  if (!giveReady) return;
+  const k = giveKey();
+  if (gaveNow || nudged.has(k) || nudged.size >= 3 || k === 'campus' && !nudged.size && performance.now() < 60000) return;
+  nudgeT = setTimeout(async () => {
+    if (giveKey() !== k || auto || !giveEl.hidden || !wallEl.hidden || photo.on) return;
+    const R = await loadRooms(), g = R[k]; nudged.add(k);
+    nudgeEl.querySelector('b').textContent = k === 'campus' ? 'Would you like to help build ILMA?' : 'Would you like to help build the ' + giveShort(k) + '?';
+    nudgeEl.querySelector('p').textContent = 'This place is still a 3D design. Your brick can make it real, in sha Allah. ' + (g ? g.gifts + (g.gifts === 1 ? ' person has' : ' people have') + ' given here so far.' : 'Be the first donor of this place.');
+    nudgeEl.hidden = false; requestAnimationFrame(() => nudgeEl.classList.add('show'));
+    setTimeout(hideNudge, 14000);
+  }, 18000);
+}
+$('#ndX').onclick = hideNudge; $('#ndGive').onclick = openGive; $('#ndWall').onclick = () => openWall('here');
 function openInfo(h) {
   setDonate();
   if (!h || !infoEl) return; if (document.pointerLockElement) document.exitPointerLock();
@@ -3007,6 +3145,7 @@ $('#rotate').addEventListener('click', gameMode);
       sfx.start(); chat.start();
       if (isTouch) { document.body.classList.add('playing'); gameMode(); }
       $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 650); canvas.focus();
+      giveReady = true; giveArrive();
       if (player.place === 'campus') { say('Welcome to ILMA Global Academy', 'Use Guided Tour, or walk around yourself. Walk to the main entrance to go inside: the mosque, a smart classroom and the offices.'); if (!at) setTimeout(startAuto, 1800); }
       else say(...INTRO[player.place], 8000);
     };

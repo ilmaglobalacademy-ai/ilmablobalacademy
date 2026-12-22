@@ -39,6 +39,8 @@ const reelOf = (b) => {
   const video = clean(b.video, 300);
   return { platform, day: day >= 1 && day <= 3650 ? day : null, video: /^https:\/\/\S+$/i.test(video) ? video : "", handle: clean(b.handle, 40) };
 };
+// 3D tour places a gift can be made "for" (the tour's share-page keys: campus, mosque, library, classroom …)
+const placeOf = (v) => { const k = String(v || ""); return /^[A-Za-z][A-Za-z0-9]{1,19}$/.test(k) ? k : ""; };
 const PURPOSES = ["General donation", "Sponsor a brick", "Sponsor a student", "Founding patron"];
 if (!ADMIN_USER || !ADMIN_PASS_HASH) console.warn("[ilma] Admin login disabled: run `node server/setup-admin.js` first.");
 
@@ -129,10 +131,21 @@ const publicView = () => {
   return {
     raised: BASE_RAISED + raised, donors: BASE_DONORS + groups.size, gifts: v.length,
     countries: Object.entries(byCountry).sort((a, b) => b[1] - a[1]).map(([country, total]) => ({ country, total })),
-    leaderboard, recent, days, updatedAt: new Date().toISOString()
+    leaderboard, recent, days, rooms: roomsView().rooms, updatedAt: new Date().toISOString()
   };
 };
 
+/* ---------- 3D tour room walls: verified gifts made for each place, visible to everyone ---------- */
+const roomsView = () => {
+  const rooms = {};
+  for (const r of [...verified()].sort((a, b) => b.amount - a.amount || a.createdAt.localeCompare(b.createdAt))) {
+    if (!r.place) continue;
+    const g = rooms[r.place] || (rooms[r.place] = { total: 0, gifts: 0, donors: [] });
+    g.total += r.amount; g.gifts += 1;
+    if (g.donors.length < 60) g.donors.push({ name: publicName(r), country: r.public && r.country !== "Not shared" ? r.country : "", amount: r.amount, date: r.verifiedAt || r.createdAt });
+  }
+  return { rooms, updatedAt: new Date().toISOString() };
+};
 /* ---------- live 3D tour viewers: anonymous random tab ids only (no IP, nothing stored on disk) ---------- */
 const TOUR_TTL = 50e3, tourLive = new Map();
 const tourCount = () => { const now = Date.now(); for (const [k, t] of tourLive) if (now - t > TOUR_TTL) tourLive.delete(k); return tourLive.size; };
@@ -146,6 +159,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") return send(res, 200, { ok: true, service: "ilma" });
     if (req.method === "GET" && p === "/api/public") return send(res, 200, publicView());
+    if (req.method === "GET" && p === "/api/rooms") return send(res, 200, roomsView());
     // country of the visitor, from the offline IP database, so the donate form does not have to ask
     if (req.method === "GET" && p === "/api/geo") { const cc = ccOf(req, ip); return send(res, 200, { cc, country: ccName(cc) }); }
 
@@ -192,7 +206,7 @@ const server = http.createServer(async (req, res) => {
         id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: "pending",
         name: clean(b.name, 60), country: clean(b.country, 40), city: clean(b.city, 40), contact: clean(b.contact, 60),
         purpose: PURPOSES.includes(b.purpose) ? b.purpose : "General donation", amount,
-        room: clean(b.room, 50).replace(/[^A-Za-z0-9 '&·–-]/g, ""),
+        room: clean(b.room, 50).replace(/[^A-Za-z0-9 '&·–-]/g, ""), place: placeOf(b.place),
         utr: clean(b.utr, 22).replace(/[^A-Za-z0-9]/g, ""), public: b.public !== false, source: "website", ip: crypto.createHash("sha256").update(ip).digest("hex").slice(0, 12)
       };
       if (!r.country) r.country = ccName(ccOf(req, ip)) || "Not shared";
@@ -240,7 +254,8 @@ const server = http.createServer(async (req, res) => {
         const r = {
           id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: "verified", verifiedAt: new Date().toISOString(),
           name: clean(b.name, 60), country: clean(b.country, 40) || "India", city: clean(b.city, 40), contact: clean(b.contact, 60),
-          purpose: PURPOSES.includes(b.purpose) ? b.purpose : "General donation", amount, utr: clean(b.utr, 22), public: b.public !== false, source: b.channel === "reel" ? "reel" : "admin", note: clean(b.note, 200)
+          purpose: PURPOSES.includes(b.purpose) ? b.purpose : "General donation", amount, utr: clean(b.utr, 22), public: b.public !== false, source: b.channel === "reel" ? "reel" : "admin", note: clean(b.note, 200),
+          room: clean(b.room, 50).replace(/[^A-Za-z0-9 '&·–-]/g, ""), place: placeOf(b.place)
         };
         if (r.source === "reel") r.reel = reelOf(b);
         if (!r.name || !(amount >= 1)) return send(res, 400, { error: "Name and amount are required." });
@@ -259,6 +274,7 @@ const server = http.createServer(async (req, res) => {
           if ("name" in b) r.name = clean(b.name, 60) || r.name;
           if ("amount" in b && Number(b.amount) >= 1) r.amount = Math.round(Number(b.amount));
           if ("note" in b) r.note = clean(b.note, 200);
+          if ("place" in b) { r.place = placeOf(b.place); if ("room" in b) r.room = clean(b.room, 50).replace(/[^A-Za-z0-9 '&·–-]/g, ""); }
           if ("photo" in b) { const u = clean(b.photo, 300); if (u && !/^(https:\/\/[^\s"'()]+|assets\/[\w./-]+)$/i.test(u)) return send(res, 400, { error: "Photo must be an https:// image link." }); r.photo = u; }
           persist();
           return send(res, 200, { ok: true, row: r });

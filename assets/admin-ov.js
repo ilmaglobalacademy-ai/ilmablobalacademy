@@ -23,7 +23,7 @@
   const st = { range: "7d", metric: "visitors", a: null, live: null, timer: 0, ltimer: 0 };
 
   /* ---------- sections ---------- */
-  const SEC = { ov: "#sec-ov", vis: "#visitors", ids: "#sec-ids", pv: "#sec-pv", tm: "#sec-tm", cty: "#sec-cty", don: "#sec-don", con: "#sec-con", set: "#sec-set" };
+  const SEC = { ov: "#sec-ov", vis: "#visitors", ids: "#sec-ids", pv: "#sec-pv", tm: "#sec-tm", cty: "#sec-cty", don: "#sec-don", room: "#sec-room", con: "#sec-con", set: "#sec-set" };
   const show = (s, scroll) => {
     for (const [k, sel] of Object.entries(SEC)) { const el = $(sel); if (el) el.hidden = k !== s; }
     { const tb = $("#apTabs"), host = $(SEC[s]), hero = host && $(":scope > .dm-hero", host); if (tb) { if (hero) hero.after(tb); else { const h = $(".ap-hello"); if (h && h.nextElementSibling !== tb) h.after(tb); } } }
@@ -51,6 +51,7 @@
     if (q === "add") { show("don", false); $("#addBtn").click(); }
     else if (q === "reel") { show("don", false); $("#reelBtn").click(); }
     else if (q === "pend") { show("don"); const p = $('#tabs [data-t="pending"]'); if (p) p.click(); }
+    else if (q === "room") show("room");
     else if (q === "refresh") { $("#refBtn").click(); load(); loadLive(); }
   });
   $("#apOut").addEventListener("click", () => $("#outBtn").click());

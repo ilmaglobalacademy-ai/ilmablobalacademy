@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=20261222p18">
+<link rel="stylesheet" href="assets/styles.css?v=20261222p22">
 </head>
 <body data-page="admin">
 <div class="ambient"></div><canvas id="stars" aria-hidden="true"></canvas>
@@ -176,6 +176,7 @@
         <button type="button" data-s="tm"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 9v4l2.5 2M10 2h4M12 2v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Time on Page</button>
         <button type="button" data-s="cty"><svg class="i"><use href="#i-globe"/></svg>Countries</button>
         <button type="button" data-s="don"><svg class="i"><use href="#i-heart"/></svg>Donations</button>
+        <button type="button" data-s="room"><svg class="i" viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12M3 21h18M9 21v-6h6v6M3 13h18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>3D Room Gifts<i class="rm-badge" hidden></i></button>
         <button type="button" data-s="con"><svg class="i"><use href="#i-layers"/></svg>Content</button>
         <button type="button" data-s="set"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
       </nav>
@@ -363,6 +364,23 @@
         </div>
       </section>
 
+      <section class="ap-sec dm rm" id="sec-room" hidden aria-label="3D Room Donations">
+      <div class="dm-hero">
+        <nav class="dm-crumb" aria-label="Breadcrumb"><button type="button" data-s="ov">Admin</button><svg class="i"><use href="#i-chev"/></svg><span>3D Room Gifts</span></nav>
+        <h1>3D Room Donations</h1>
+        <p>Gifts made from inside the 3D tour, place by place. Check the amount and UPI reference in your PhonePe history, then accept. Accepted gifts appear on that place's donor wall in the tour.</p>
+      </div>
+      <div class="dm-ctas"><div class="dm-r1"><a class="dm-b gold" href="tour.html" target="_blank" rel="noopener">Open the 3D tour</a></div><div class="dm-r2"><button class="dm-b" type="button" id="rmRef">Refresh</button></div></div>
+      <div class="dm-kpis" id="rmKpis"></div>
+      <div class="dm-tabs" id="rmTabs" role="tablist" aria-label="Status"></div>
+      <div class="rm-find"><label class="dm-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="rmQ" type="search" placeholder="Search name, mobile, UPI ref…"></label>
+        <label class="ap-sel rm-sel"><select id="rmPlace" aria-label="Place"></select></label></div>
+      <div class="rm-list" id="rmList"><p class="rm-empty">Loading…</p></div>
+      <h2 class="rm-h2">Every place of the campus</h2>
+      <p class="rm-sub">Tap a place to see all its gifts.</p>
+      <div class="rm-grid" id="rmGrid"></div>
+      </section>
+
       <section class="ap-sec" id="sec-con" hidden aria-label="Content">
         <div class="ap-card"><div class="ap-h"><h3><svg class="i"><use href="#i-video"/></svg>365-Day videos</h3><span class="ap-chip" id="apVidN"></span></div>
           <div class="ap-vids" id="apVids"></div>
@@ -436,6 +454,7 @@
         <button type="button" data-q="add"><svg class="i"><use href="#i-receipt"/></svg>Add offline gift</button>
         <button type="button" data-q="reel"><svg class="i"><use href="#i-video"/></svg>Donation from a reel</button>
         <button type="button" data-q="pend"><svg class="i"><use href="#i-heart"/></svg>Check pending gifts</button>
+        <button type="button" data-q="room"><svg class="i"><use href="#i-heart"/></svg>3D room gifts</button>
         <button type="button" data-q="refresh"><svg class="i"><use href="#i-arrow"/></svg>Refresh data</button>
       </div>
     </div>
@@ -543,8 +562,9 @@
 <script src="assets/config.js?v=20261216c"></script>
 <script src="assets/site.js?v=20261216i"></script>
 <script src="assets/track.js?v=20261215b"></script>
-<script src="assets/admin.js?v=20261222p18"></script>
-<script src="assets/admin-ov.js?v=20261220a"></script>
+<script src="assets/admin.js?v=20261222p22"></script>
+<script src="assets/admin-ov.js?v=20261222p22"></script>
 <script src="assets/admin-x.js?v=20261220a"></script>
+<script src="assets/admin-room.js?v=20261222p22"></script>
 </body>
 </html>
