@@ -225,11 +225,11 @@ function interiorMap(m) {
   m.needsUpdate = true;
 }
 function exteriorMaterial(m, n) {                      // campus only
-  if (n === 'Stone_White') { pbr(m, 'plaster', { tint: m.color.getHex(), scale: 0.3, ns: 0.35, rough: 0.85, macro: 0.05, grime: 1 }); return true; }
-  if (n === 'Stone_Cream') { pbr(m, 'sstone', { tint: m.color.getHex(), scale: 0.16, ns: 0.4, rough: 0.8, macro: 0.06, grime: 0.8 }); return true; }
+  if (n === 'Stone_White') { pbr(m, 'plaster', { tint: 0xf6eedf, scale: 0.3, ns: 0.35, rough: 0.85, macro: 0.05, grime: 1 }); return true; }
+  if (n === 'Stone_Cream') { pbr(m, 'sstone', { tint: 0xf0e2c8, scale: 0.16, ns: 0.4, rough: 0.8, macro: 0.06, grime: 0.8 }); return true; }
   if (n === 'Roof_Grey') { pbr(m, 'acrylic', { tint: 0x9d9c98, scale: 0.1, ns: 0.6, rough: 0.92, macro: 0.18, dry: 0 }); return true; }
   if (n === 'Interior_Warm' || n === 'Interior_Warm_Dim') { interiorMap(m); return true; }
-  if (n === 'Solar_Panel') { m.map = solarCells(); m.color.set(0xffffff); m.roughness = 0.12; m.metalness = 0.35; m.envMapIntensity = 1.3; worldUV(m, 1 / 1.12); m.needsUpdate = true; return true; }
+  if (n === 'Solar_Panel') { m.map = solarCells(); m.color.set(0xb9cdff); m.roughness = 0.12; m.metalness = 0.35; m.envMapIntensity = 1.3; worldUV(m, 1 / 1.12); m.needsUpdate = true; return true; }
   if (n === 'Gold_Trim' || n === 'Letter_Gold') {
     m.metalness = 1; m.color.set(0xe3bd74); m.roughness = n === 'Gold_Trim' ? 0.34 : 0.28; m.roughnessMap = brushed(); m.bumpMap = brushed(); m.bumpScale = 0.4;
     m.envMapIntensity = 0.9; worldUV(m, 1.5); m.needsUpdate = true; return true;
@@ -474,6 +474,11 @@ function buildPalms(root) {
   for (const o of leafM) strip(o, (q) => q.y > 4.5 && ownLeaf(q.x, q.z, q.y > 8 ? 9.5 : 5.5));   // Phase 28: long drooping fronds of the old palms went past 5.5 m
   for (const o of trunkM) strip(o, (q) => !!nearPalm(q.x, q.z, 4.3));
   const trunks = palms.map((c) => ({ x: c.bx, z: c.bz, lo: c.bl, hi: c.th, tx: c.tx, tz: c.tz }));
+  // Phase 30: more palms in rows, as in the aerial concept (in front of both wings and in the plaza beds)
+  const addRow = (y, x0, x1, st) => { for (let x = x0; x <= x1; x += st) { const X = x, Z = -y;
+    if (trunks.some((t) => Math.hypot(t.x - X, t.z - Z) < 7.5)) continue; const k = (Math.abs(x * 7 + y * 3) % 5);
+    trunks.push({ x: X, z: Z, lo: 0, hi: 8.5 + k * 0.7, tx: X + (k - 2) * 0.25, tz: Z + (k % 3 - 1) * 0.25 }); } };
+  addRow(-7, -100, 62, 13); addRow(-7, 138, 300, 13); addRow(-44, -38, 58, 16); addRow(-44, 142, 238, 16);
   if (!trunks.length) return;
   const LITE = isTouch || LOW, bark = palmBarkTex(), frond = palmFrondTex();
   const tMat = new THREE.MeshStandardMaterial({ map: bark, bumpMap: bark, bumpScale: 3.4, roughness: 0.92, color: 0xd8cfc4, emissive: 0xffa75a, emissiveIntensity: 0.5 }); palmWind(tMat, false);
@@ -615,6 +620,21 @@ function plantGeo(cards, coreDetail, seed) {
   const leaves = new THREE.BufferGeometry(); leaves.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   leaves.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); leaves.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); leaves.setIndex(idx);
   return { core, leaves };
+}
+function buildPathLights(root) {    // Phase 30: rows of warm bollard lights like the concept render (glow through bloom, no real lights)
+  const pts = [];
+  const line = (x0, y0, x1, y1, st) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / st)); for (let i = 0; i <= n; i++) pts.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]); };
+  line(-60, -74, 264, -74, 5.5); line(-70, -80, -70, -290, 7); line(274, -80, 274, -290, 7);
+  for (const [a, b] of [[-40, 60], [140, 240]]) { line(a, -31, b, -31, 4.5); line(a, -55, b, -55, 4.5); }
+  for (let i = 0; i < 28; i++) { const t = i / 28 * Math.PI * 2; pts.push([100 + Math.cos(t) * 19.5, -30 + Math.sin(t) * 19.5]); }
+  const post = new THREE.CylinderGeometry(0.11, 0.15, 0.85, 7); post.translate(0, 0.425, 0);
+  const cap = new THREE.CylinderGeometry(0.17, 0.13, 0.22, 7); cap.translate(0, 0.95, 0);
+  const pm = new THREE.MeshStandardMaterial({ color: 0x3a3631, roughness: 0.5, metalness: 0.6 });
+  const gm = new THREE.MeshStandardMaterial({ color: 0xfff3dc, emissive: 0xffc77a, emissiveIntensity: 3.2, roughness: 0.4 });
+  const P = new THREE.InstancedMesh(post, pm, pts.length), G = new THREE.InstancedMesh(cap, gm, pts.length), m4 = new THREE.Matrix4(), inv = root.matrixWorld.clone().invert();
+  pts.forEach(([x, y], i) => { m4.makeTranslation(x, 0, -y).premultiply(inv); P.setMatrixAt(i, m4); G.setMatrixAt(i, m4); });
+  for (const im of [P, G]) { im.computeBoundingBox(); im.computeBoundingSphere(); im.castShadow = false; im.receiveShadow = false; root.add(im); }
+  return pts.length;
 }
 function buildGreenery(root) {
   root.updateMatrixWorld(true);
@@ -1151,13 +1171,13 @@ function upgradeMaterial(m, place) {
   if (place === 'campus' && exteriorMaterial(m, n)) return;
   if (place === 'campus' && n === 'Entrance_Glass') { entranceGlass(m); return; }
   if (place === 'campus' && n === 'Garden_Light') { gardenLamp(m); return; }
-  if (place === 'campus' && n === 'Lattice') { m.emissiveIntensity = 2.4; m.roughness = 0.3; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; if (m.map) { m.map.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); m.map.needsUpdate = true; } }   // Phase 26: the gold jali reads evenly in sun and shade
+  if (place === 'campus' && n === 'Lattice') { m.emissiveIntensity = 1.7; m.roughness = 0.3; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; if (m.map) { m.map.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); m.map.needsUpdate = true; } }   // Phase 26: the gold jali reads evenly in sun and shade
   if (natureMaterial(m, n)) return;
   if (n === 'Lawn' || n === 'Shrub_Ground') pbr(m, 'grass', { tint: 0x8fd16a, scale: 0.09, ns: 0.8, blend: true, macro: 0.16, dry: 0.45 });
-  else if (n === 'Field_A') pbr(m, 'grass', { tint: 0x86d45e, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
-  else if (n === 'Field_B') pbr(m, 'grass', { tint: 0x6cbc4a, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
+  else if (n === 'Field_A') pbr(m, 'grass', { tint: 0x95e35f, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
+  else if (n === 'Field_B') pbr(m, 'grass', { tint: 0x4f9e35, scale: 0.2, ns: 0.35, blend: true, macro: 0.06 });
   else if (n === 'Paving' || n === 'Paving_Light') {   // Phase 26: polished stone plaza that mirrors the sky and the lights, like the concept render
-    pbr(m, 'tiles', { tint: n === 'Paving' ? 0xeee4d6 : 0xfbf5ec, scale: 0.075, ns: 0.45, rough: n === 'Paving' ? 0.34 : 0.22, macro: 0.05 });
+    pbr(m, 'tiles', { tint: n === 'Paving' ? 0xeadbc4 : 0xf6ead6, scale: 0.075, ns: 0.45, rough: n === 'Paving' ? 0.34 : 0.22, macro: 0.05 });
     m.envMapIntensity = 1.35;
   }
   else if (n === 'Asphalt' && place === 'campus') pbr(m, 'asphalt', { tint: 0x8c8c90, scale: 0.1, ns: 0.9, rough: 0.95, macro: 0.14 });
@@ -1179,7 +1199,7 @@ function upgradeMaterial(m, place) {
   else if (n === 'Line_White') { m.emissiveIntensity = 0.25; m.roughness = 0.8; }
   if (DECAL[n]) { m.polygonOffset = true; m.polygonOffsetFactor = -DECAL[n]; m.polygonOffsetUnits = -DECAL[n] * 2; }
   else if (n === 'Water') { m.roughness = 0.03; m.metalness = 0.2; m.envMapIntensity = 1.6; }
-  else if (n === 'Dome_Green' || n === 'Islamic_Green') { m.roughness = 0.3; m.envMapIntensity = 1.2; }
+  else if (n === 'Dome_Green' || n === 'Islamic_Green') { m.roughness = 0.3; m.envMapIntensity = 1.2; if (n === 'Islamic_Green' && place === 'campus') m.color.set(0x15603f); }
 }
 
 function skyTexture(top, mid, bottom) {
@@ -2048,7 +2068,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
