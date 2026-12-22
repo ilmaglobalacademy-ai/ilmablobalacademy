@@ -391,6 +391,23 @@ function updateNature(dt) {
 }
 // ground layers that sit a few centimetres above each other (draw order by depth offset, no flicker)
 const DECAL = { Field_A: 2, Field_B: 2, Line_White: 4, Paving: 1, Paving_Light: 2, Medallion: 3, Gold_Trim: 0, Court_Blue: 2, Court_Blue2: 3, Court_Green: 2, Court_Orange: 3, Road_Yellow: 3 };
+const M2U = (metres) => 1 / (metres * 4);              // texture repeat for a map that covers <metres> in real life
+function INTERIOR_PBR(m, n, place) {
+  const c = m.color.getHex(), env = PLACES[place].envI;
+  if (n === 'Floor') { pbr(m, 'in_marble', { tint: 0xf6f1e8, scale: M2U(1.5), ns: 0.45, rough: 0.55 }); m.envMapIntensity = env * 1.15; return true; }
+  if (n === 'Wall_White' || n === 'Green_Wall' || n === 'Wall_Cream' || n === 'Wall_Green') { pbr(m, 'in_wall', { tint: c, scale: M2U(3), ns: 0.55, rough: 0.92 }); return true; }
+  if (n === 'Ceiling') { pbr(m, 'in_ceil', { tint: c, scale: M2U(2), ns: 0.15, rough: 0.96 }); return true; }
+  if (n === 'Desk_Top' || n === 'Table_Top' || n === 'Oak') { pbr(m, 'in_oak', { tint: 0xfff6ea, scale: M2U(1.83), ns: 0.35, rough: 0.75 }); return true; }
+  if (n === 'Wood' || n === 'Frame_Wood' || n === 'Wood_Slat' || n === 'Walnut') { pbr(m, 'walnut', { tint: n === 'Frame_Wood' ? 0xd9c4b4 : 0xfff0e2, scale: M2U(1.5), ns: 0.5, rough: 0.8 }); return true; }
+  if (n === 'Wood_Dark') { pbr(m, 'walnut', { tint: 0x7a5f4e, scale: M2U(1.5), ns: 0.5, rough: 0.75 }); return true; }
+  if (n === 'Sofa_Green' || n === 'Velvet') { pbr(m, 'in_velvet', { tint: c, scale: M2U(0.6), ns: 0.6, rough: 1 }); return true; }
+  if (/^Fabric_|^Seat_Fabric|^Cushion/.test(n)) { pbr(m, 'in_fabric', { tint: c, scale: M2U(0.5), ns: 0.7, rough: 1 }); return true; }
+  if (/^Leather/.test(n)) { pbr(m, 'in_leather', { tint: c, scale: M2U(0.6), ns: 0.55, rough: 0.75 }); return true; }
+  if (n === 'Steel' || n === 'Steel_Brushed' || n === 'Desk_Frame' || n === 'Chrome') {
+    m.roughness = Math.max(m.roughness, n === 'Chrome' ? 0.15 : 0.32); m.roughnessMap = brushed(); worldUV(m, 1.0); m.needsUpdate = true; return true;
+  }
+  return false;
+}
 function upgradeMaterial(m, place) {
   const n = (m.name || '').replace(/\.\d+$/, '');
   if (place === 'campus' && exteriorMaterial(m, n)) return;
@@ -402,6 +419,9 @@ function upgradeMaterial(m, place) {
   else if (n === 'Asphalt' && place === 'campus') pbr(m, 'asphalt', { tint: 0x8c8c90, scale: 0.1, ns: 0.9, rough: 0.95, macro: 0.14 });
   else if (n === 'Road_Yellow') pbr(m, 'acrylic', { tint: 0xf2c234, scale: 0.12, ns: 0.3, rough: 0.7, wear: 0.55 });
   else if (/^Court_/.test(n)) pbr(m, 'acrylic', { tint: m.color.getHex(), scale: 0.15, ns: 0.25, rough: 0.62, macro: 0.05 });
+  // Phase 21c: real surfaces indoors (Poly Haven CC0 maps, sized to real metres: 1 tour unit = 25 cm).
+  // Tintable maps are neutral grey, so every room keeps its own wall / fabric colour.
+  else if (place !== 'campus' && INTERIOR_PBR(m, n, place)) { /* done */ }
   else if (n === 'Marble_Light' || n === 'Marble_White' || n === 'Floor') {
     m.roughness = 0.2; m.metalness = 0; m.envMapIntensity = PLACES[place].envI * 1.1;
   }
