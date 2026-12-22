@@ -1815,13 +1815,14 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyP') setPhoto(!photo.on);
   if (e.code === 'KeyN') setOpt('eve', !OPT.eve);
   if (e.code === 'KeyB') setOpt('bob', !OPT.bob);
-  if (e.code === 'KeyI') { if (!infoEl.hidden) closeInfo(); else openInfo(nearestHot()); }
+  if (e.code === 'KeyI') { if (!infoEl.hidden) closeInfo(); else openInfo(aimH || nearestHot()); }
   if (e.code === 'Escape') { closeInfo(); closeLift(); closeGv(); if (photo.on) setPhoto(false); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') return;
+  if (document.pointerLockElement === canvas && aimH) { openInfo(aimH); return; }
   if (document.pointerLockElement === canvas && pickHot(innerWidth / 2, innerHeight / 2)) return;
   drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId);
 });
@@ -2948,6 +2949,43 @@ function openInfo(h) {
 }
 function closeInfo() { if (!infoEl) return; infoEl.classList.remove('show'); infoEl.hidden = true; }
 if (infoEl) $('#infoX').onclick = closeInfo;
+// Phase 23c: when the centre dot rests on an object's marker, the dot locks on and a small card offers to sponsor it
+const aimEl = $('#aim'), aimV = new THREE.Vector3(); let aimH = null, aimTick = 0;
+function aimCard(h) {
+  if (h === aimH) return; aimH = h;
+  crossEl.classList.toggle('lock', !!h);
+  if (!h) { aimEl.classList.remove('show'); setTimeout(() => { if (!aimH) aimEl.hidden = true; }, 220); return; }
+  aimEl.hidden = false; requestAnimationFrame(() => aimEl.classList.add('show'));
+  aimEl.querySelector('.am-pl').textContent = giveShort().toUpperCase();
+  aimEl.querySelector('.am-t').textContent = h.t;
+  const g = ROOMS && ROOMS[giveKey()], it = g && g.items ? g.items[h.key] : null;
+  aimEl.querySelector('.am-st').innerHTML = it ? '<b>' + inr(it.total) + '</b> raised · ' + it.gifts + (it.gifts === 1 ? ' donor' : ' donors') : 'No sponsor yet · be the first';
+  aimEl.querySelector('.am-bar i').style.width = it ? Math.min(100, 8 + Math.log10(it.total + 1) * 16) + '%' : '0%';
+  aimEl.querySelector('.am-go').innerHTML = '🧱 Sponsor' + (isTouch ? '' : '<kbd>G</kbd>');
+  aimEl.querySelector('.am-in').innerHTML = 'ⓘ' + (isTouch ? '' : '<kbd>I</kbd>');
+}
+function updateAim() {
+  if ((++aimTick & 3) !== 0) return;
+  let best = null;
+  const busy = photo.on || auto || entering || climb || !giveEl.hidden || !wallEl.hidden || (infoEl && !infoEl.hidden) || !giveReady;
+  if (!busy) {
+    const R2 = Math.pow(Math.max(46, Math.min(innerWidth, innerHeight) * 0.09), 2);
+    let bd = 1e9;
+    for (const h of hotspots) {
+      if (!h.sp.visible) continue;
+      const dist = h.sp.position.distanceTo(camera.position);
+      aimV.copy(h.sp.position).project(camera); if (aimV.z > 1) continue;
+      const dx = aimV.x * innerWidth / 2, dy = aimV.y * innerHeight / 2, d2 = dx * dx + dy * dy;
+      if (d2 < R2 && d2 + dist * 20 < bd) { bd = d2 + dist * 20; best = h; }
+    }
+  }
+  aimCard(best);
+}
+const aimObj = () => aimH && { key: aimH.key, name: aimH.t };
+aimEl.querySelector('.am-go').onclick = () => { const o = aimObj(); if (o) openGive(o); };
+aimEl.querySelector('.am-dn').onclick = () => { const o = aimObj(); if (o) openWall('obj', o); };
+aimEl.querySelector('.am-in').onclick = () => { const h = aimH; if (h) openInfo(h); };
+addEventListener('keydown', (e) => { if (e.code === 'KeyG' && aimH && !e.repeat && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) { e.preventDefault(); openGive(aimObj()); } });
 function nearestHot() {
   let best = null, bd = 1e9;
   for (const h of hotspots) { if (!h.sp.visible) continue; const d = h.sp.position.distanceTo(camera.position); if (d < bd) { bd = d; best = h; } }
@@ -3040,7 +3078,7 @@ function frame() {
       camera.rotation.set(camS.pitch, camS.yaw, Math.sin(walkT * 0.5) * 0.005 * bobAmp, 'YXZ');
     }
     if ((++mapTick & 1) === 0) drawMap();
-    updateHotspots(clock.elapsedTime);
+    updateHotspots(clock.elapsedTime); updateAim();
     if (photo.on) photoFocus(dt);
   }
   renderer.info.reset();
@@ -3055,8 +3093,14 @@ function frame() {
   // and only step down after two slow checks in a row.
   if (performance.now() < perf.hold) { perf.n = 0; perf.t = 0; }
   if (perf.n === 120) {
-    const slow = perf.t / perf.n > 1 / 50 && !photo.on;
+    const slow = perf.t / perf.n > 1 / 50 && !photo.on, fast = perf.t / perf.n < 1 / 58;
     perf.slow = slow ? (perf.slow || 0) + 1 : 0;
+    // Phase 23e: a device that has room to spare gets its sharpness back, slowly (never above the quality's own cap)
+    perf.fast = fast ? (perf.fast || 0) + 1 : 0;
+    if (perf.fast >= 4) {
+      perf.fast = 0; const pr = renderer.getPixelRatio(), cap = Math.min(devicePixelRatio, QSET.pr);
+      if (pr < cap - 0.01) { const v = Math.min(cap, pr + 0.1); renderer.setPixelRatio(v); composer.setPixelRatio(v); }
+    }
     if (perf.slow >= 2) {
       perf.slow = 0;
       const pr = renderer.getPixelRatio(); const setPR = (v) => { renderer.setPixelRatio(v); composer.setPixelRatio(v); };

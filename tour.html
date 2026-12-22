@@ -305,6 +305,30 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
 #give .gv-trust{margin:10px 0 0;padding-top:9px;border-top:1px solid rgba(255,255,255,.07);font-size:10.5px;color:rgba(255,255,255,.45);text-align:center}
 #give .gv-ok{font-size:38px;margin:0}#give .gv-ty{font-size:13px;text-align:center}#give [data-s="4"] .row2{margin-top:10px}
 @media (max-width:900px),(max-height:500px){#give{padding:13px 13px 10px}#give h3{font-size:17px;margin-bottom:8px}#give .gv-bar{margin-bottom:9px}#give .gv-pay .gv-qr{width:min(112px,30vh)}#give .gv-trust{display:none}}
+/* Phase 23c: aim the centre dot at an object to sponsor it */
+#cross{transition:width .18s,height .18s,margin .18s,background .18s,box-shadow .18s}
+#cross i{position:absolute;width:7px;height:7px;opacity:0;transition:opacity .18s,transform .25s;border-color:#8fe8ff;border-style:solid;border-width:0}
+#cross i:nth-child(1){left:-2px;top:-2px;border-left-width:2px;border-top-width:2px;transform:translate(-6px,-6px)}
+#cross i:nth-child(2){right:-2px;top:-2px;border-right-width:2px;border-top-width:2px;transform:translate(6px,-6px)}
+#cross i:nth-child(3){left:-2px;bottom:-2px;border-left-width:2px;border-bottom-width:2px;transform:translate(-6px,6px)}
+#cross i:nth-child(4){right:-2px;bottom:-2px;border-right-width:2px;border-bottom-width:2px;transform:translate(6px,6px)}
+#cross.lock{width:30px;height:30px;margin:-15px;background:radial-gradient(circle,rgba(143,232,255,.95) 0 2.5px,transparent 3px);box-shadow:0 0 0 1.5px rgba(143,232,255,.55),0 0 18px rgba(143,232,255,.35);animation:lockp 1.6s ease-in-out infinite}
+#cross.lock i{opacity:1;transform:none}
+@keyframes lockp{50%{box-shadow:0 0 0 1.5px rgba(143,232,255,.85),0 0 26px rgba(143,232,255,.5)}}
+#aim{position:fixed;left:calc(50% + 30px);top:calc(50% + 22px);z-index:5;min-width:190px;max-width:250px;padding:10px 12px 10px;border-radius:14px;border:1px solid rgba(143,232,255,.45);
+  background:linear-gradient(140deg,rgba(10,40,62,.9),rgba(8,24,40,.88) 55%,rgba(40,34,10,.85));box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 0 16px rgba(143,232,255,.1);color:#e8f8ff;
+  opacity:0;transform:translate(-6px,4px) scale(.97);transition:opacity .18s,transform .22s;pointer-events:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#aim.show{opacity:1;transform:none;pointer-events:auto}
+#aim::before{content:"";position:absolute;left:-18px;top:-12px;width:22px;height:1.5px;background:linear-gradient(90deg,transparent,rgba(143,232,255,.8));transform:rotate(33deg);transform-origin:right}
+.am-tag{font:600 9.5px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em;color:#8fe8ff;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.am-t{display:block;font:700 15px/1.2 "Playfair Display",serif;color:#fde296}
+.am-st{font-size:11.5px;color:#bfe9f5;margin:3px 0 6px}.am-st b{color:#fff}
+.am-bar{height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin-bottom:8px}.am-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6fe3ff,#fde296);transition:width .5s}
+.am-k{display:flex;gap:6px}.am-k button{border:1px solid rgba(143,232,255,.35);background:rgba(143,232,255,.08);color:#dff7ff;border-radius:9px;padding:6px 9px;font:600 11.5px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.am-k .am-go{flex:1;border:0;color:#1a1405;background:linear-gradient(180deg,#fdeaa9,#e0ad46)}
+.am-k kbd{font:700 9.5px Inter,sans-serif;padding:1px 4px;border-radius:4px;background:rgba(0,0,0,.25);margin-left:4px}
+body.photo #aim,body.photo #cross i{display:none}
+@media (max-width:900px),(max-height:500px){#aim{left:auto;right:12px;top:auto;bottom:150px;min-width:0;max-width:220px}#aim::before{display:none}}
 #nudge{position:fixed;left:14px;bottom:96px;z-index:7;width:min(300px,calc(100% - 28px));padding:13px 14px;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;box-sizing:border-box}
 #nudge.show{opacity:1;transform:none}#nudge b{display:block;color:#f6d98a;font-size:14px;margin-bottom:3px;padding-right:20px}#nudge p{margin:0 0 9px;color:var(--muted);font-size:12.5px;line-height:1.4}
 #nudge .nb{display:flex;gap:6px}#nudge .nb .btn{padding:7px 12px;font-size:12.5px}#nudge .nx{position:absolute;right:8px;top:6px;border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer}
@@ -314,7 +338,8 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="3D virtual tour of the planned ILMA Global Academy campus"></canvas>
-<div id="cross" aria-hidden="true"></div>
+<div id="cross" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div id="aim" hidden role="group" aria-label="Object in view"><div class="am-tag">◈ SPONSOR · <span class="am-pl"></span></div><b class="am-t"></b><div class="am-st"></div><div class="am-bar"><i></i></div><div class="am-k"><button type="button" class="am-go">🧱 Sponsor</button><button type="button" class="am-dn">Donors</button><button type="button" class="am-in">ⓘ</button></div></div>
 <div class="top">
   <a class="brand glass" href="index.html" title="Back to the website"><img src="assets/emblem.png" alt=""><span><b>ILMA Global Academy</b><small>Virtual Tour</small></span></a>
   <div class="btns">
@@ -449,7 +474,7 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
   <button class="btn gold" id="start">Start the tour</button>
 </div>
 <noscript><p style="padding:30px">The virtual tour needs JavaScript and WebGL.</p></noscript>
-<script type="module" src="assets/tour/tour.js?v=20261222P23b"></script>
+<script type="module" src="assets/tour/tour.js?v=20261222P23e"></script>
 <script src="assets/track.js?v=20261215b" defer></script>
 </body>
 </html>

@@ -3375,3 +3375,23 @@ body.ap-s-room .ap-hello{display:none}
   .rm .dm-kpis{grid-template-columns:repeat(2,1fr)}
 }
 .rm-obj{display:inline-block;margin:4px 6px 0 0;padding:2px 9px;border-radius:99px;background:rgba(80,200,255,.14);border:1px solid rgba(110,225,255,.4);color:#9eeaff;font:600 .72rem var(--sans);font-style:normal}
+/* Phase 23d: the "Watch Campus Tour" button stands out, and visitors are invited into the 3D tour */
+.hx-b2{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(229,182,90,.28),rgba(8,62,34,.6) 60%);box-shadow:0 0 0 0 rgba(240,199,102,.55),0 8px 24px rgba(0,0,0,.25);animation:tvGlow 2.6s ease-out infinite}
+.hx-b2::before{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,240,200,.38),transparent);transform:skewX(-20deg);animation:tvShine 3.4s ease-in-out infinite;pointer-events:none}
+.hx-b2::after{content:"3D";position:absolute;top:50%;right:14px;transform:translateY(-50%);font:800 .62rem/1 var(--sans);letter-spacing:.06em;padding:4px 6px;border-radius:6px;color:#1a1405;background:linear-gradient(180deg,#fdeaa9,#e0ad46)}
+.hx-b2{padding-right:52px}
+.hx-b2:hover{box-shadow:0 0 0 6px rgba(240,199,102,.18),0 12px 30px rgba(0,0,0,.3)}
+@keyframes tvGlow{0%{box-shadow:0 0 0 0 rgba(240,199,102,.5),0 8px 24px rgba(0,0,0,.25)}70%,100%{box-shadow:0 0 0 14px rgba(240,199,102,0),0 8px 24px rgba(0,0,0,.25)}}
+@keyframes tvShine{0%,55%{left:-60%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.hx-b2,.hx-b2::before{animation:none}}
+.ti{position:fixed;right:18px;bottom:18px;z-index:80;width:min(320px,calc(100% - 24px));border-radius:18px;overflow:hidden;background:linear-gradient(170deg,#0f3a26,#081a12);border:1px solid rgba(229,182,90,.45);box-shadow:0 22px 60px rgba(0,0,0,.45);color:#fff;opacity:0;transform:translateY(24px) scale(.97);transition:opacity .35s,transform .4s cubic-bezier(.2,.9,.3,1.2)}
+.ti.on{opacity:1;transform:none}
+.ti-x{position:absolute;top:8px;right:8px;z-index:2;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;cursor:pointer;font-size:12px}
+.ti-art{position:relative;display:block;aspect-ratio:320/150;overflow:hidden}.ti-art img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s}.ti:hover .ti-art img{transform:scale(1.05)}
+.ti-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(8,26,18,.85))}
+.ti-live{position:absolute;left:10px;top:10px;z-index:1;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;background:rgba(0,0,0,.55);font:700 .68rem var(--sans);letter-spacing:.04em}.ti-live i{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.7);animation:tiDot 1.6s infinite}
+@keyframes tiDot{70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}}
+.ti-pl{position:absolute;left:50%;top:50%;z-index:1;width:54px;height:54px;margin:-27px;border-radius:50%;display:grid;place-items:center;background:rgba(229,182,90,.92);box-shadow:0 0 0 8px rgba(229,182,90,.25)}.ti-pl svg{width:24px;height:24px;fill:#1a1405;margin-left:3px}
+.ti-b{padding:12px 16px 16px}.ti-b small{color:rgba(246,217,138,.75);font-size:.66rem;letter-spacing:.06em;text-transform:uppercase}.ti-b b{display:block;font:700 1.12rem "Playfair Display",serif;color:#f6d98a;margin:3px 0 4px}.ti-b p{margin:0 0 12px;font-size:.84rem;line-height:1.45;color:rgba(255,255,255,.78)}
+.ti-go{display:flex;justify-content:center;align-items:center;gap:8px;padding:11px;border-radius:12px;background:linear-gradient(180deg,#fdeaa9,#e0ad46);color:#1a1405;font:700 .92rem var(--sans);text-decoration:none}.ti-go span{transition:transform .2s}.ti-go:hover span{transform:translateX(4px)}
+@media (max-width:680px){.ti{right:12px;left:12px;bottom:84px;width:auto}.ti-art{aspect-ratio:320/110}.ti-b p{display:none}.ti-b{padding:10px 14px 14px}}
