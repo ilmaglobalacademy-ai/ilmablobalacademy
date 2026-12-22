@@ -272,6 +272,39 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
 .ob-av{display:flex;margin-left:auto}.ob-av span{width:28px;height:28px;margin-left:-7px;border-radius:50%;display:grid;place-items:center;font:700 11.5px Inter,sans-serif;color:#0b1d2e;background:linear-gradient(135deg,#bff3ff,#fde296);border:2px solid #0e2340}
 .ob-see{margin-top:9px;border:0;background:none;padding:0;color:#8fe8ff;font:600 12px Inter,sans-serif;cursor:pointer}.ob-see:hover{text-decoration:underline}
 .ob-first{font-size:12.5px;color:#cdeff8;margin:0}
+/* Phase 23b: compact, tidy donate flow */
+#give{width:min(372px,calc(100% - 20px));padding:16px 16px 12px;border-radius:20px;border:1px solid rgba(232,198,106,.32);background:linear-gradient(165deg,rgba(14,40,32,.94),rgba(8,20,44,.95));box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+#give small.k{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:rgba(246,217,138,.75)}
+#give h3{font-size:19px;margin:3px 0 10px;line-height:1.2}
+#give .ic-x{width:28px;height:28px;top:12px;right:12px;font-size:12px}
+#give .gv-bar{display:flex;list-style:none;padding:0;margin:0 0 12px;counter-reset:s}
+#give .gv-bar li{flex:1;display:flex;align-items:center;gap:6px;font-size:11px;color:rgba(255,255,255,.45);position:relative}
+#give .gv-bar li+li::before{content:"";position:absolute;left:-6px;right:calc(100% - 0px);top:50%}
+#give .gv-bar li:not(:last-child)::after{content:"";flex:1;height:2px;margin:0 6px;border-radius:2px;background:rgba(255,255,255,.12)}
+#give .gv-bar li.done::after{background:linear-gradient(90deg,#e0ad46,#fdeaa9)}
+#give .gv-bar b{width:20px;height:20px;flex:none;border-radius:50%;display:grid;place-items:center;font:700 10.5px Inter,sans-serif;border:1.5px solid rgba(255,255,255,.22);color:rgba(255,255,255,.55)}
+#give .gv-bar li.on{color:#f6d98a}#give .gv-bar li.on b{border-color:#f0c766;color:#1a1405;background:linear-gradient(180deg,#fdeaa9,#e0ad46);box-shadow:0 0 0 3px rgba(240,199,102,.18)}
+#give .gv-bar li.done{color:rgba(246,217,138,.8)}#give .gv-bar li.done b{border-color:#e0ad46;color:transparent;background:rgba(224,173,70,.2);position:relative}#give .gv-bar li.done b::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#f6d98a;font-size:11px}
+#give .gv-s:not([hidden]){animation:gvin .28s ease}@keyframes gvin{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+#give .gv-amts{gap:6px;margin:0 0 7px}#give .gv-amts button{padding:9px 2px;font-size:13.5px;border-radius:10px;border-color:rgba(232,198,106,.28);background:rgba(255,255,255,.04);transition:transform .12s,background .15s,border-color .15s}
+#give .gv-amts button:hover{border-color:rgba(232,198,106,.7);background:rgba(232,198,106,.08)}#give .gv-amts button:active{transform:scale(.96)}
+#give .gv-amts button.on{background:linear-gradient(180deg,#fdeaa9,#e0ad46);color:#1a1405;border-color:transparent;box-shadow:0 4px 14px rgba(224,173,70,.3)}
+#give .gv-cust{display:flex;align-items:center;gap:6px;border-color:rgba(232,198,106,.28);background:rgba(255,255,255,.04);border-radius:10px}#give .gv-cust:focus-within{border-color:#f0c766}
+#give .gv-cust input{padding:9px 0!important;font-size:13.5px}
+#give label{font-size:11.5px;margin:8px 0 4px}
+#give input[type=text],#give input[type=tel]{padding:9px 11px;font-size:14px;border-radius:10px;border-color:rgba(232,198,106,.28);background:rgba(255,255,255,.04)}
+#give input[type=text]:focus,#give input[type=tel]:focus{outline:0;border-color:#f0c766;box-shadow:0 0 0 3px rgba(240,199,102,.15)}
+#give .gv-sum{padding:7px 11px;border-radius:10px;margin:0 0 4px}#give .gv-sum b{font-size:13px;font-weight:600;color:#e9e3d2}#give .gv-sum b span{color:#f6d98a;font-weight:800}
+#give .gv-more{margin:8px 0 0;font-size:12px}#give .ck{font-size:11.5px;margin:8px 0 2px}
+#give .gv-go{margin-top:10px;padding:11px;font-size:14px;border-radius:12px}
+#give .err{min-height:0;margin:5px 0 0;font-size:12px}#give .err:empty{display:none}
+#give .gv-pay{gap:12px;margin:6px 0 2px;padding:10px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+#give .gv-pay .gv-qr{width:124px;padding:7px;border-radius:12px}
+#give .gv-pi p{margin:0 0 6px;font-size:12.5px;line-height:1.35}#give .gv-upi small{font-size:10.5px}#give .gv-id{font-size:11.5px;margin-bottom:8px}
+#give .gv-sv{padding:6px 11px;font-size:12px;border-radius:9px}
+#give .gv-trust{margin:10px 0 0;padding-top:9px;border-top:1px solid rgba(255,255,255,.07);font-size:10.5px;color:rgba(255,255,255,.45);text-align:center}
+#give .gv-ok{font-size:38px;margin:0}#give .gv-ty{font-size:13px;text-align:center}#give [data-s="4"] .row2{margin-top:10px}
+@media (max-width:900px),(max-height:500px){#give{padding:13px 13px 10px}#give h3{font-size:17px;margin-bottom:8px}#give .gv-bar{margin-bottom:9px}#give .gv-pay .gv-qr{width:min(112px,30vh)}#give .gv-trust{display:none}}
 #nudge{position:fixed;left:14px;bottom:96px;z-index:7;width:min(300px,calc(100% - 28px));padding:13px 14px;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;box-sizing:border-box}
 #nudge.show{opacity:1;transform:none}#nudge b{display:block;color:#f6d98a;font-size:14px;margin-bottom:3px;padding-right:20px}#nudge p{margin:0 0 9px;color:var(--muted);font-size:12.5px;line-height:1.4}
 #nudge .nb{display:flex;gap:6px}#nudge .nb .btn{padding:7px 12px;font-size:12.5px}#nudge .nx{position:absolute;right:8px;top:6px;border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer}
@@ -366,10 +399,10 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
 <div id="nudge" class="glass" hidden role="dialog" aria-label="Help build this place"><button class="nx" id="ndX" type="button" aria-label="Close">✕</button><b></b><p></p><div class="nb"><button class="btn gold" id="ndGive" type="button">🧱 Donate here</button><button class="btn" id="ndWall" type="button">🤍 Donors</button></div></div>
 <div id="give" class="glass gv" hidden role="dialog" aria-label="Donate for this place"><button class="ic-x" data-x type="button" aria-label="Close">✕</button>
   <small class="k">Sponsor a brick · 3D tour</small><h3></h3>
-  <div class="gv-bar"><div class="gv-steps"><i></i><i></i><i></i></div><div class="gv-stl"><span>Amount</span><span>Your name</span><span>Pay</span></div></div>
+  <ol class="gv-bar" aria-label="Steps"><li><b>1</b><span>Amount</span></li><li><b>2</b><span>Name</span></li><li><b>3</b><span>Pay</span></li></ol>
   <div class="gv-s" data-s="1">
     <div class="gv-amts"><button type="button" data-v="11">₹11</button><button type="button" data-v="51">₹51</button><button type="button" data-v="101">₹101</button><button type="button" data-v="201">₹201</button><button type="button" data-v="501">₹501</button><button type="button" data-v="1001">₹1,001</button></div>
-    <label class="gv-cust"><span>₹</span><input id="gvAmt" type="number" inputmode="numeric" min="10" max="10000000" placeholder="Other amount" aria-label="Other amount in rupees"></label>
+    <label class="gv-cust"><span>₹</span><input id="gvAmt" type="number" inputmode="numeric" min="10" max="10000000" placeholder="Enter any amount" aria-label="Other amount in rupees"></label>
     <p class="err" id="gvErr"></p><button class="btn gold gv-go" id="gvNext" type="button">Continue</button></div>
   <div class="gv-s" data-s="2" hidden>
     <div class="gv-sum"><b></b><button type="button" data-back="1">Change</button></div>
@@ -386,6 +419,7 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
       <div class="gv-pi"><p class="gv-upi">Scan with any UPI app<br><small>PhonePe · Google Pay · Paytm · BHIM</small></p><p class="gv-id">UPI ID <b id="gvUpi"></b> <button type="button" id="gvCopy">Copy</button></p><button class="btn gv-sv" id="gvSave" type="button">⬇ Save QR</button></div></div>
     <label for="gvUtr">After paying, enter the UTR / Transaction ID</label><input id="gvUtr" type="text" maxlength="30" autocomplete="off" placeholder="e.g. 412345678901 or T2412…" enterkeyhint="done">
     <p class="err" id="gvErr2"></p><button class="btn gold gv-go" id="gvPaid" type="button">✅ I have paid</button></div>
+  <p class="gv-trust">🔒 Paid straight to ILMA by UPI · no card details · confirmed by our team</p>
   <div class="gv-s" data-s="4" hidden><div class="gv-ok">🤲</div><p class="gv-ty"></p><div class="row2"><button class="btn gold" id="gvWall" type="button">🤍 See donors</button><button class="btn" data-x type="button">Continue the tour</button></div></div>
 </div>
 <div id="wall" class="glass gv" hidden role="dialog" aria-label="Donor wall"><button class="ic-x" data-x type="button" aria-label="Close">✕</button>
@@ -415,7 +449,7 @@ body.photo #chatBtn,body.photo #chat,body.photo #chatFeed{display:none!important
   <button class="btn gold" id="start">Start the tour</button>
 </div>
 <noscript><p style="padding:30px">The virtual tour needs JavaScript and WebGL.</p></noscript>
-<script type="module" src="assets/tour/tour.js?v=20261222P23"></script>
+<script type="module" src="assets/tour/tour.js?v=20261222P23b"></script>
 <script src="assets/track.js?v=20261215b" defer></script>
 </body>
 </html>

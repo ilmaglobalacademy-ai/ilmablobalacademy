@@ -2798,9 +2798,8 @@ function closeGv() { for (const o of [giveEl, wallEl]) { o.classList.remove('sho
 for (const b of document.querySelectorAll('.gv [data-x]')) b.onclick = closeGv;
 function gvStep(n) {
   for (const s of giveEl.querySelectorAll('.gv-s')) s.hidden = +s.dataset.s !== n;
-  giveEl.querySelector('.gv-bar').hidden = n > 3;
-  giveEl.querySelectorAll('.gv-steps i').forEach((i, j) => i.classList.toggle('on', j < n));
-  giveEl.querySelectorAll('.gv-stl span').forEach((i, j) => i.classList.toggle('on', j === n - 1));
+  giveEl.querySelector('.gv-bar').hidden = n > 3; giveEl.querySelector('.gv-trust').hidden = n > 3;
+  giveEl.querySelectorAll('.gv-bar li').forEach((i, j) => { i.classList.toggle('on', j === n - 1); i.classList.toggle('done', j < n - 1); });
   const sum = '<span>' + inr(gv.amount) + '</span> for the ' + (gv.obj ? escH(gv.obj.name) : escH(giveFull(gv.k)).replace(/^ILMA Global Academy$/, 'whole campus'));
   giveEl.querySelectorAll('.gv-sum b').forEach((b) => (b.innerHTML = sum));
   giveEl.scrollTop = 0;
