@@ -61,6 +61,10 @@ body.capon #act{bottom:var(--capTop)!important}
 #passPanel .ic-x{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(229,182,90,.4);background:rgba(8,23,56,.7);color:var(--ink);cursor:pointer;font-size:14px}
 #help{position:fixed;right:14px;top:72px;z-index:5;padding:12px 14px;font-size:12px;line-height:1.7;color:var(--muted);max-width:240px}
 #help b{color:var(--ink)}
+#help{transition:opacity .6s}body.helpoff #help{opacity:0;pointer-events:none}
+@media (max-height:640px){#help{display:none}}
+/* Phase 34: when the room card and the 'E' prompt are up, the sponsor card sits just above the prompt instead of under it */
+@media (min-width:901px) and (min-height:501px){body.capon #aim{top:auto;bottom:calc(var(--capTop) + 50px)}}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at center,#0d2250,#040c22 70%);z-index:20;transition:opacity .6s}
 #load img{width:76px;height:76px}
 #load h1{font-family:"Playfair Display",serif;font-size:26px}
@@ -420,7 +424,7 @@ body.photo #aim,body.photo #cross i{display:none}
     <a class="btn" href="index.html">✕ Exit</a>
   </div>
 </div>
-<div id="help" class="glass"><b>FPS meter</b> F<br><b>Walk</b> W A S D / arrow keys<br><b>Look</b> drag the mouse (click for mouse-look)<br><b>Run</b> hold Shift<br><b>Enter / exit</b> E<br><b>Guided tour</b> T<br><b>Info</b> click a gold ⓘ marker (I)<br><b>Photo mode</b> P<br><b>Day / sunset / evening</b> N<br><b>Live chat</b> C or Enter<br><b>Settings</b> ☰ button</div>
+<div id="help" class="glass"><b>FPS meter</b> F<br><b>Walk</b> W A S D / arrow keys<br><b>Look</b> drag the mouse (click for mouse-look)<br><b>Run</b> hold Shift<br><b>Enter / exit</b> E<br><b>Guided tour</b> T<br><b>Info</b> click a gold ⓘ marker (I)<br><b>Photo mode</b> P<br><b>Day / sunset / evening</b> N<br><b>Live chat</b> C or Enter<br><b>Settings</b> ☰ button<br><b>Hide / show help</b> H</div>
 <div id="sndPop" class="glass" hidden>
   <div class="sp-row"><b>Sound</b><output id="volOut">60%</output></div>
   <input type="range" id="vol" min="0" max="100" step="1" aria-label="Volume">
@@ -516,7 +520,7 @@ body.photo #aim,body.photo #cross i{display:none}
   <button class="btn gold" id="start">Start the tour</button>
 </div>
 <noscript><p style="padding:30px">The virtual tour needs JavaScript and WebGL.</p></noscript>
-<script type="module" src="assets/tour/tour.js?v=20261222P33"></script>
+<script type="module" src="assets/tour/tour.js?v=20261222P34b"></script>
 <script src="assets/track.js?v=20261215b" defer></script>
 </body>
 </html>

@@ -2758,11 +2758,26 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ------------------------------------------------------------------ captions
 const cap = $('#caption'); let capTimer;
+// Phase 34: keep the 'E · …' prompt above the card even when the card grows after it is shown (donate button, wrapping)
+function capLift() { if (cap.classList.contains('show')) document.body.style.setProperty('--capTop', (innerHeight - cap.getBoundingClientRect().top + 10) + 'px'); }
+try { new ResizeObserver(capLift).observe(cap); } catch (e) {}
+// Phase 34: the help card sits under the top bar however many rows the bar wraps to, fades away after 15 s, H shows/hides it
+const helpEl = $('#help'), topEl = document.querySelector('.top');
+function helpPlace() {
+  if (!topEl) return; const tb = topEl.getBoundingClientRect().bottom, fund = document.getElementById('fund');
+  // when the top bar wraps to two rows, the donation strip moves down under it instead of covering its buttons
+  if (fund) fund.style.top = tb > 70 && innerWidth > 720 ? Math.round(tb + 6) + 'px' : '';
+  const fb = fund && fund.offsetParent ? fund.getBoundingClientRect() : null;
+  const under = fb && fb.right > innerWidth - 270 ? fb.bottom : tb;   // the strip only matters if it reaches the help card's side
+  if (helpEl) helpEl.style.top = Math.round(Math.max(tb, under) + 10) + 'px';
+}
+addEventListener('resize', helpPlace); setTimeout(helpPlace, 0); try { new ResizeObserver(helpPlace).observe(topEl); } catch (e) {}
+addEventListener('keydown', (e) => { if (e.code === 'KeyH' && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { helpPlace(); document.body.classList.toggle('helpoff'); } });
 function say(t, d, ms = 6500) {
   cap.querySelector('h3').textContent = t; cap.querySelector('p').textContent = d; cap.classList.add('show');
   // Phase 20: lift the 'E · …' door prompt above the card so it no longer covers the title
-  document.body.style.setProperty('--capTop', (innerHeight - cap.getBoundingClientRect().top + 10) + 'px'); document.body.classList.add('capon');
-  clearTimeout(capTimer); capTimer = setTimeout(() => { cap.classList.remove('show'); document.body.classList.remove('capon'); }, ms);
+  capLift(); document.body.classList.add('capon'); requestAnimationFrame(capLift);
+  clearTimeout(capTimer); capTimer = setTimeout(() => { cap.classList.remove('show'); capTimer = setTimeout(() => document.body.classList.remove('capon'), 550); }, ms);   // the prompt comes down only once the card has faded
 }
 
 // ------------------------------------------------------------------ input
@@ -4410,6 +4425,7 @@ $('#rotate').addEventListener('click', gameMode);
     const st = $('#start'); st.style.display = 'inline-flex';
     st.onclick = () => {
       sfx.start(); chat.start();
+      helpPlace(); setTimeout(() => document.body.classList.add('helpoff'), 15000);   // Phase 34: help shows for the first 15 s of the tour
       if (isTouch) { document.body.classList.add('playing'); gameMode(); }
       $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 650); canvas.focus();
       giveReady = true; giveArrive();
