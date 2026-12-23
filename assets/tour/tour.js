@@ -788,6 +788,43 @@ function buildSolar(root) {
   S.computeBoundingBox(); S.computeBoundingSphere(); S.receiveShadow = true; root.add(S);
   return pts.length;
 }
+// Phase 36: real stadium seats on the two grandstands. The model had one flat green slab per tier; each slab is
+// taken out and a row of individual seats (pan + backrest, facing the pitch) stands on the tread, with an aisle
+// every 24 seats. Phones get a light seat (a few faces); desktops a solid one.
+function buildSeats(root) {
+  let sm = null; const v = new THREE.Vector3(), tiers = [];
+  root.traverse((o) => { if (!o.isMesh || !o.material || o.material.name !== 'Seat_Green' || !o.geometry.index) return; sm = o.material;
+    const g = o.geometry, P = g.attributes.position, I = g.index.array;
+    for (let k = 0; k < I.length; k += 36) { const bb = new THREE.Box3(); for (let j = k; j < k + 36 && j < I.length; j++) bb.expandByPoint(v.fromBufferAttribute(P, I[j]).applyMatrix4(o.matrixWorld)); tiers.push(bb); }
+    g.setIndex([]); });
+  if (!sm || !tiers.length) return 0;
+  const LITE = isTouch || LOW;
+  let geo;
+  if (LITE) {   // pan top, backrest front and back: 6 triangles
+    const q = (a, b, c, d) => [...a, ...b, ...c, ...a, ...c, ...d];
+    const P = [ ...q([-0.21, 0.44, -0.23], [-0.21, 0.44, 0.23], [0.21, 0.44, 0.23], [0.21, 0.44, -0.23]),
+      ...q([-0.2, 0.44, 0.23], [-0.2, 0.44, -0.23], [-0.26, 0.9, -0.23], [-0.26, 0.9, 0.23]),
+      ...q([-0.2, 0.44, -0.23], [-0.2, 0.44, 0.23], [-0.26, 0.9, 0.23], [-0.26, 0.9, -0.23]) ];
+    geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.computeVertexNormals();
+  } else {
+    const pan = new THREE.BoxGeometry(0.42, 0.07, 0.46); pan.translate(0, 0.44, 0);
+    const back = new THREE.BoxGeometry(0.06, 0.46, 0.46); back.rotateZ(-0.14); back.translate(-0.22, 0.68, 0);
+    const stem = new THREE.BoxGeometry(0.1, 0.4, 0.1); stem.translate(-0.05, 0.2, 0);
+    geo = mergeGeometries([pan, back, stem]); [pan, back, stem].forEach((x) => x.dispose());
+  }
+  const mat = sm.clone(); mat.color.setHex(0xffffff); mat.roughness = 0.45; mat.side = THREE.DoubleSide;
+  const pts = [];
+  for (const bb of tiers) {
+    const left = bb.max.x < 100, cx = (bb.min.x + bb.max.x) / 2, y0 = -bb.max.z + 0.6, y1 = -bb.min.z - 0.6, h = bb.min.y;   // seats stand on the tread
+    let i = 0; for (let y = y0; y <= y1; y += 0.58) { if (++i % 26 >= 24) continue; pts.push([cx, y, h, left]); }
+  }
+  const S = new THREE.InstancedMesh(geo, mat, pts.length), m4 = new THREE.Matrix4(), inv = root.matrixWorld.clone().invert(), one = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
+  const qL = new THREE.Quaternion(), qR = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+  pts.forEach(([x, y, h, left], i) => { m4.compose(new THREE.Vector3(x, h, -y), left ? qL : qR, one).premultiply(inv); S.setMatrixAt(i, m4);
+    S.setColorAt(i, C.setHex(0x1f8a5a).multiplyScalar(0.92 + ((i * 7919) % 13) / 100)); });
+  S.computeBoundingBox(); S.computeBoundingSphere(); S.castShadow = !LITE; S.receiveShadow = true; root.add(S);
+  return pts.length;
+}
 function buildGreenery(root) {
   root.updateMatrixWorld(true);
   const LITE = isTouch || LOW, inv = root.matrixWorld.clone().invert();
@@ -2285,7 +2322,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); buildSolar(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); buildSolar(root); buildSeats(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
