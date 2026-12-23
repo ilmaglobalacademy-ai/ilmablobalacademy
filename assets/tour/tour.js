@@ -903,6 +903,39 @@ function buildStandWalls(root) {
   for (const im of [pil, pan]) { im.computeBoundingBox(); im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = !isTouch; root.add(im); }
   return ip + ia;
 }
+// Phase 41: the east, west and north boundary walls were plain grey-white slabs 9 m high, seen along every road.
+// They get the same dress as the gate side: cream pilasters every ~10 m, green arched lattice panels between, a gold
+// band under the coping and a stone plinth. Faces measured from the model (outer face, outward normal).
+function buildBoundaryWalls(root) {
+  const mats = {}; root.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material)) mats[o.material.name] = o.material; });
+  const stone = mats.Stone_Cream, gold = mats.Gold_Trim; if (!stone || !gold) return 0;
+  const segs = [  // [x0, y0, x1, y1, nx, ny] in Blender coordinates
+    [422.0, -371, 422.0, -151, 1, 0], [422.0, -117, 422.0, 122, 1, 0],
+    [-194.1, -371, -194.1, -151, -1, 0], [-194.1, -117, -194.1, 122, -1, 0],
+    [-192, 122.97, 420, 122.97, 0, 1]];
+  const inv = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+  const H = 9.0, BAY = 10;
+  let NP = 0, NA = 0; const lay = segs.map((sg) => { const L = Math.hypot(sg[2] - sg[0], sg[3] - sg[1]), n = Math.max(1, Math.round(L / BAY)); NP += n + 1; NA += n; return { sg, L, n, bw: L / n }; });
+  const pilG = new THREE.BoxGeometry(0.75, H - 0.15, 1.0); pilG.translate(0, (H - 0.15) / 2, 0);
+  const capG = new THREE.BoxGeometry(1.05, 0.3, 1.25); capG.translate(0, H - 0.05, 0); const pilM = mergeGeometries([pilG.toNonIndexed(), capG.toNonIndexed()]);
+  const bwAvg = lay[0].bw, panG = new THREE.PlaneGeometry(bwAvg - 2.0, 6.4); panG.translate(0, 4.3, 0);
+  const pm = new THREE.MeshStandardMaterial({ map: archTex(), roughness: 0.55, metalness: 0.1 });
+  const pil = new THREE.InstancedMesh(pilM, stone, NP), pan = new THREE.InstancedMesh(panG, pm, NA);
+  let ip = 0, ia = 0;
+  for (const { sg, L, n, bw } of lay) {
+    const [x0, y0, x1, y1, nx, ny] = sg, tx = (x1 - x0) / L, ty = (y1 - y0) / L;
+    const q = new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(nx, -ny)), at = (d, o) => new THREE.Vector3(x0 + tx * d + nx * o, 0, -(y0 + ty * d + ny * o));
+    for (let i = 0; i <= n; i++) { m4.compose(at(i * bw, 0.45), q, one).premultiply(inv); pil.setMatrixAt(ip++, m4); }
+    for (let i = 0; i < n; i++) { m4.compose(at((i + 0.5) * bw, 0.04), q, new THREE.Vector3(bw / bwAvg, 1, 1)).premultiply(inv); pan.setMatrixAt(ia++, m4); }
+    const mid = at(L / 2, 0), band = new THREE.Mesh(new THREE.BoxGeometry(L + 1, 0.4, 0.5), gold);
+    band.position.copy(at(L / 2, 0.22)).setY(H - 0.45); band.quaternion.copy(q); band.updateMatrix(); band.applyMatrix4(inv); root.add(band);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(L + 1, 0.8, 0.5), stone);
+    plinth.position.copy(at(L / 2, 0.22)).setY(0.4); plinth.quaternion.copy(q); plinth.updateMatrix(); plinth.applyMatrix4(inv); plinth.receiveShadow = true; root.add(plinth);
+    void mid;
+  }
+  for (const im of [pil, pan]) { im.computeBoundingBox(); im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = !isTouch && im === pil; root.add(im); }
+  return ip + ia;
+}
 // Phase 38: the parked cars and buses on the roads were stacks of boxes. Each one is found from its head and tail
 // lights (position, heading, length), the boxes are taken out, and a shaped vehicle stands in its place: a car with
 // a curved side profile, glass cabin, wheel arches, wheels and lights; a bus with a window band. Colours are kept.
@@ -2469,7 +2502,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); buildSolar(root); for (const f of [buildSeats, buildStandWalls, buildCars, buildMainSign]) { try { f(root); } catch (e) { console.warn(f.name, e); } } const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); buildSolar(root); for (const f of [buildSeats, buildStandWalls, buildCars, buildMainSign, buildBoundaryWalls]) { try { f(root); } catch (e) { console.warn(f.name, e); } } const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
