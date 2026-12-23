@@ -1374,24 +1374,31 @@ function buildNature() {
         spots.push([px, py]); } } };
     side(b[0], b[2], b[1], b[2], 0, -1); side(b[0], b[3], b[1], b[3], 0, 1); side(b[0], b[2], b[0], b[3], -1, 0); side(b[1], b[2], b[1], b[3], 1, 0);
     while (spots.length > NT) spots.splice((rnd() * spots.length) | 0, 1);
-    const tg = new THREE.CylinderGeometry(0.55, 1.0, 1, 7); tg.translate(0, 0.5, 0);
-    const cg = new THREE.SphereGeometry(1, isTouch ? 12 : 16, isTouch ? 8 : 11); const pa = cg.attributes.position, v = new THREE.Vector3();   // Phase 28: far woods, lighter
-    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = 1 + 0.2 * Math.sin(v.x * 5.1 + v.y * 3.3) * Math.cos(v.z * 4.7 - v.y * 2.1) + 0.05 * Math.sin(v.x * 7 + v.z * 6); v.multiplyScalar(k); v.y *= 0.78; pa.setXYZ(i, v.x, v.y, v.z); }   // Phase 38: gentler lumps, so the crowns read as soft foliage, not cut stone
-    cg.computeVertexNormals();
+    const tg = new THREE.CylinderGeometry(0.5, 1.0, 1, isTouch ? 8 : 12, 3); tg.translate(0, 0.5, 0);
+    { const tp = tg.attributes.position; for (let q = 0; q < tp.count; q++) { const y = tp.getY(q); tp.setX(q, tp.getX(q) * (1 + 0.35 * Math.max(0, 0.25 - y) * 4)); tp.setZ(q, tp.getZ(q) * (1 + 0.35 * Math.max(0, 0.25 - y) * 4)); } tg.computeVertexNormals(); }   // root flare
+    // Phase 40: the crown is a cluster of six smooth leaf clumps (one geometry), with normals bent outward from the crown's
+    // centre and a darker underside, so it reads as soft foliage rather than three faceted balls
+    const clumps = [], DET = isTouch ? 1 : 2;
+    const spotsC = [[0, 0.15, 0, 0.78], [0.55, -0.05, 0.1, 0.55], [-0.5, 0, 0.25, 0.56], [0.1, 0.05, -0.55, 0.55], [-0.2, 0.5, -0.15, 0.52], [0.25, 0.42, 0.35, 0.48]];
+    for (const [ox, oy, oz, rr] of spotsC) { const s1 = new THREE.IcosahedronGeometry(1, DET), q1 = s1.attributes.position, v1 = new THREE.Vector3();
+      for (let q = 0; q < q1.count; q++) { v1.fromBufferAttribute(q1, q); v1.multiplyScalar(rr * (1 + 0.06 * Math.sin(v1.x * 9 + v1.y * 7) * Math.cos(v1.z * 8))); v1.y *= 0.82; v1.add(new THREE.Vector3(ox, oy, oz)); q1.setXYZ(q, v1.x, v1.y, v1.z); }
+      clumps.push(s1); }
+    const cg = mergeGeometries(clumps.map((g) => (g.index ? g.toNonIndexed() : g))); { const pa = cg.attributes.position, nv = new THREE.Vector3(), cv = new THREE.Vector3(), col = new Float32Array(pa.count * 3);
+      cg.computeVertexNormals(); const na = cg.attributes.normal;
+      for (let q = 0; q < pa.count; q++) { cv.fromBufferAttribute(pa, q); nv.fromBufferAttribute(na, q); const out = cv.clone().sub(new THREE.Vector3(0, -0.1, 0)).normalize(); nv.lerp(out, 0.65).normalize(); na.setXYZ(q, nv.x, nv.y, nv.z);
+        const t = THREE.MathUtils.clamp((cv.y + 0.6) / 1.4, 0, 1), k = 0.62 + 0.45 * t; col[q * 3] = k; col[q * 3 + 1] = k; col[q * 3 + 2] = k; }
+      cg.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
     const tm = new THREE.MeshStandardMaterial({ color: 0x5b4432, roughness: 0.95 });
-    const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-    foliage(cm, { h0: -8, h1: 10, sway: 0.5, flutter: 0.05, vary: 0.16, clump: 0.5, leaf: 0.85 });   // Phase 30: leaf clusters, not a smooth ball
-    const trunks = new THREE.InstancedMesh(tg, tm, spots.length), crowns = new THREE.InstancedMesh(cg, cm, spots.length * 3);
+    const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, vertexColors: true });
+    foliage(cm, { h0: -8, h1: 10, sway: 0.5, flutter: 0.05, vary: 0.16, clump: 0.35, leaf: 1.6, dense: true });
+    const trunks = new THREE.InstancedMesh(tg, tm, spots.length), crowns = new THREE.InstancedMesh(cg, cm, spots.length);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pp = new THREE.Vector3(), C = new THREE.Color();
     spots.forEach(([x, y], i) => {
       const h = 9 + rnd() * 7, r = 9 + rnd() * 6, w = B(x, y); Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
       trunks.setMatrixAt(i, M.compose(Pp.set(w.x, 0, w.z), Q, S.set(1 + r * 0.04, h + r * 0.4, 1 + r * 0.04)));
-      for (let k = 0; k < 3; k++) {
-        const a = rnd() * 6.28, o = k === 0 ? 0 : r * 0.45;
-        const rr = r * (k === 0 ? 1 : 0.62 + rnd() * 0.15);
-        crowns.setMatrixAt(i * 3 + k, M.compose(Pp.set(w.x + Math.cos(a) * o, h + r * 0.55 + (k === 0 ? 0 : -r * 0.2 + rnd() * r * 0.3), w.z + Math.sin(a) * o), Q, S.set(rr, rr, rr)));
-        crowns.setColorAt(i * 3 + k, C.setHSL(0.24 + rnd() * 0.07, 0.42 + rnd() * 0.15, 0.2 + rnd() * 0.08));
-      }
+      const sx = r * (1.15 + rnd() * 0.2), sy = r * (1.0 + rnd() * 0.25);
+      crowns.setMatrixAt(i, M.compose(Pp.set(w.x, h + r * 0.55, w.z), Q, S.set(sx, sy, r * (1.15 + rnd() * 0.2))));
+      crowns.setColorAt(i, C.setHSL(0.24 + rnd() * 0.07, 0.42 + rnd() * 0.15, 0.22 + rnd() * 0.08));
     });
     for (const im of [trunks, crowns]) { im.castShadow = !isTouch; im.receiveShadow = true; im.computeBoundingSphere(); natureGroup.add(im); }
   }
@@ -1421,8 +1428,8 @@ function buildNature() {
     const woods = new THREE.InstancedMesh(wg, wm, NW), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pp = new THREE.Vector3(), Cl = new THREE.Color();
     let n = 0, tries = 0;
     while (n < NW && tries++ < NW * 20) {
-      const a = rnd() * 6.283, r = 330 + Math.pow(rnd(), 0.7) * 2600, x = cc.x + Math.cos(a) * r, z = cc.z + Math.sin(a) * r;
-      const lx = x - cc.x, lz = z - cc.z; if (Math.abs(lx) < 330 && Math.abs(lz) < 300) continue;
+      const a = rnd() * 6.283, r = 560 + Math.pow(rnd(), 0.7) * 2400, x = cc.x + Math.cos(a) * r, z = cc.z + Math.sin(a) * r;
+      const lx = x - cc.x, lz = z - cc.z; if (Math.abs(lx) < 560 && Math.abs(lz) < 540) continue;   // Phase 40: clear of the roads and the trees beside them
       const cl = 1 + ((rnd() * 4) | 0);                                          // a small wood: a few crowns together
       for (let j = 0; j < cl && n < NW; j++) {
         const rr = 8 + rnd() * 9; Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
