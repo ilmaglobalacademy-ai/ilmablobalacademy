@@ -825,6 +825,44 @@ function buildSeats(root) {
   S.computeBoundingBox(); S.computeBoundingSphere(); S.castShadow = !LITE; S.receiveShadow = true; root.add(S);
   return pts.length;
 }
+// Phase 37: the long outer walls of the two grandstands were 180 m of bare stone. They now carry the main
+// building's language: cream pilasters every 15 m, a green panel with a gold pointed arch and lattice in each bay,
+// and a gold band along the top.
+function archTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 320; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 320); gr.addColorStop(0, '#1b6d48'); gr.addColorStop(1, '#0f4a31'); g.fillStyle = gr; g.fillRect(0, 0, 256, 320);
+  const arch = (m) => { g.beginPath(); g.moveTo(28 + m, 300 - m); g.lineTo(28 + m, 140); g.quadraticCurveTo(28 + m, 60 + m * 0.6, 128, 22 + m * 1.3); g.quadraticCurveTo(228 - m, 60 + m * 0.6, 228 - m, 140); g.lineTo(228 - m, 300 - m); g.closePath(); };
+  g.save(); arch(10); g.clip(); g.strokeStyle = 'rgba(214,178,96,0.32)'; g.lineWidth = 2;          // lattice inside the arch
+  for (let k = -320; k < 576; k += 26) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 320, 320); g.stroke(); g.beginPath(); g.moveTo(k + 320, 0); g.lineTo(k, 320); g.stroke(); }
+  g.restore();
+  g.strokeStyle = '#d9b563'; g.lineWidth = 7; arch(0); g.stroke(); g.lineWidth = 3; arch(14); g.stroke();
+  g.fillStyle = '#d9b563'; g.beginPath(); g.arc(128, 6, 6, 0, 6.283); g.fill();
+  g.strokeStyle = '#c9a457'; g.lineWidth = 6; g.strokeRect(3, 3, 250, 314);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function buildStandWalls(root) {
+  const mats = {}; root.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material)) mats[o.material.name] = o.material; });
+  const stone = mats.Stone_Cream, gold = mats.Gold_Trim; if (!stone || !gold) return 0;
+  const inv = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+  const Y0 = -273.5, Y1 = -93.5, BAY = 15, N = Math.round((Y1 - Y0) / BAY), bw = (Y1 - Y0) / N;
+  const sides = [[-92.01, -1], [292.01, 1]];
+  const pilG = new THREE.BoxGeometry(0.7, 12.4, 1.3); pilG.translate(0, 6.2, 0);
+  const panG = new THREE.PlaneGeometry(bw - 2.6, 9.2); panG.translate(0, 6.3, 0);
+  const pm = new THREE.MeshStandardMaterial({ map: archTex(), roughness: 0.55, metalness: 0.1 });
+  const pil = new THREE.InstancedMesh(pilG, stone, 2 * (N + 1)), pan = new THREE.InstancedMesh(panG, pm, 2 * N);
+  let ip = 0, ia = 0;
+  for (const [x, sx] of sides) {
+    const q = new THREE.Quaternion().setFromAxisAngle(up, sx < 0 ? -Math.PI / 2 : Math.PI / 2);
+    for (let i = 0; i <= N; i++) { m4.compose(new THREE.Vector3(x + sx * 0.3, 0, -(Y0 + i * bw)), q, one).premultiply(inv); pil.setMatrixAt(ip++, m4); }
+    for (let i = 0; i < N; i++) { m4.compose(new THREE.Vector3(x + sx * 0.04, 0, -(Y0 + (i + 0.5) * bw)), q, one).premultiply(inv); pan.setMatrixAt(ia++, m4); }
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, Y1 - Y0 + 1.4), gold);
+    band.position.set(x + sx * 0.25, 12.15, -(Y0 + Y1) / 2); band.updateMatrix(); band.applyMatrix4(inv); root.add(band);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.9, Y1 - Y0 + 1.4), stone);
+    plinth.position.set(x + sx * 0.22, 0.45, -(Y0 + Y1) / 2); plinth.updateMatrix(); plinth.applyMatrix4(inv); root.add(plinth);
+  }
+  for (const im of [pil, pan]) { im.computeBoundingBox(); im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = !isTouch; root.add(im); }
+  return ip + ia;
+}
 function buildGreenery(root) {
   root.updateMatrixWorld(true);
   const LITE = isTouch || LOW, inv = root.matrixWorld.clone().invert();
@@ -2322,7 +2360,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); buildSolar(root); buildSeats(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); buildSolar(root); buildSeats(root); buildStandWalls(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
