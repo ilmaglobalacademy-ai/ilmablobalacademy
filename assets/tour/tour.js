@@ -1021,11 +1021,11 @@ function buildGreenery(root) {
   for (const nm of ['Shrub', 'Tree_Dark']) for (const F of found[nm]) {
     const drop = new Set(); let boxes = []; const split = {};
     for (const [r, b] of F.comp) { const s = b.getSize(v); const w = Math.max(s.x, s.z), h = s.y;
-      { const c = b.getCenter(new THREE.Vector3()); if (c.x < -215 || c.x > 435 || c.z < -75 || c.z > 400) continue; }   // the far woods stay as they are
+      { const c = b.getCenter(new THREE.Vector3()); if (c.x < -215 || c.x > 435 || c.z < -125 || c.z > 400) continue; }   // the far woods stay as they are
       const ok = nm === 'Shrub' ? (w < 5 && h > 0.25 && w / Math.max(0.1, Math.min(s.x, s.z)) < 2.6) : (w < 16 && h > 1.2);
       if (!ok) {
         // joined rows and clumps: split them into single plants at the tops of the height map
-        const far = nm === 'Tree_Dark' ? w > 60 : w > 120;
+        const far = nm === 'Tree_Dark' ? w > 260 : w > 120;   // Phase 42: the big joined groves inside the walls split too
         if (far || h < 0.3 || b.min.y > 5) continue;
         if (nm === 'Shrub') { const c = b.getCenter(new THREE.Vector3()); if (c.x > 15 && c.x < 185 && c.z > 4.4 && c.z < 13.6 && b.max.y < 2.4) { drop.add(r); continue; } }
         (split[nm] ||= new Map()).set(r, { b: b.clone(), cells: new Map() }); drop.add(r); continue;
