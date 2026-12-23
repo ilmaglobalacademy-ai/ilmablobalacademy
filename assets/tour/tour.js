@@ -863,6 +863,68 @@ function buildStandWalls(root) {
   for (const im of [pil, pan]) { im.computeBoundingBox(); im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = !isTouch; root.add(im); }
   return ip + ia;
 }
+// Phase 38: the parked cars and buses on the roads were stacks of boxes. Each one is found from its head and tail
+// lights (position, heading, length), the boxes are taken out, and a shaped vehicle stands in its place: a car with
+// a curved side profile, glass cabin, wheel arches, wheels and lights; a bus with a window band. Colours are kept.
+function carGeos(L, W, bus) {
+  const sh = new THREE.Shape(), h = L / 2;
+  if (bus) {
+    sh.moveTo(-h, 0.9); sh.lineTo(-h, 5.0); sh.quadraticCurveTo(-h, 5.3, -h + 0.4, 5.3); sh.lineTo(h - 1.0, 5.3); sh.quadraticCurveTo(h, 5.3, h, 4.4); sh.lineTo(h, 0.9);
+  } else {
+    sh.moveTo(-h, 0.95); sh.lineTo(-h, 2.55); sh.quadraticCurveTo(-h, 3.05, -h + 0.7, 3.1); sh.lineTo(h - 1.3, 3.05); sh.quadraticCurveTo(h - 0.05, 2.95, h, 2.35); sh.lineTo(h, 0.95);
+  }
+  const wx = bus ? h - 6.2 : h - 2.75, wr = 1.3;   // wheel arches
+  sh.lineTo(wx + wr + 0.25, 0.95); sh.absarc(wx, 0.95, wr + 0.25, 0, Math.PI, false); sh.lineTo(-wx + wr + 0.25, 0.95); sh.absarc(-wx, 0.95, wr + 0.25, 0, Math.PI, false); sh.lineTo(-h, 0.95);
+  const body = new THREE.ExtrudeGeometry(sh, { depth: W - 0.5, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 3, curveSegments: 10 }); body.translate(0, 0, -(W - 0.5) / 2);
+  const gs = new THREE.Shape();
+  if (bus) { gs.moveTo(-h + 0.6, 2.8); gs.lineTo(-h + 0.6, 4.7); gs.lineTo(h - 0.3, 4.7); gs.lineTo(h + 0.05, 3.0); gs.lineTo(h + 0.05, 2.8); }
+  else { gs.moveTo(-h + 2.3, 3.0); gs.quadraticCurveTo(-h + 3.2, 4.55, -h + 4.6, 4.65); gs.lineTo(h - 6.4, 4.7); gs.quadraticCurveTo(h - 5.2, 4.6, h - 3.7, 3.0); }
+  const glass = new THREE.ExtrudeGeometry(gs, { depth: bus ? W + 0.06 : W - 1.0, bevelEnabled: !bus, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 8 }); glass.translate(0, 0, -(bus ? W + 0.06 : W - 1.0) / 2);
+  const parts = [body, glass];
+  if (!bus) { const roof = new THREE.BoxGeometry(L * 0.33, 0.12, W - 1.3); roof.translate(-h + 4.6 + L * 0.165 - 0.6, 4.72, 0); parts.push(roof.toNonIndexed()); }
+  return { body: mergeGeometries(bus ? [body] : [body, parts[2]]), glass, wx, wr };
+}
+function buildCars(root) {
+  const v = new THREE.Vector3(), heads = [], tails = [], colours = [];
+  const grab = (o, list) => { const g = o.geometry, P = g.attributes.position, I = g.index ? g.index.array : null, n = I ? I.length : P.count;
+    for (let k = 0; k < n; k += 3) { v.set(0, 0, 0); for (let j = 0; j < 3; j++) v.add(new THREE.Vector3().fromBufferAttribute(P, I ? I[k + j] : k + j).applyMatrix4(o.matrixWorld)); v.multiplyScalar(1 / 3);
+      let c = list.find((q) => Math.hypot(q.x - v.x, q.z - v.z) < 6); if (!c) list.push(c = { x: 0, z: 0, n: 0, sx: 0, sz: 0 }); c.sx += v.x; c.sz += v.z; c.n++; c.x = c.sx / c.n; c.z = c.sz / c.n; } };
+  const old = [];
+  root.traverse((o) => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; const n = o.material.name;
+    if (n === 'Head_Light') grab(o, heads); else if (n === 'Tail_Light') grab(o, tails);
+    else if (/^Car_\d/.test(n)) { const g = o.geometry, P = g.attributes.position; for (let i = 0; i < P.count; i += 6) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); colours.push([v.x, v.z, o.material.color]); } }
+    else return; old.push(o); });
+  const cars = [];
+  for (const hd of heads) { let best = null, bd = 1e9; for (const t of tails) { const d = Math.hypot(t.x - hd.x, t.z - hd.z); if (d < bd && d < 45) { bd = d; best = t; } } if (!best) continue;
+    const cx = (hd.x + best.x) / 2, cz = (hd.z + best.z) / 2; let col = null, cd = 1e9; for (const [x, z, c] of colours) { const d = Math.hypot(x - cx, z - cz); if (d < cd) { cd = d; col = c; } }
+    cars.push({ x: cx, z: cz, yaw: Math.atan2(-(hd.z - best.z), hd.x - best.x), L: bd + 0.3, col: col ? col.clone() : new THREE.Color(0x888888) }); }
+  if (!cars.length) return 0;
+  for (const o of old) { if (o.geometry.index) o.geometry.setIndex([]); else o.visible = false; }
+  const W = 6.1, inv = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+  const paint = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.55, envMapIntensity: 1.2 });
+  const glassM = new THREE.MeshStandardMaterial({ color: 0x1b2633, roughness: 0.08, metalness: 0.6, envMapIntensity: 1.6 });
+  const tyreM = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.85 }), rimM = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, roughness: 0.3, metalness: 0.85 });
+  const headM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d6, emissiveIntensity: 1.4 }), tailM = new THREE.MeshStandardMaterial({ color: 0x8a0d0d, emissive: 0xff2020, emissiveIntensity: 1.2 });
+  const tyreG = new THREE.CylinderGeometry(1.3, 1.3, 0.85, isTouch ? 14 : 22); tyreG.rotateX(Math.PI / 2);
+  const rimG = new THREE.CylinderGeometry(0.78, 0.78, 0.9, isTouch ? 10 : 16); rimG.rotateX(Math.PI / 2);
+  const lampG = new THREE.BoxGeometry(0.2, 0.45, 1.3);
+  for (const bus of [false, true]) {
+    const list = cars.filter((c) => (c.L > 25) === bus); if (!list.length) continue;
+    const Lr = bus ? Math.max(...list.map((c) => c.L)) : 15.6, G = carGeos(Lr, W, bus);
+    const B = new THREE.InstancedMesh(G.body, paint, list.length), Gl = new THREE.InstancedMesh(G.glass, glassM, list.length);
+    const T = new THREE.InstancedMesh(tyreG, tyreM, list.length * 4), R = new THREE.InstancedMesh(rimG, rimM, list.length * 4);
+    const H = new THREE.InstancedMesh(lampG, headM, list.length * 2), Tl = new THREE.InstancedMesh(lampG, tailM, list.length * 2);
+    const place = (im, i, lx, ly, lz, c) => { const sc = c.L / Lr; q.setFromAxisAngle(up, c.yaw); const p = new THREE.Vector3(lx * sc, ly, lz).applyQuaternion(q).add(new THREE.Vector3(c.x, 0, c.z));
+      m4.compose(p, q, new THREE.Vector3(im === B || im === Gl ? sc : 1, 1, 1)).premultiply(inv); im.setMatrixAt(i, m4); };
+    list.forEach((c, i) => {
+      place(B, i, 0, 0, 0, c); B.setColorAt(i, c.col); place(Gl, i, 0, 0, 0, c);
+      let k = 0; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { place(T, i * 4 + k, sx * G.wx, 1.3, sz * (W / 2 - 0.3), c); place(R, i * 4 + k, sx * G.wx, 1.3, sz * (W / 2 - 0.25), c); k++; }
+      [-1, 1].forEach((sz, j) => { place(H, i * 2 + j, Lr / 2 + 0.12, bus ? 1.9 : 2.35, sz * 2.0, c); place(Tl, i * 2 + j, -Lr / 2 - 0.12, bus ? 1.9 : 2.45, sz * 2.0, c); });
+    });
+    for (const im of [B, Gl, T, R, H, Tl]) { im.computeBoundingBox(); im.computeBoundingSphere(); im.castShadow = !isTouch && (im === B); im.receiveShadow = true; root.add(im); }
+  }
+  return cars.length;
+}
 function buildGreenery(root) {
   root.updateMatrixWorld(true);
   const LITE = isTouch || LOW, inv = root.matrixWorld.clone().invert();
@@ -1273,8 +1335,8 @@ function buildNature() {
     side(b[0], b[2], b[1], b[2], 0, -1); side(b[0], b[3], b[1], b[3], 0, 1); side(b[0], b[2], b[0], b[3], -1, 0); side(b[1], b[2], b[1], b[3], 1, 0);
     while (spots.length > NT) spots.splice((rnd() * spots.length) | 0, 1);
     const tg = new THREE.CylinderGeometry(0.55, 1.0, 1, 7); tg.translate(0, 0.5, 0);
-    const cg = new THREE.SphereGeometry(1, isTouch ? 10 : 13, isTouch ? 7 : 9); const pa = cg.attributes.position, v = new THREE.Vector3();   // Phase 28: far woods, lighter
-    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = 1 + 0.2 * Math.sin(v.x * 5.1 + v.y * 3.3) * Math.cos(v.z * 4.7 - v.y * 2.1) + 0.11 * Math.sin(v.x * 11 + v.z * 9) + 0.06 * Math.sin(v.y * 17 + v.x * 13); v.multiplyScalar(k); v.y *= 0.78; pa.setXYZ(i, v.x, v.y, v.z); }
+    const cg = new THREE.SphereGeometry(1, isTouch ? 12 : 16, isTouch ? 8 : 11); const pa = cg.attributes.position, v = new THREE.Vector3();   // Phase 28: far woods, lighter
+    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = 1 + 0.2 * Math.sin(v.x * 5.1 + v.y * 3.3) * Math.cos(v.z * 4.7 - v.y * 2.1) + 0.05 * Math.sin(v.x * 7 + v.z * 6); v.multiplyScalar(k); v.y *= 0.78; pa.setXYZ(i, v.x, v.y, v.z); }   // Phase 38: gentler lumps, so the crowns read as soft foliage, not cut stone
     cg.computeVertexNormals();
     const tm = new THREE.MeshStandardMaterial({ color: 0x5b4432, roughness: 0.95 });
     const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
@@ -2360,7 +2422,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); buildSolar(root); buildSeats(root); buildStandWalls(root); const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); buildSolar(root); for (const f of [buildSeats, buildStandWalls, buildCars]) { try { f(root); } catch (e) { console.warn(f.name, e); } } const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
