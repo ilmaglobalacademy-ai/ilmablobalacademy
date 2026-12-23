@@ -713,6 +713,46 @@ function towerSignTex(lines) {
   const im = new Image(); im.onload = () => { const w = 560, h = w * im.height / im.width; g.drawImage(im, (W - w) / 2, 200, w, h); t.needsUpdate = true; }; im.src = 'assets/tour/tex/chest_emblem.png';
   return t;
 }
+// Phase 39: the name board over the main entrance. The raised 3D letters were low-poly (jagged edges), glowed into a
+// haze and sat off-centre next to a stray gold diamond. They are taken out and the board carries a crisp painted
+// panel: ILMA emblem at both ends, the name centred in the site's serif (Playfair Display), gold double frame.
+function mainSignTex() {
+  const W = 4096, H = 497, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 16;
+  let emb = null;
+  const draw = () => {
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#13643f'); bg.addColorStop(0.5, '#1a7a4e'); bg.addColorStop(1, '#0d4f31');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const gold = g.createLinearGradient(0, 0, 0, H); gold.addColorStop(0, '#f4dc9a'); gold.addColorStop(0.5, '#d4a853'); gold.addColorStop(1, '#b98a35');
+    g.strokeStyle = gold; g.lineWidth = 16; g.strokeRect(14, 14, W - 28, H - 28); g.lineWidth = 5; g.strokeRect(44, 44, W - 88, H - 88);
+    if (emb) { const h = H - 150, w = Math.min(h * emb.width / emb.height, 400); for (const x of [120, W - 120 - w]) g.drawImage(emb, x, 75, w, h); }
+    // the name: warm ivory with a thin gold edge and a soft shadow, centred, letter-spaced
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    // fit the name between the two emblems
+    const room = W - 2 * 560; let fs = 250; try { g.letterSpacing = '16px'; } catch (e) {}
+    for (; fs > 120; fs -= 6) { g.font = '700 ' + fs + 'px "Playfair Display", Georgia, "Times New Roman", serif'; if (g.measureText('ILMA GLOBAL ACADEMY').width <= room) break; }
+    g.shadowColor = 'rgba(0,20,10,.55)'; g.shadowBlur = 18; g.shadowOffsetY = 6;
+    g.fillStyle = '#fff6e0'; g.fillText('ILMA GLOBAL ACADEMY', W / 2, H / 2 + 6);
+    g.shadowBlur = 0; g.shadowOffsetY = 0; g.lineWidth = 4; g.strokeStyle = 'rgba(216,178,100,.9)'; g.strokeText('ILMA GLOBAL ACADEMY', W / 2, H / 2 + 6);
+    t.needsUpdate = true;
+  };
+  draw();
+  const im = new Image(); im.onload = () => { emb = im; draw(); }; im.src = 'assets/tour/tex/chest_emblem.png';
+  if (document.fonts && document.fonts.load) document.fonts.load('700 262px "Playfair Display"').then(draw).catch(() => {});
+  return t;
+}
+function buildMainSign(root) {
+  const v = new THREE.Vector3(), inSign = (q) => q.x > 60 && q.x < 140 && q.y > 48 && q.y < 62 && ((-q.z > -6 && -q.z < 6) || (-q.z > 80 && -q.z < 92));
+  root.traverse((o) => { if (!o.isMesh || !o.material || !/^(Letter_Cream|Letter_Gold)$/.test(o.material.name) || !o.geometry.index) return;
+    const g = o.geometry, p = g.attributes.position, idx = g.index.array, keep = [], t = (i) => inSign(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+    for (let k = 0; k < idx.length; k += 3) if (!(t(idx[k]) && t(idx[k + 1]) && t(idx[k + 2]))) keep.push(idx[k], idx[k + 1], idx[k + 2]);
+    if (keep.length < idx.length) g.setIndex(keep); });
+  let n = 0;
+  root.traverse((o) => { if (!o.isMesh || !o.material || o.material.name !== 'Sign_ILMA') return;
+    const m = o.material.clone(), tx = mainSignTex(); m.map = tx; m.emissiveMap = tx; m.emissive.setHex(0xffffff); m.emissiveIntensity = 0.42; m.roughness = 0.5; m.metalness = 0; m.toneMapped = true;
+    m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; m.needsUpdate = true; o.material = m; n++; });
+  return n;
+}
 function buildTowerSigns(root) {
   // the old raised letters in front of the two banners go; the new panel carries the words
   const v = new THREE.Vector3(), inSign = (q) => ((q.x > -123 && q.x < -85) || (q.x > 285 && q.x < 323)) && q.y > 12 && q.y < 61 && -q.z > -14 && -q.z < -1;
@@ -2422,7 +2462,7 @@ function load(place, onProgress) {
         });
       }
       if (PLACES[place].wing) clearStairFoot(root);
-      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); buildSolar(root); for (const f of [buildSeats, buildStandWalls, buildCars]) { try { f(root); } catch (e) { console.warn(f.name, e); } } const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
+      if (place === 'campus') { buildFountain(root); buildPalms(root); buildHedges(root); buildPathLights(root); buildPlazaDecor(root); buildTowerSigns(root); buildCanopies(root); buildMasts(root); buildSolar(root); for (const f of [buildSeats, buildStandWalls, buildCars, buildMainSign]) { try { f(root); } catch (e) { console.warn(f.name, e); } } const gr = new URLSearchParams(location.search).has('nogreen') ? {} : buildGreenery(root); if (new URLSearchParams(location.search).has('debug')) { console.log('greenery', JSON.stringify(gr)); window.__dbgR = () => renderer.info.render; window.__drone = drone; } }
       if (PLACES[place].mirror) mirrorWing(root);
       if (PLACES[place].wing) liftCutout(root, PLACES[place].sg);
       if (place === 'campus' && !new URLSearchParams(location.search).has('nochunk')) { const n = chunkify(root); if (new URLSearchParams(location.search).has('debug')) console.log('greenery chunks', n); }
