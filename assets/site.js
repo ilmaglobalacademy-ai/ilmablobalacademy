@@ -88,15 +88,22 @@
     $("#ctryCount").textContent = P.countries.length;
     const only = (k) => P.leaderboard.filter((g) => g.by && g.by[k]).map((g) => ({ ...g, total: g.by[k], purpose: k })).sort((a, b) => b.total - a.total);
     const lists = { top: P.leaderboard, brick: only("Sponsor a brick"), student: only("Sponsor a student") };
+    // a name too long for its box glides slowly to its end and back, so every name can be read in full
+    const fitNames = (root) => requestAnimationFrame(() => root.querySelectorAll('.mq').forEach((b) => {
+      const sp = b.firstElementChild, over = sp.scrollWidth - b.clientWidth;
+      b.classList.toggle('run', over > 2);
+      if (over > 2) { b.style.setProperty('--mq', -(over + 6) + 'px'); b.style.setProperty('--mqd', Math.max(5, 3 + over / 22) + 's'); }
+    }));
+    if (!window.__mqR) { window.__mqR = 1; let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { const bd = document.getElementById('board'); if (bd) fitNames(bd); }, 200); }); }
     const podium = (L) => {
       const slot = (g, r) => {
         if (!g) return `<div class="lb-pc r${r} open"><span class="lb-crown"><svg class="i"><use href="#i-crown"/></svg></span><span class="lb-ring"><span class="lb-av"><i>?</i></span><em>${r}</em></span><b>Your name here</b><strong>—</strong><a class="pill" href="donate.html">Take this spot</a></div>`;
-        return `<div class="lb-pc r${r}">${r === 1 ? '<svg class="i lb-lr"><use href="#i-laurel"/></svg>' : ""}<span class="lb-crown"><svg class="i"><use href="#i-crown"/></svg></span><span class="lb-ring">${av(g.name, g.photo)}<em>${r}</em></span><b>${esc(g.name)}</b><strong>${full(g.total)}</strong><span class="pill">${esc(tag(g)[0])}</span></div>`;
+        return `<div class="lb-pc r${r}">${r === 1 ? '<svg class="i lb-lr"><use href="#i-laurel"/></svg>' : ""}<span class="lb-crown"><svg class="i"><use href="#i-crown"/></svg></span><span class="lb-ring">${av(g.name, g.photo)}<em>${r}</em></span><b class="mq"><span>${esc(g.name)}</span></b><strong>${full(g.total)}</strong><span class="pill">${esc(tag(g)[0])}</span></div>`;
       };
       return `<div class="lb-podium">${slot(L[1], 2)}${slot(L[0], 1)}${slot(L[2], 3)}<div class="lb-stage"></div></div>`;
     };
     const table = (rows, head) => `<div class="lb-table"><div class="lb-th"><span>#</span><span>${head}</span><span>Contribution</span></div>${rows}</div>`;
-    const row = (g, i) => { const [t, ic] = tag(g); return `<div class="lb-tr"><span class="rk">${i + 1}</span>${av(g.name, g.photo)}<span class="nm"><b>${esc(g.name)}</b><small><svg class="i"><use href="#${ic}"/></svg>${esc(t)}${g.via ? `<span class="lb-via">via ${esc(g.via)}</span>` : ""}</small></span><span class="am">${full(g.total)}</span></div>`; };
+    const row = (g, i) => { const [t, ic] = tag(g); return `<div class="lb-tr"><span class="rk">${i + 1}</span>${av(g.name, g.photo)}<span class="nm"><b class="mq"><span>${esc(g.name)}</span></b><small><svg class="i"><use href="#${ic}"/></svg>${esc(t)}${g.via ? `<span class="lb-via">via ${esc(g.via)}</span>` : ""}</small></span><span class="am">${full(g.total)}</span></div>`; };
     const empty = { top: "Be the first name on the wall.", brick: "No brick donors yet. Sponsor a brick for ₹500.", student: "No student sponsors yet. Sponsor a student for ₹2,000 a month." };
     const show = (t) => {
       if (t === "country") {
@@ -108,6 +115,7 @@
       const L = lists[t];
       const rest = L.slice(3, 50).map((g, i) => row(g, i + 3)).join("");
       board.innerHTML = podium(L) + (rest ? table(rest, "Supporter") : `<div class="lb-empty">${L.length > 3 ? "" : L.length ? "More supporters will appear here as gifts are verified." : empty[t]} <a href="donate.html">Donate now →</a></div>`);
+      fitNames(board);
     };
     const tabs = $("#lbTabs");
     tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $$("button", tabs).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); }); show(b.dataset.t); });
