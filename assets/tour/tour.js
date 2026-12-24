@@ -694,7 +694,7 @@ function buildPlazaDecor(root) {
   }
   // Phase 33: soft round shrubs (smooth normals, gentle lumps) covered in small leaves and five-petal blossoms,
   // instead of faceted coloured blobs
-  const fg = new THREE.SphereGeometry(1, 28, 18); { const p = fg.attributes.position; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i); const k = 0.86 + 0.14 * Math.sin(v.x * 4.1 + v.z * 2.3) * Math.cos(v.z * 3.7 - v.y * 2.9) + 0.04 * Math.sin(v.y * 5.0 + v.x * 4.0); p.setXYZ(i, v.x * k, Math.max(-0.25, v.y) * k * 0.82, v.z * k); } fg.computeVertexNormals(); }
+  const fg = new THREE.SphereGeometry(1, LOW ? 12 : isTouch ? 18 : 28, LOW ? 8 : isTouch ? 12 : 18);   // Phase 44: lighter on phones { const p = fg.attributes.position; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i); const k = 0.86 + 0.14 * Math.sin(v.x * 4.1 + v.z * 2.3) * Math.cos(v.z * 3.7 - v.y * 2.9) + 0.04 * Math.sin(v.y * 5.0 + v.x * 4.0); p.setXYZ(i, v.x * k, Math.max(-0.25, v.y) * k * 0.82, v.z * k); } fg.computeVertexNormals(); }
   const fm = new THREE.MeshStandardMaterial({ roughness: 0.62, color: 0xffffff });
   foliage(fm, { h0: 0, h1: 3, sway: 0.03, flutter: 0.02, vary: 0.1, rough: 0.6, clump: 0.15, leaf: 1.9, petal: true, dense: true });
   const F = new THREE.InstancedMesh(fg, fm, fl.length), col = new THREE.Color(), pinks = [0xd9407f, 0xe85a9c, 0xc23270, 0xf07fb4, 0xf4f0e8];
@@ -959,11 +959,11 @@ function carGeos(L, W, bus) {
   }
   const wx = bus ? h - 6.2 : h - 2.75, wr = 1.3;   // wheel arches
   sh.lineTo(wx + wr + 0.25, 0.95); sh.absarc(wx, 0.95, wr + 0.25, 0, Math.PI, false); sh.lineTo(-wx + wr + 0.25, 0.95); sh.absarc(-wx, 0.95, wr + 0.25, 0, Math.PI, false); sh.lineTo(-h, 0.95);
-  const body = new THREE.ExtrudeGeometry(sh, { depth: W - 0.5, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 3, curveSegments: 10 }); body.translate(0, 0, -(W - 0.5) / 2);
+  const body = new THREE.ExtrudeGeometry(sh, { depth: W - 0.5, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: LOW ? 1 : 3, curveSegments: LOW ? 5 : 10 }); body.translate(0, 0, -(W - 0.5) / 2);
   const gs = new THREE.Shape();
   if (bus) { gs.moveTo(-h + 0.6, 2.8); gs.lineTo(-h + 0.6, 4.7); gs.lineTo(h - 0.3, 4.7); gs.lineTo(h + 0.05, 3.0); gs.lineTo(h + 0.05, 2.8); }
   else { gs.moveTo(-h + 2.3, 3.0); gs.quadraticCurveTo(-h + 3.2, 4.55, -h + 4.6, 4.65); gs.lineTo(h - 6.4, 4.7); gs.quadraticCurveTo(h - 5.2, 4.6, h - 3.7, 3.0); }
-  const glass = new THREE.ExtrudeGeometry(gs, { depth: bus ? W + 0.06 : W - 1.0, bevelEnabled: !bus, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 8 }); glass.translate(0, 0, -(bus ? W + 0.06 : W - 1.0) / 2);
+  const glass = new THREE.ExtrudeGeometry(gs, { depth: bus ? W + 0.06 : W - 1.0, bevelEnabled: !bus, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: LOW ? 1 : 3, curveSegments: LOW ? 4 : 8 }); glass.translate(0, 0, -(bus ? W + 0.06 : W - 1.0) / 2);
   const parts = [body, glass];
   if (!bus) { const roof = new THREE.BoxGeometry(L * 0.33, 0.12, W - 1.3); roof.translate(-h + 4.6 + L * 0.165 - 0.6, 4.72, 0); parts.push(roof.toNonIndexed()); }
   return { body: mergeGeometries(bus ? [body] : [body, parts[2]]), glass, wx, wr };
@@ -4700,7 +4700,7 @@ $('#rotate').addEventListener('click', gameMode);
     // Phase 31: after the first visit every file stays on the device (service worker), and the other places download
     // quietly in the background on Wi-Fi / 4G, so going inside any building later opens from storage
     setTimeout(async () => {
-      const cn = navigator.connection || {}; if (cn.saveData || /2g|3g/.test(cn.effectiveType || '')) return;
+      const cn = navigator.connection || {}; if (VLOW || cn.saveData || /2g|3g/.test(cn.effectiveType || '')) return;   // Phase 44: weak phones fetch each place only when walking up to it
       const urls = [...new Set(Object.values(PLACES).map((p) => p.url).filter(Boolean))];
       for (const u of urls) { try { await fetch(u, { priority: 'low' }); } catch (e) {} await wait(300); }
     }, 8000);
