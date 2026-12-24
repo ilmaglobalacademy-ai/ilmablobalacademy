@@ -39,6 +39,17 @@ const urlQ = new URLSearchParams(location.search).get('q');
 const QPICK = QLEVELS.includes(urlQ) ? urlQ : QLEVELS.includes(savedQ) ? savedQ : 'auto';
 const Q = QPICK === 'auto' ? autoQuality() : QPICK;
 const ULTRA = Q === 'ultra', HIGH = Q === 'high' || ULTRA, LOW = Q === 'low';
+// Phase 43: a "lite" step under Low for weak phones (old Mali / Adreno 5xx / PowerVR GPUs, 3 GB memory or 4 cores):
+// 1x resolution, no shadows, fewer far woods, leafy trees drawn in full only close by. ?vlow forces it.
+function weakGPU() {
+  try { const c = document.createElement('canvas'), gl = c.getContext('webgl'); if (!gl) return true;
+    const e = gl.getExtension('WEBGL_debug_renderer_info'), r = e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : '';
+    const lc = gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext();
+    return /Mali-(4\d\d|T\d+|G31|G51|G52|G57)|Adreno \(TM\) ([2-5]\d\d|60\d|61\d)|PowerVR|SGX|GE8\d{3}|IMG |Intel\(R\) HD Graphics( [2-5]\d{3})?$/i.test(r);
+  } catch (e) { return false; }
+}
+const VLOW = new URLSearchParams(location.search).has('vlow') || (LOW && isTouch && ((navigator.deviceMemory || 4) <= 3 || (navigator.hardwareConcurrency || 4) <= 4 || weakGPU()));
+let LODK = VLOW ? 0.6 : 1;   // scales the near/far switch distance of leafy trees; the adaptive loop can lower it
 // Phase 24: HD graphics pack: 2K interior materials (marble, walls, oak, fabrics …), downloaded once before the tour
 // starts and then served from the browser cache. High and Ultra always use it; Medium on phones with 6 GB+ memory.
 const HDTEX = HIGH || (Q === 'medium' && (navigator.deviceMemory || 4) >= 6);
@@ -46,7 +57,7 @@ const HDSET = new Set(['ceil', 'fabric', 'leather', 'marble', 'oak', 'velvet', '
 // Phase 28: the campus lawns and roads get 2K maps too (same Poly Haven CC0 sets as the 1K ones: leafy_grass, asphalt_02)
 for (const n of ['grass_diff', 'grass_nor', 'grass_rough', 'asphalt_diff']) HDSET.add(n);
 const QSET = {
-  low: { pr: isTouch ? 1.25 : 1, shadow: 2048, shadowType: THREE.PCFShadowMap, bloom: false, smaa: isTouch },   // phones: keep edges clean (cheap at this resolution)
+  low: { pr: isTouch && !VLOW ? 1.25 : 1, shadow: 2048, shadowType: THREE.PCFShadowMap, bloom: false, smaa: isTouch },   // phones: keep edges clean (cheap at this resolution)
   medium: { pr: isTouch ? 1.5 : 1.25, shadow: 2048, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
   high: { pr: 1.5, shadow: 4096, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
   ultra: { pr: 2, shadow: 4096, shadowType: THREE.PCFSoftShadowMap, bloom: true, smaa: true },
@@ -1021,11 +1032,11 @@ function buildGreenery(root) {
   for (const nm of ['Shrub', 'Tree_Dark']) for (const F of found[nm]) {
     const drop = new Set(); let boxes = []; const split = {};
     for (const [r, b] of F.comp) { const s = b.getSize(v); const w = Math.max(s.x, s.z), h = s.y;
-      { const c = b.getCenter(new THREE.Vector3()); if (c.x < -215 || c.x > 435 || c.z < -125 || c.z > 400) continue; }   // the far woods stay as they are
+      { const c = b.getCenter(new THREE.Vector3()); if (c.x < -215 || c.x > 435 || c.z < (LOW ? -75 : -125) || c.z > 400) continue; }   // the far woods stay as they are
       const ok = nm === 'Shrub' ? (w < 5 && h > 0.25 && w / Math.max(0.1, Math.min(s.x, s.z)) < 2.6) : (w < 16 && h > 1.2);
       if (!ok) {
         // joined rows and clumps: split them into single plants at the tops of the height map
-        const far = nm === 'Tree_Dark' ? w > 260 : w > 120;   // Phase 42: the big joined groves inside the walls split too
+        const far = nm === 'Tree_Dark' ? w > (LOW ? 60 : 260) : w > 120;   // Phase 43: low keeps the lighter set   // Phase 42: the big joined groves inside the walls split too
         if (far || h < 0.3 || b.min.y > 5) continue;
         if (nm === 'Shrub') { const c = b.getCenter(new THREE.Vector3()); if (c.x > 15 && c.x < 185 && c.z > 4.4 && c.z < 13.6 && b.max.y < 2.4) { drop.add(r); continue; } }
         (split[nm] ||= new Map()).set(r, { b: b.clone(), cells: new Map() }); drop.add(r); continue;
@@ -1084,7 +1095,7 @@ function buildGreenery(root) {
 const LODS = []; let lodTick = 0;
 function updateLOD() {
   const cx = camera.position.x, cz = camera.position.z;
-  for (const L of LODS) { const near = Math.hypot(L.x - cx, L.z - cz) < L.d; L.near.visible = near; if (L.far) L.far.visible = !near; }
+  for (const L of LODS) { const near = Math.hypot(L.x - cx, L.z - cz) < L.d * LODK; L.near.visible = near; if (L.far) L.far.visible = !near; }
 }
 function chunkify(root, CS = isTouch ? 160 : 100, MCS = isTouch ? 160 : 110) {
   root.updateMatrixWorld(true);
@@ -1457,7 +1468,7 @@ function buildNature() {
     const land = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
     land.position.set(cc.x, -2.5, cc.z); land.receiveShadow = false; natureGroup.add(land);
     // scattered woods out to the haze (cheap: no shadows, few faces)
-    const NW = LOW ? 120 : isTouch ? 260 : 600, wg = new THREE.IcosahedronGeometry(1, 1), wm = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const NW = VLOW ? 50 : LOW ? 120 : isTouch ? 260 : 600, wg = new THREE.IcosahedronGeometry(1, 1), wm = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const woods = new THREE.InstancedMesh(wg, wm, NW), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pp = new THREE.Vector3(), Cl = new THREE.Color();
     let n = 0, tries = 0;
     while (n < NW && tries++ < NW * 20) {
@@ -2999,7 +3010,7 @@ async function go(place, opts = {}) {
   scene.background = CL ? SKYPHOTO : new THREE.Color(0xe9e4da);
   scene.backgroundIntensity = 1; scene.backgroundRotation.set(0, SKYROT, 0); scene.environmentRotation.set(0, SKYROT, 0);
   scene.environment = CL ? (skyEnv || envTex) : (ROOMENV[place] || envTex);
-  sun.castShadow = CL || INSHADOW; natureGroup.visible = CL;
+  sun.castShadow = (CL || INSHADOW) && !VLOW; natureGroup.visible = CL;
   camera.near = place === 'campus' ? 1.5 : CL ? 0.5 : 0.3; camera.far = CL ? 3000 : 600; camera.updateProjectionMatrix();
   bloom.strength = CL ? 0.28 : 0.14; bloom.threshold = CL ? 0.92 : 1.15; bloom.radius = 0.5;
   scene.fog = P.fog ? new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]) : null;
@@ -4365,7 +4376,8 @@ if (showFps) fpsEl.hidden = false;
 let lastFrameT = 0;
 function frame() {
   // Phase 32: phones with 120 Hz screens draw at 60: steady, and the phone does not heat up and slow down later
-  if (isTouch) { const now = performance.now(); if (now - lastFrameT < 10) { requestAnimationFrame(frame); return; } lastFrameT = now; }
+  const capMs = perf.cap30 ? 30 : isTouch ? 10 : 0;   // Phase 43: a device that cannot hold 50 even at the lowest step runs at a steady 30
+  if (capMs) { const now = performance.now(); if (now - lastFrameT < capMs) { requestAnimationFrame(frame); return; } lastFrameT = now; }
   if (gamePaused()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   const dt = Math.min(clock.getDelta(), 0.05);
   updateTufts(dt); updateNature(dt); life.update(dt, clock.elapsedTime); sfx.tick(dt);
@@ -4466,7 +4478,7 @@ function frame() {
   // and only step down after two slow checks in a row.
   if (performance.now() < perf.hold) { perf.n = 0; perf.t = 0; }
   if (perf.n === 120) {
-    const slow = perf.t / perf.n > 1 / 50 && !photo.on, fast = perf.t / perf.n < 1 / 58;
+    const slow = perf.t / perf.n > (perf.cap30 ? 1 / 26 : 1 / 50) && !photo.on, fast = perf.t / perf.n < 1 / 58;
     perf.slow = slow ? (perf.slow || 0) + 1 : 0;
     // Phase 23e: a device that has room to spare gets its sharpness back, slowly (never above the quality's own cap)
     perf.fast = fast ? (perf.fast || 0) + 1 : 0;
@@ -4479,6 +4491,9 @@ function frame() {
       const pr = renderer.getPixelRatio(); const setPR = (v) => { perf.badPR = pr; perf.pendPR = v; };
       if (gtao && gtao.enabled) { if (!perf.aoOff) perf.aoOff = true; }
       else if (pr > 1) setPR(Math.max(1, pr - 0.25));
+      // Phase 43: at 1x and still slow: draw full leafy trees only nearer, then hold a steady 30 fps
+      else if (LODK > 0.45) LODK = Math.max(0.4, LODK * 0.7);
+      else if (!perf.cap30) { perf.cap30 = true; perf.hold = performance.now() + 2000; }
       // Phase 31: never below 1x: under it the picture breaks up into blocks
     }
     perf.n = 0; perf.t = 0;
@@ -4486,7 +4501,7 @@ function frame() {
   perf.fn++; perf.ft += dt;
   if (showFps && perf.ft >= 0.5) {
     const i = renderer.info.render;
-    fpsEl.textContent = `${Math.round(perf.fn / perf.ft)} FPS · ${Q}${QPICK === 'auto' ? ' (auto)' : ''} · ${i.calls} draws · ${(i.triangles / 1000).toFixed(0)}k tris · ${renderer.info.memory.textures} tex`;
+    fpsEl.textContent = `${Math.round(perf.fn / perf.ft)} FPS · ${Q}${VLOW ? '-lite' : ''}${QPICK === 'auto' ? ' (auto)' : ''}${perf.cap30 ? ' · 30cap' : ''} · ${i.calls} draws · ${(i.triangles / 1000).toFixed(0)}k tris · ${renderer.info.memory.textures} tex`;
     perf.fn = 0; perf.ft = 0;
   }
   if (!showFps && perf.ft > 5) { perf.fn = 0; perf.ft = 0; }
