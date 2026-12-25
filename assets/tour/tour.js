@@ -1882,15 +1882,19 @@ const PLACES = {
     portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
   },
   science: {
-    url: 'assets/tour/science.glb?v=20261218p8', eye: 5.2, fog: null, exposure: 0.9, envI: 0.55,
+    url: 'assets/tour/science.glb?v=20261225sl2', eye: 5.2, fog: null, exposure: 1.0, envI: 0.7,
     start: { p: [0, 4], yaw: 0 },
     bounds: [-19.2, 19.2, 1, 31],
     boxes: [
-      ...[-8, 8].flatMap((x) => [9, 15.5, 22].map((y) => [x - 6.1, x + 6.1, y - 1.8, y + 1.8])),   // lab benches
-      [-5.1, 5.1, 25.7, 28.5], [12.3, 19.8, 28.2, 32],                                     // demonstration bench, fume hood
-      [18.1, 20, 3, 11], [18.1, 20, 18, 26],                                               // chemical cabinets
+      [-7.7, 7.7, 10.6, 16.2], [-6.2, 6.2, 21.0, 24.8],                                   // centre islands
+      [-20, -17.2, 2.1, 29.7], [17.2, 20, 2.1, 29.7],                                     // wall counters
+      [-17.6, -9.5, 29.4, 32], [9.5, 17.6, 29.4, 32], [-9.7, 9.7, 31.2, 32],               // front counters, feature wall
     ],
-    circles: [[-18.4, 1.6, 0.6], [-18.6, 30.4, 0.8]],
+    circles: [
+      [-10.6, 27.6, 1.0], [14.4, 20, 1.3],                                                // skeleton, telescope
+      [-18.6, 1.3, 0.8], [18.6, 1.3, 0.8], [-8.6, 30.8, 0.75], [8.6, 30.8, 0.75], [-18.6, 30.7, 0.7], [18.6, 30.7, 0.7],
+      ...[[-4.6, 9], [-1.6, 9], [1.6, 9], [4.6, 9], [-4.6, 17.9], [4.6, 17.9], [-9.3, 13.4], [9.3, 13.4], [-3.5, 19.4], [3.5, 19.4], [-7.8, 22.9], [7.8, 22.9]].map(([x, y]) => [x, y, 0.65]),   // stools
+    ],
     labels: [],
     portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
   },
@@ -2012,7 +2016,7 @@ const SIDE_ROOM = [null, { owner: 'science', guest: 'library', teachers: 'comput
 const SIDE_Y = { owner: 35, guest: 51, teachers: 67 };
 const ROOM_INTRO = {
   medical: 'The campus clinic: reception, a waiting area, the doctor\'s room with an examination couch, a vitals monitor and an eye chart, a pharmacy, a stretcher and oxygen, with the hadith on cures (Sahih al-Bukhari 5678).',
-  science: 'Lab benches with sinks, microscopes, beakers and burners, a periodic table, safety rules and a fume hood.',
+  science: 'A bright lab with black-top benches, coloured glassware, glass reagent cabinets, a science screen, a telescope and a skeleton model.',
   library: 'A quiet reading room: reading tables with green lamps, tall bookshelves, a reading corner and the first word revealed in the Qur\'an: Iqra.',
   computer: 'The Digital Skills & AI Center: rows of PCs with coding lessons, a projector screen and a network rack.',
   common: 'The hostel common room: sofas around a TV lounge, a table-tennis table, a carrom board, shelves of board games and bean bags.',
@@ -2079,7 +2083,7 @@ const INTRO = {
   owner: ["Founder & Chairman's Office", 'The office of the founder: an executive desk, a three-screen workstation, filing cabinets and concept certificates. The door behind you leads back to the corridor; the right door goes to the Teachers\' Office.'],
   library: ['Library', 'Reading tables with green lamps, tall bookshelves, a reading corner by the windows and the first word revealed in the Qur\'an: Iqra. The door behind you leads back to the campus.'],
   medical: ['Medical Centre', 'The campus clinic: reception, a waiting area, the doctor\'s room with an examination couch and an eye chart, a pharmacy, a stretcher and oxygen. The door behind you leads back to the campus.'],
-  science: ['Science Lab', 'Lab benches with sinks, microscopes, beakers and burners, a periodic table, safety rules and a fume hood. The door behind you leads back to the campus.'],
+  science: ['Science Lab', 'A bright lab with black-top island benches, coloured glassware, glass reagent cabinets, big windows, a science screen, a telescope and a skeleton model. The door behind you leads back to the campus.'],
   computer: ['Computer Lab', 'The Digital Skills & AI Center: rows of PCs with coding lessons, a projector screen and a network rack. The door behind you leads back to the campus.'],
   admin: ['Admin Office', 'Counters for admissions, fees and enquiries, staff desks, record racks and a waiting area. The door behind you leads back to the campus.'],
   exam: ['Exam Office', 'Locked almirahs for question papers, sealed packets, the exam schedule and a results board. The door behind you leads back to the campus.'],
@@ -2276,12 +2280,15 @@ const TOUR = {
     { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned medical centre. Help us build it.', end: true },
   ],
   science: [
-    { p: [0, 4], look: [0, 32, 6], t: 'Science Lab', d: 'Black-top lab benches with sinks and gas taps, microscopes, beakers and Bunsen burners.' },
-    { p: [0, 12.3] },
-    { p: [0, 12.3], look: [-8, 15.5, 3], t: 'Lab Benches', d: 'Each bench has a sink, glassware, a microscope and stools for group experiments.' },
-    { p: [0, 24.2], look: [0, 32, 6], t: 'Periodic Table', d: 'The periodic table of the elements, lab safety rules and the demonstration bench.' },
-    { p: [10, 24.2], look: [16, 30, 5], t: 'Fume Hood', d: 'A fume hood for safe experiments, with chemical storage on the right wall.' },
-    { p: [0, 24.2] },
+    { p: [0, 4], look: [0, 32, 6], t: 'Science Lab', d: 'A bright, modern lab: white benches with black tops, big windows on both sides and the ILMA feature wall ahead.' },
+    { p: [0, 8.4], look: [0, 13, 3], t: 'Central Island', d: 'Coloured flasks and beakers, a sink with a gooseneck tap, a microscope and a DNA model for group experiments.' },
+    { p: [11, 8.4] },
+    { p: [11, 19], look: [17, 20, 4.5], t: 'Telescope and Windows', d: 'A telescope by the big windows, and wall counters with sinks and microscopes on both sides.' },
+    { p: [11, 27] },
+    { p: [0, 27], look: [0, 32, 7], t: 'Feature Wall', d: 'The ILMA emblem, a science screen and STEM posters, with lit open shelves of reagents on both sides.' },
+    { p: [-11, 27] },
+    { p: [-11, 12], look: [-20, 6, 7], t: 'Glass Cabinets', d: 'Glass-door cabinets of coloured reagents, with the SCIENCE LAB lettering above the windows.' },
+    { p: [-11, 8.4] },
     { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned science lab. Help us build it.', end: true },
   ],
   computer: [
@@ -4580,6 +4587,29 @@ function ceilingFans(root, spots) {
 function dressRoom(place, root) {
   if (root.userData.dressed) return; root.userData.dressed = true;
   warmLights(root, place);
+  if (place === 'science') {                        // white lab: a soft fill from above and below (white floor bounce), so the ceiling and cabinets read white, not grey
+    const fill = new THREE.HemisphereLight(0xfffaf2, 0xdcd8d0, 1.25); fill.name = 'LabFill'; root.add(fill);
+    // polished white marble tiles (large format, faint grey veins, thin grout) instead of the warm lobby marble
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    g.fillStyle = '#f3f3f1'; g.fillRect(0, 0, 512, 512);
+    let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let k = 0; k < 9; k++) {
+      g.strokeStyle = `rgba(150,150,155,${0.05 + rnd() * 0.08})`; g.lineWidth = 0.6 + rnd() * 1.6; g.beginPath();
+      let x = rnd() * 512, y = rnd() * 512; g.moveTo(x, y);
+      for (let j = 0; j < 7; j++) { x += (rnd() - 0.3) * 120; y += (rnd() - 0.5) * 90; g.lineTo(x, y); }
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(160,160,160,0.55)'; g.fillRect(0, 0, 512, 2); g.fillRect(0, 0, 2, 512);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if ((m.name || '').replace(/\.\d+$/, '') !== 'Floor') continue;
+        m.map = t; m.normalMap = null; m.roughnessMap = null; m.aoMap = null; m.color.set(0xffffff);
+        m.roughness = 0.14; m.metalness = 0; m.envMapIntensity = 1.1; worldUV(m, 1 / 9); m.needsUpdate = true;
+      }
+    });
+  }
   if (place === 'classroom') {                      // 16: afternoon sun through the west windows: light shafts + sun patches
     const beamT = glowTex((g) => { const gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, 'rgba(255,214,150,0.9)'); gr.addColorStop(1, 'rgba(255,214,150,0)');
       g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const e = g.createLinearGradient(0, 0, 0, 128); e.addColorStop(0, 'rgba(0,0,0,1)'); e.addColorStop(0.25, 'rgba(0,0,0,0)'); e.addColorStop(0.75, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,1)');
