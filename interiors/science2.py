@@ -147,13 +147,17 @@ def atom(cx, cy, cz, r, axis, m='SL_Letter', name='ATOM_ICON'):
     sphere(m, cx, cy, cz, r * 0.2, name + '_NUCLEUS')
 atom(-W + 0.35, 6.0, 10.95, 0.95, 'x')
 def microscope_icon(x, y, z, s, face):
-    """flat green microscope silhouette on the right wall (face -1 looks towards -x)"""
-    xx = x + face * 0.06
-    box('SL_Letter', xx - 0.06, xx + 0.06, y - 0.9 * s, y + 0.9 * s, z - 1.3 * s, z - 1.1 * s, 'MICROSCOPE_ICON_BASE')
-    box('SL_Letter', xx - 0.06, xx + 0.06, y - 0.15 * s, y + 0.15 * s, z - 1.1 * s, z - 0.5 * s, 'MICROSCOPE_ICON_POST')
-    box('SL_Letter', xx - 0.06, xx + 0.06, y - 0.55 * s, y + 0.25 * s, z - 0.62 * s, z - 0.5 * s, 'MICROSCOPE_ICON_STAGE')
-    t = tube('SL_Letter', [(xx, y + 0.1 * s, z - 0.5 * s), (xx, y + 0.35 * s, z + 0.1 * s), (xx, y + 0.1 * s, z + 0.7 * s)], 0.12 * s, 'MICROSCOPE_ICON_ARM')
-    tube('SL_Letter', [(xx, y - 0.45 * s, z - 0.25 * s), (xx, y - 0.05 * s, z + 1.15 * s)], 0.17 * s, 'MICROSCOPE_ICON_TUBE')
+    """green microscope symbol on a side wall (face -1 looks towards -x): u = right as seen from the room, v = up"""
+    xx = x + face * 0.07; P = lambda u, v: (xx, y + face * u * s, z + v * s)
+    def slab(u0, u1, v0, v1, nm):
+        a, b = P(u0, v0), P(u1, v1); box('SL_Letter', xx - 0.07, xx + 0.07, min(a[1], b[1]), max(a[1], b[1]), min(a[2], b[2]), max(a[2], b[2]), nm)
+    slab(-0.85, 0.85, -1.25, -1.06, 'MICROSCOPE_ICON_BASE'); slab(-0.62, -0.36, -1.06, -0.2, 'MICROSCOPE_ICON_PILLAR')
+    slab(-0.45, 0.6, -0.66, -0.54, 'MICROSCOPE_ICON_STAGE')
+    tube('SL_Letter', [P(-0.5, -0.25), P(-0.66, 0.2), P(-0.52, 0.62), P(-0.2, 0.86)], 0.1 * s, 'MICROSCOPE_ICON_ARM')
+    tube('SL_Letter', [P(0.08, -0.32), P(-0.32, 0.95)], 0.17 * s, 'MICROSCOPE_ICON_TUBE')
+    tube('SL_Letter', [P(-0.32, 0.95), P(-0.42, 1.28)], 0.12 * s, 'MICROSCOPE_ICON_EYEPIECE')
+    tube('SL_Letter', [P(0.08, -0.32), P(0.12, -0.5)], 0.08 * s, 'MICROSCOPE_ICON_OBJECTIVE')
+    sphere('SL_Letter', *P(-0.6, 0.12), 0.13 * s, 'MICROSCOPE_ICON_KNOB', seg=10)
 microscope_icon(W - 0.08, 29.0, 10.95, 0.95, -1)
 
 # ------------------------------------------------------------- benches
@@ -322,21 +326,47 @@ for sx in (-1, 1):
 # ------------------------------------------------------------- props: skeleton, telescope, plants
 CUR[0] = '08_PROPS'
 def skeleton(x, y, name='SKELETON_MODEL'):
-    cyl('Black_Matte', x, y, 0, 0.12, 0.9, 24, name + '_STAND_BASE'); cyl('Chrome', x + 0, y + 0.45, 0.12, 6.0, 0.05, 8, name + '_STAND_POLE')
-    sphere('Bone', x, y, 5.95, 0.42, name + '_SKULL', 0.85, 0.95, 1.05, 20); box('Black_Matte', x - 0.18, x - 0.06, y - 0.36, y - 0.33, 5.95, 6.08, name + '_EYE'); box('Black_Matte', x + 0.06, x + 0.18, y - 0.36, y - 0.33, 5.95, 6.08, name + '_EYE')
-    sphere('Bone', x, y - 0.05, 5.62, 0.25, name + '_JAW', 1, 1, 0.6, 12)
-    tube('Bone', [(x, y + 0.05, 5.45), (x, y + 0.1, 4.6), (x, y + 0.05, 3.7), (x, y, 3.3)], 0.07, name + '_SPINE')
-    for k in range(6):
-        z = 5.05 - k * 0.22; r = 0.55 - abs(k - 2) * 0.05
-        t = torus('Bone', x, y - 0.1, z, r, 0.035, name + '_RIB'); t.scale = (1, 0.62, 1)
-    t = torus('Bone', x, y, 3.25, 0.42, 0.09, name + '_PELVIS'); t.scale = (1, 0.6, 0.8)
+    """anatomy teaching skeleton on a rolling stand (life size, about 5 ft 9 in)"""
+    cyl('Black_Matte', x, y + 0.2, 0, 0.14, 0.95, 24, name + '_STAND_BASE')
+    for k in range(5):
+        a = 2 * math.pi * k / 5; sphere('Black_Matte', x + 0.85 * math.cos(a), y + 0.2 + 0.85 * math.sin(a), 0.1, 0.1, name + '_CASTER', seg=6)
+    cyl('Chrome', x, y + 0.55, 0.14, 6.55, 0.05, 10, name + '_STAND_POLE'); tube('Chrome', [(x, y + 0.55, 6.5), (x, y + 0.2, 6.6), (x, y, 6.3)], 0.035, name + '_HOOK')
+    sphere('Bone', x, y, 5.88, 0.4, name + '_SKULL', 0.82, 0.95, 1.05, 20)
+    for s in (-1, 1): sphere('Black_Matte', x + s * 0.13, y - 0.31, 5.9, 0.085, name + '_EYE_SOCKET', 1, 0.6, 1, 10)
+    sphere('Black_Matte', x, y - 0.36, 5.74, 0.04, name + '_NOSE', 1, 0.6, 1.4, 8)
+    sphere('Bone', x, y - 0.1, 5.55, 0.25, name + '_JAW', 1, 1, 0.55, 14); box('PC_White', x - 0.13, x + 0.13, y - 0.33, y - 0.3, 5.6, 5.66, name + '_TEETH')
+    tube('Bone', [(x, y + 0.05, 5.48), (x, y + 0.06, 5.18)], 0.06, name + '_NECK')
+    tube('Bone', [(x, y + 0.06, 5.2), (x, y + 0.12, 4.5), (x, y + 0.06, 3.7), (x, y + 0.02, 3.3)], 0.07, name + '_SPINE')
+    for k in range(10): cyl('Bone', x, y + 0.08, 3.5 + k * 0.17, 3.55 + k * 0.17, 0.1, 10, name + '_VERTEBRA')
+    for k in range(7):
+        z = 5.02 - k * 0.2; r = 0.46 + 0.06 * math.sin(math.pi * (k + 1) / 8) - (0.1 if k == 0 else 0)
+        t = torus('Bone', x, y - 0.06, z, r, 0.038, name + '_RIB', 20, 5); t.scale = (1, 0.68, 1); t.rotation_euler = (math.radians(-12), 0, 0)
+    box('Bone', x - 0.07, x + 0.07, y - 0.4, y - 0.34, 4.05, 5.1, name + '_STERNUM')
     for s in (-1, 1):
-        tube('Bone', [(x + s * 0.2, y, 5.3), (x + s * 0.62, y, 5.25)], 0.05, name + '_CLAVICLE')
-        tube('Bone', [(x + s * 0.65, y, 5.2), (x + s * 0.78, y - 0.05, 4.1), (x + s * 0.82, y - 0.15, 3.15)], 0.055, name + '_ARM')
-        box('Bone', x + s * 0.82 - 0.1, x + s * 0.82 + 0.1, y - 0.2, y - 0.1, 2.75, 3.1, name + '_HAND')
-        tube('Bone', [(x + s * 0.3, y, 3.1), (x + s * 0.33, y - 0.05, 1.75), (x + s * 0.32, y, 0.3)], 0.07, name + '_LEG')
-        box('Bone', x + s * 0.32 - 0.1, x + s * 0.32 + 0.1, y - 0.35, y + 0.05, 0.12, 0.25, name + '_FOOT')
+        tube('Bone', [(x + s * 0.12, y - 0.25, 5.2), (x + s * 0.6, y - 0.05, 5.25)], 0.05, name + '_CLAVICLE')
+        sphere('Bone', x + s * 0.64, y, 5.18, 0.13, name + '_SHOULDER', seg=10)
+        tube('Bone', [(x + s * 0.66, y, 5.12), (x + s * 0.74, y - 0.02, 4.12)], 0.065, name + '_HUMERUS'); sphere('Bone', x + s * 0.74, y - 0.02, 4.1, 0.085, name + '_ELBOW', seg=10)
+        for d in (-0.05, 0.05): tube('Bone', [(x + s * (0.74 + d), y - 0.02, 4.08), (x + s * (0.8 + d * 0.5), y - 0.1, 3.18)], 0.035, name + '_FOREARM')
+        box('Bone', x + s * 0.8 - 0.09, x + s * 0.8 + 0.09, y - 0.14, y - 0.06, 2.92, 3.16, name + '_PALM')
+        for f in range(4): tube('Bone', [(x + s * 0.8 - 0.07 + f * 0.045, y - 0.1, 2.93), (x + s * 0.8 - 0.07 + f * 0.045, y - 0.12, 2.68)], 0.016, name + '_FINGER')
+        sphere('Bone', x + s * 0.27, y + 0.02, 3.3, 0.3, name + '_PELVIS_WING', 1.0, 0.5, 0.8, 12)
+        tube('Bone', [(x + s * 0.26, y - 0.02, 3.12), (x + s * 0.29, y - 0.05, 1.78)], 0.08, name + '_FEMUR'); sphere('Bone', x + s * 0.29, y - 0.1, 1.75, 0.11, name + '_KNEE', seg=10)
+        tube('Bone', [(x + s * 0.29, y - 0.05, 1.7), (x + s * 0.28, y, 0.32)], 0.068, name + '_TIBIA'); tube('Bone', [(x + s * 0.37, y, 1.65), (x + s * 0.35, y + 0.02, 0.36)], 0.03, name + '_FIBULA')
+        box('Bone', x + s * 0.28 - 0.1, x + s * 0.28 + 0.1, y - 0.42, y + 0.06, 0.18, 0.3, name + '_FOOT')
+    sphere('Bone', x, y + 0.08, 3.15, 0.14, name + '_SACRUM', 1, 0.8, 1.2, 10)
 skeleton(-10.6, 27.6)
+cyl('PC_White', 0, 0.12, 9.4, 9.6, 0.95, 32, 'WALL_CLOCK').rotation_euler = (math.radians(90), 0, 0)
+for o in [torus('Black_Matte', 0, 0.2, 9.5, 0.95, 0.07, 'WALL_CLOCK_RIM', 32, 6)]: o.rotation_euler = (math.radians(90), 0, 0); o.location = (0, 0.2, 10.4)
+bpy.data.objects['WALL_CLOCK'].location = (0, 0.1, 10.4)
+for k in range(12):
+    a = 2 * math.pi * k / 12; box('Black_Matte', 0.78 * math.sin(a) - 0.03, 0.78 * math.sin(a) + 0.03, 0.2, 0.23, 10.4 + 0.78 * math.cos(a) - 0.08, 10.4 + 0.78 * math.cos(a) + 0.08, 'CLOCK_TICK')
+tube('Black_Matte', [(0, 0.24, 10.4), (0.32, 0.24, 10.75)], 0.035, 'CLOCK_HOUR_HAND'); tube('Black_Matte', [(0, 0.25, 10.4), (-0.15, 0.25, 11.1)], 0.025, 'CLOCK_MINUTE_HAND')
+cyl('Liquid_Red', 4.3, 0.45, 2.2, 3.9, 0.25, 16, 'FIRE_EXTINGUISHER'); sphere('Liquid_Red', 4.3, 0.45, 3.9, 0.25, 'FIRE_EXTINGUISHER_TOP', 1, 1, 0.6, 12)
+cyl('Black_Matte', 4.3, 0.45, 4.0, 4.25, 0.08, 8, 'FIRE_EXTINGUISHER_VALVE'); tube('Black_Matte', [(4.3, 0.45, 4.15), (4.55, 0.6, 4.1), (4.6, 0.65, 3.2)], 0.035, 'FIRE_EXTINGUISHER_HOSE')
+imat('P8Periodic', TX('p8_periodic.png'), 0.15, 0.55); imat('P8Safety', TX('p8_safety.png'), 0.15, 0.6)
+box('SL_Green', -15.2, -7.0, 0, 0.1, 4.15, 9.45, 'PERIODIC_TABLE_FRAME'); bplane('P8Periodic', -15.0, -7.2, 4.3, 9.3, 0.12, 'PERIODIC_TABLE')
+box('SL_Green', 6.5, 9.7, 0, 0.1, 4.25, 8.65, 'SAFETY_RULES_FRAME'); bplane('P8Safety', 6.65, 9.55, 4.4, 8.5, 0.12, 'LAB_SAFETY_RULES')
+box('PC_White', -5.2, -3.6, 0, 0.45, 4.6, 6.2, 'FIRST_AID_BOX'); box('Liquid_Green', -4.55, -4.25, 0.46, 0.48, 4.95, 5.85, 'FIRST_AID_CROSS'); box('Liquid_Green', -4.85, -3.95, 0.46, 0.48, 5.25, 5.55, 'FIRST_AID_CROSS')
 def telescope(x, y, name='TELESCOPE'):
     apex = (x, y, 4.2)
     for k in range(3):
@@ -370,7 +400,8 @@ for sx in (-1, 1): light('AREA', (sx * (W + 2), 19, 7), 2200, (0.95, 0.97, 1.0),
 w = bpy.data.worlds.new('World'); scene.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.85, 0.9, 0.95, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.5
 camdefs = {'front': ((0, 1.6, 6.6), (0, 32, 6.4), 84), 'island': ((-6, 7.5, 6.2), (2, 16, 2.5), 66),
-           'wall': ((0, 16.5, 6.0), (0, 32, 7.0), 74), 'left': ((10, 6, 7.5), (-20, 18, 6), 80)}
+           'wall': ((0, 16.5, 6.0), (0, 32, 7.0), 74), 'left': ((10, 6, 7.5), (-20, 18, 6), 80),
+           'skel': ((-5, 22, 5.5), (-10.6, 27.6, 3.6), 55), 'right': ((-8, 10, 7.5), (20, 22, 8.5), 72), 'back': ((0, 20, 6.5), (0, 0, 6.5), 70)}
 CUR[0] = '10_CAMERAS'; camobs = {}
 for nm, (e, t, f) in camdefs.items():
     cd = bpy.data.cameras.new(nm); cd.sensor_fit = 'HORIZONTAL'; cd.angle = math.radians(f); cd.clip_end = 300
