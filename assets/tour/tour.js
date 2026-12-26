@@ -1882,7 +1882,7 @@ const PLACES = {
     portals: [{ at: [0, 1.6], r: 3.2, to: 'campus', text: 'Go back out to the campus', back: true }],
   },
   science: {
-    url: 'assets/tour/science.glb?v=20261225sl2', eye: 5.2, fog: null, exposure: 1.0, envI: 0.7,
+    url: 'assets/tour/science.glb?v=20261226sl3', eye: 5.2, fog: null, exposure: 1.0, envI: 0.7,
     start: { p: [0, 4], yaw: 0 },
     bounds: [-19.2, 19.2, 1, 31],
     boxes: [
@@ -2280,7 +2280,7 @@ const TOUR = {
     { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned medical centre. Help us build it.', end: true },
   ],
   science: [
-    { p: [0, 4], look: [0, 32, 6], t: 'Science Lab', d: 'A bright, modern lab: white benches with black tops, big windows on both sides and the ILMA feature wall ahead.' },
+    { p: [0, 4], look: [0, 24, 4.4], t: 'Science Lab', d: 'A bright, modern lab: white benches with black tops, big windows on both sides and the ILMA feature wall ahead.' },
     { p: [0, 8.4], look: [0, 13, 3], t: 'Central Island', d: 'Coloured flasks and beakers, a sink with a gooseneck tap, a microscope and a DNA model for group experiments.' },
     { p: [11, 8.4] },
     { p: [11, 19], look: [17, 20, 4.5], t: 'Telescope and Windows', d: 'A telescope by the big windows, and wall counters with sinks and microscopes on both sides.' },
@@ -2289,6 +2289,7 @@ const TOUR = {
     { p: [-11, 27] },
     { p: [-11, 12], look: [-20, 6, 7], t: 'Glass Cabinets', d: 'Glass-door cabinets of coloured reagents, with the SCIENCE LAB lettering above the windows.' },
     { p: [-11, 8.4] },
+    { p: [0, 6], look: [-11, 0, 6.5], t: 'Safety Corner', d: 'The periodic table, lab safety rules, a first-aid box, a fire extinguisher and the clock by the door.' },
     { p: [0, 4], look: [0, 0, 5], t: 'Thank you for visiting', d: 'This is a concept visualisation of our planned science lab. Help us build it.', end: true },
   ],
   computer: [
@@ -4604,7 +4605,12 @@ function dressRoom(place, root) {
     root.traverse((o) => {
       if (!o.isMesh) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-        if ((m.name || '').replace(/\.\d+$/, '') !== 'Floor') continue;
+        const mn = (m.name || '').replace(/\.\d+$/, '');
+        if (mn === 'Lab_Glass' || mn === 'Glass_Cab') {             // clear glass: thin, glossy, sky-and-light reflections
+          m.transparent = true; m.opacity = mn === 'Glass_Cab' ? 0.14 : 0.24; m.roughness = 0.04; m.metalness = 0; m.envMapIntensity = 1.6; m.depthWrite = false; m.needsUpdate = true; continue;
+        }
+        if (/^Liquid_/.test(mn)) { m.emissive.copy(m.color); m.emissiveIntensity = 0.28; m.roughness = 0.08; m.envMapIntensity = 1.2; continue; }
+        if (mn !== 'Floor') continue;
         m.map = t; m.normalMap = null; m.roughnessMap = null; m.aoMap = null; m.color.set(0xffffff);
         m.roughness = 0.14; m.metalness = 0; m.envMapIntensity = 1.1; worldUV(m, 1 / 9); m.needsUpdate = true;
       }
