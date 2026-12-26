@@ -252,7 +252,8 @@ function exteriorMaterial(m, n) {                      // campus only
   }
   if (n === 'Letter_Cream') { m.roughness = 0.38; m.envMapIntensity = 0.9; return true; }
   if (n === 'Glass_Rail') { m.color.set(0xe9efe9); m.transparent = true; m.opacity = 0.32; m.roughness = 0.05; m.metalness = 0; m.envMapIntensity = 1.2; m.depthWrite = false; m.needsUpdate = true; return true; }   // clear balcony glass, not teal
-  if (n === 'Mullion_Dark' || n === 'Steel_Grey') { m.metalness = 0.75; m.roughness = 0.4; m.roughnessMap = brushed(); worldUV(m, 1.0); m.needsUpdate = true; return true; }
+  if (n === 'Mullion_Dark') { m.color.set(0xe0c07e); m.metalness = 0.35; m.roughness = 0.35; m.envMapIntensity = 1.2; m.emissive.set(0x4a3410); m.emissiveIntensity = 0.6; m.roughnessMap = brushed(); worldUV(m, 1.0); m.needsUpdate = true; return true; }   // MB2: champagne-gold window frames, like the reference
+  if (n === 'Steel_Grey') { m.metalness = 0.75; m.roughness = 0.4; m.roughnessMap = brushed(); worldUV(m, 1.0); m.needsUpdate = true; return true; }
   return false;
 }
 
@@ -1565,13 +1566,41 @@ function entranceGlass(m) {
       {
         float y = vGW.y, x = vGW.x;
         float e = mix(0.16, 0.5, 1.0 - smoothstep(1.0, 22.0, y));                 // the lobby is brightest near the floor
-        float fl = fract(y / 6.6);                                                // floor slabs: a darker band, then lit ceiling
-        e *= 0.55 + 0.45 * smoothstep(0.0, 0.08, fl) * (1.0 - smoothstep(0.86, 0.94, fl) * 0.6);
-        vec2 c = vec2(fract(x / 2.4) - 0.5, (fl - 0.88) * 6.6);                   // ceiling lights: rows of warm dots
-        e += 2.2 * exp(-dot(c, c) * 9.0) * step(1.0, y);
-        e += 0.9 * exp(-pow(length(vec2(x - 100.0, (y - 13.0) * 0.8)) / 6.0, 2.0));   // chandelier glow in the middle
-        e *= 0.9 + 0.2 * sin(x * 0.37 + floor(y / 6.6) * 1.7);                    // rooms are not all equally lit
-        totalEmissiveRadiance *= e;
+        bool arch = abs(x - 100.0) < 23.0 && vGW.z > -4.0;                         // the big front arch (others keep the floor look)
+        if (!arch) {
+          float fl = fract(y / 6.6);                                              // floor slabs: a darker band, then lit ceiling
+          e *= 0.55 + 0.45 * smoothstep(0.0, 0.08, fl) * (1.0 - smoothstep(0.86, 0.94, fl) * 0.6);
+          vec2 c = vec2(fract(x / 2.4) - 0.5, (fl - 0.88) * 6.6);                 // ceiling lights: rows of warm dots
+          e += 2.2 * exp(-dot(c, c) * 9.0) * step(1.0, y);
+          e *= 0.9 + 0.2 * sin(x * 0.37 + floor(y / 6.6) * 1.7);
+          totalEmissiveRadiance *= e;
+        } else {
+          // MB2: a two-storey atrium seen through gold-framed glass, like the reference: bright marble ground floor,
+          // a lit mezzanine balcony, a softer upper floor, a glowing coffered ceiling and a large chandelier
+          float dx = x - 100.0;
+          e = 0.62 - 0.18 * smoothstep(0.0, 22.0, abs(dx));                       // brighter in the middle of the hall
+          e *= mix(1.15, 0.55, smoothstep(2.0, 13.0, y));                         // ground floor brightest
+          e += 0.32 * smoothstep(13.6, 14.4, y) * (1.0 - smoothstep(25.0, 27.0, y));  // upper gallery
+          e += 0.55 * smoothstep(26.0, 33.0, y) * exp(-dx * dx / 260.0);          // glowing ceiling under the arch
+          float mz = abs(y - 13.0);                                               // mezzanine: dark slab with a light strip under it
+          e *= 1.0 - 0.7 * (1.0 - smoothstep(0.35, 0.6, mz));
+          e += 2.4 * exp(-pow((y - 12.35) / 0.18, 2.0));
+          vec2 cd = vec2(fract(dx / 3.6) - 0.5, (y - 25.4) / 0.7);                // upper ceiling downlights
+          e += 1.6 * exp(-dot(cd, cd) * 10.0);
+          vec2 ch = vec2(dx, (y - 20.5) * 1.1);                                   // chandelier: warm core and a ring of lights
+          float r = length(ch);
+          e += 1.6 * exp(-r * r / 10.0) + 0.5 * exp(-r * r / 60.0);
+          float ring = exp(-pow((length(vec2(dx / 1.0, (y - 19.0) * 2.6)) - 4.2) / 0.35, 2.0));
+          e += 1.8 * ring * (0.6 + 0.4 * step(0.5, fract(atan(y - 19.0, dx) * 2.55)));
+          e += 0.35 * exp(-pow((abs(dx) - 14.0) / 1.2, 2.0)) * step(y, 12.0) * step(1.0, y);  // pillars of the hall, lit
+          // gold glazing grid: thin bars, a thicker frame every few panes, and the door frames at the bottom
+          float gx = abs(fract(dx / 2.75 + 0.5) - 0.5) * 2.75, gy = abs(fract(y / 3.0) - 0.5) * 3.0;
+          float heavy = step(abs(fract(dx / 11.0 + 0.5) - 0.5) * 11.0, 0.22) + step(abs(y - 13.0), 0.3) + step(abs(y - 4.8), 0.22);
+          float bar = max(1.0 - smoothstep(0.07, 0.12, min(gx, gy)), clamp(heavy, 0.0, 1.0));
+          e *= 0.94 + 0.12 * sin(dx * 0.9 + y * 0.4);
+          totalEmissiveRadiance *= e * (1.0 - bar * 0.82);
+          totalEmissiveRadiance += bar * vec3(1.0, 0.74, 0.36) * 0.42;             // the bars catch the light: warm gold
+        }
       }`);
   };
   m.customProgramCacheKey = () => 'entGlass'; m.needsUpdate = true;
