@@ -241,8 +241,8 @@ function interiorMap(m) {
   m.needsUpdate = true;
 }
 function exteriorMaterial(m, n) {                      // campus only
-  if (n === 'Stone_White') { pbr(m, 'plaster', { tint: 0xf6eedf, scale: 0.3, ns: 0.35, rough: 0.85, macro: 0.05, grime: 1 }); return true; }
-  if (n === 'Stone_Cream') { pbr(m, 'sstone', { tint: 0xf0e2c8, scale: 0.16, ns: 0.4, rough: 0.8, macro: 0.06, grime: 0.8 }); return true; }
+  if (n === 'Stone_White') { pbr(m, 'plaster', { tint: 0xffe6bf, scale: 0.3, ns: 0.3, rough: 0.8, macro: 0.04, grime: 0.6 }); m.emissive.set(0x6b4a1c); m.emissiveIntensity = 0.55; return true; }   // warm ivory like the reference
+  if (n === 'Stone_Cream') { pbr(m, 'sstone', { tint: 0xf9d9a0, scale: 0.16, ns: 0.4, rough: 0.75, macro: 0.05, grime: 0.6 }); m.emissive.set(0x6b4818); m.emissiveIntensity = 0.5; return true; }
   if (n === 'Roof_Grey') { pbr(m, 'acrylic', { tint: 0xe4ded2, scale: 0.1, ns: 0.6, rough: 0.92, macro: 0.18, dry: 0 }); return true; }
   if (n === 'Interior_Warm' || n === 'Interior_Warm_Dim') { interiorMap(m); return true; }
   if (n === 'Solar_Panel') { m.map = solarCells(); m.color.set(0xb9cdff); m.roughness = 0.12; m.metalness = 0.35; m.envMapIntensity = 1.3; worldUV(m, 1 / 1.12); m.needsUpdate = true; return true; }
@@ -251,6 +251,7 @@ function exteriorMaterial(m, n) {                      // campus only
     m.envMapIntensity = 0.9; worldUV(m, 1.5); m.needsUpdate = true; return true;
   }
   if (n === 'Letter_Cream') { m.roughness = 0.38; m.envMapIntensity = 0.9; return true; }
+  if (n === 'Glass_Rail') { m.color.set(0xe9efe9); m.transparent = true; m.opacity = 0.32; m.roughness = 0.05; m.metalness = 0; m.envMapIntensity = 1.2; m.depthWrite = false; m.needsUpdate = true; return true; }   // clear balcony glass, not teal
   if (n === 'Mullion_Dark' || n === 'Steel_Grey') { m.metalness = 0.75; m.roughness = 0.4; m.roughnessMap = brushed(); worldUV(m, 1.0); m.needsUpdate = true; return true; }
   return false;
 }
