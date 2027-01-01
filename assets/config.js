@@ -13,6 +13,10 @@ window.ILMA = {
   donors: 1,
   lastUpdated: "2026-12-13",
 
+  // Founder page (founder.html). Leave founderName "" to show "The Founder".
+  founderName: "",
+  founderAge: 24,
+
   // UPI payments
   upiId: "Q049454082@ybl",
   payeeName: "ILMA Global Academy",
