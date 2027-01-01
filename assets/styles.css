@@ -3509,3 +3509,18 @@ body.ap-s-room .ap-hello{display:none}
 }
 @media (max-width:520px){.fd{padding-top:96px}.fd-tiles{grid-template-columns:1fr}.fd-cell{padding:18px}.fd-tag{display:none}}
 @media (prefers-reduced-motion:reduce){.fd-ring,.fd-aur,.fd-scan::after,.fd-dot.live{animation:none}}
+
+/* Meet-the-Founder entry points (home card, about button) */
+.hx-fd{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:22px;margin:28px 0 0;padding:18px 22px;border-radius:22px;text-decoration:none;color:#fff;background:radial-gradient(500px 160px at 0% 50%,rgba(31,208,138,.18),transparent 70%),linear-gradient(135deg,#06261b,#0a3826);border:1px solid rgba(243,198,94,.55);box-shadow:0 0 24px rgba(243,198,94,.18),inset 0 1px 0 rgba(255,255,255,.1);transition:transform .25s,box-shadow .25s}
+.hx-fd:hover{transform:translateY(-3px);box-shadow:0 0 34px rgba(243,198,94,.32),inset 0 1px 0 rgba(255,255,255,.1)}
+.hx-fd-ph{position:relative;width:84px;height:84px;border-radius:50%;padding:3px;background:conic-gradient(#f3d692,#1fd08a,#d9a441,#f3d692)}
+.hx-fd-ph img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:2px solid #06261b}
+.hx-fd-tx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.hx-fd-tx small{font:600 11px/1 "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#f3c65e}
+.hx-fd-tx b{font:700 clamp(17px,2vw,22px)/1.25 "Playfair Display",serif}
+.hx-fd-tx em{font:400 14px/1.4 Inter,sans-serif;font-style:normal;color:#b9d2c6}
+.hx-fd-go{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:14px;font:700 15px/1 Inter,sans-serif;color:#1d1405;background:linear-gradient(135deg,#f7dc98,#e6b94f 55%,#c99532);box-shadow:0 8px 24px rgba(230,185,79,.35);white-space:nowrap}
+.hx-fd-go .i{width:16px;height:16px}
+@media (max-width:640px){.hx-fd{grid-template-columns:auto 1fr;gap:14px;padding:16px}.hx-fd-ph{width:64px;height:64px}.hx-fd-go{grid-column:1/-1;justify-content:center}}
+.ab-fd{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:12px 18px;border-radius:14px;font:700 15px/1 Inter,sans-serif;text-decoration:none;color:#1d1405;background:linear-gradient(135deg,#f7dc98,#e6b94f 55%,#c99532);box-shadow:0 8px 24px rgba(230,185,79,.3);width:max-content}
+.ab-fd .i{width:16px;height:16px}
