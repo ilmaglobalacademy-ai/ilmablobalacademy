@@ -60,7 +60,7 @@
   /* ---------- live data from the API (when the server is running) ---------- */
   const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "★";
   const lbRow = (g, i) => `<div class="lb-row glass"><span class="rk">${i + 1}</span><span><b>${esc(g.name)}</b><small>${esc(g.country)} · ${g.gifts} gift${g.gifts > 1 ? "s" : ""}</small></span><span class="amt">${inr(g.total)}</span></div>`;
-  fetch("api/public", { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject())).then((P) => {
+  fetch(page === "donors" ? "api/public?all=1" : "api/public", { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject())).then((P) => {
     fill(P.raised, P.donors, new Date(P.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }));
     const top = $("#topLb");
     if (top && P.leaderboard.length) { top.innerHTML = P.leaderboard.slice(0, 5).map(lbRow).join(""); $("#supporters").hidden = false; }
@@ -113,9 +113,25 @@
         return;
       }
       const L = lists[t];
-      const rest = L.slice(3, 50).map((g, i) => row(g, i + 3)).join("");
+      const STEP = 50; let shown = Math.min(STEP, L.length);
+      const rest = L.slice(3, shown).map((g, i) => row(g, i + 3)).join("");
       board.innerHTML = podium(L) + (rest ? table(rest, "Supporter") : `<div class="lb-empty">${L.length > 3 ? "" : L.length ? "More supporters will appear here as gifts are verified." : empty[t]} <a href="donate.html">Donate now →</a></div>`);
       fitNames(board);
+      if (L.length <= shown) return;
+      // the next 50 supporters are added under the list on each press
+      const more = document.createElement("div"); more.className = "lb-more";
+      more.innerHTML = '<small aria-live="polite"></small><button type="button">See more <svg class="i"><use href="#i-chev"/></svg></button>';
+      const count = () => { more.firstChild.textContent = `Showing ${shown} of ${L.length}`; };
+      count(); board.append(more);
+      more.lastChild.addEventListener("click", () => {
+        const from = shown; shown = Math.min(shown + STEP, L.length);
+        const tb = $(".lb-table", board);
+        tb.insertAdjacentHTML("beforeend", L.slice(from, shown).map((g, i) => row(g, from + i)).join(""));
+        const first = tb.querySelectorAll(".lb-tr")[from - 3];
+        if (first) { first.tabIndex = -1; first.focus({ preventScroll: true }); }
+        count(); if (shown >= L.length) more.lastChild.remove();
+        fitNames(board);
+      });
     };
     const tabs = $("#lbTabs");
     tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $$("button", tabs).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); }); show(b.dataset.t); });

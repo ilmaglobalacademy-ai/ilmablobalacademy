@@ -103,7 +103,7 @@ const cookieFlags = (req) => "HttpOnly; SameSite=Strict; Path=/" + ((req.headers
 /* ---------- public views ---------- */
 const verified = () => rows.filter((r) => r.status === "verified");
 const publicName = (r) => (r.public ? r.name : "Anonymous supporter");
-const publicView = () => {
+const publicView = (all) => {
   const v = verified();
   const raised = v.reduce((s, r) => s + r.amount, 0);
   const groups = new Map();
@@ -116,7 +116,7 @@ const publicView = () => {
     g.by[r.purpose] = (g.by[r.purpose] || 0) + r.amount;
     groups.set(key, g);
   }
-  const leaderboard = [...groups.values()].sort((a, b) => b.total - a.total || a.last.localeCompare(b.last)).slice(0, 100)
+  const leaderboard = [...groups.values()].sort((a, b) => b.total - a.total || a.last.localeCompare(b.last)).slice(0, all ? 5000 : 100)
     .map((g) => ({ ...g, purpose: Object.entries(g.by).sort((a, b) => b[1] - a[1])[0][0] }));
   const recent = [...v].sort((a, b) => (b.verifiedAt || b.createdAt).localeCompare(a.verifiedAt || a.createdAt)).slice(0, 30)
     .map((r) => ({ name: publicName(r), country: r.country, city: r.public ? r.city : "", amount: r.amount, purpose: r.purpose, date: r.createdAt, via: r.reel ? r.reel.platform + (r.reel.day ? " · Day " + r.reel.day : "") : "" }));
@@ -165,7 +165,7 @@ const server = http.createServer(async (req, res) => {
     const ip = ipOf(req);
 
     if (req.method === "GET" && p === "/api/health") return send(res, 200, { ok: true, service: "ilma" });
-    if (req.method === "GET" && p === "/api/public") return send(res, 200, publicView());
+    if (req.method === "GET" && p === "/api/public") return send(res, 200, publicView(url.searchParams.get("all") === "1")); // ?all=1: every supporter, for the leaderboard page
     if (req.method === "GET" && p === "/api/rooms") return send(res, 200, roomsView());
     // country of the visitor, from the offline IP database, so the donate form does not have to ask
     if (req.method === "GET" && p === "/api/geo") { const cc = ccOf(req, ip); return send(res, 200, { cc, country: ccName(cc) }); }

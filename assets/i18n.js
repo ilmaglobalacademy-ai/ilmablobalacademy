@@ -2,7 +2,7 @@
    A sentence is looked up as a whole; live numbers and icons inside it stay as the same DOM nodes. */
 (() => {
   "use strict";
-  const VER = "20270103e";
+  const VER = "20270104a";
   const LANGS = [
     ["en", "English", "English"], ["bn", "বাংলা", "Bangla"], ["hi", "हिन्दी", "Hindi"], ["ur", "اردو", "Urdu"],
     ["ar", "العربية", "Arabic"], ["id", "Bahasa Indonesia", "Indonesian"], ["tr", "Türkçe", "Turkish"], ["fr", "Français", "French"]
